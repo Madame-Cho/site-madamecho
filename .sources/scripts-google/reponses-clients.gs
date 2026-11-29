@@ -17,7 +17,8 @@
  * petite image, ou rien. Les photos par défaut (rond de couleur avec une lettre) sont ignorées. Aucun autre contact ne part.
  *
  * Répertoire du téléphone (demande d'Olivier du 29/11/2026), chaque heure : la gestion donne le nom et le téléphone de ses clients
- * (rien d'autre) ; le script les écrit dans les Contacts Google de contact@, libellé « Clients Madame Cho », « MC » devant le nom.
+ * (rien d'autre) ; le script les écrit dans les Contacts Google de contact@, libellé « Clients Madame Cho », « MC » devant le nom,
+ * le nom entier dans le seul champ « prénom » (ainsi tous les clients restent sous la lettre M, quel que soit le tri du téléphone).
  * Le téléphone de Youngmi les reçoit par la synchronisation des contacts du compte contact@ : le nom s'affiche à l'appel.
  * La gestion fait foi. Le script ne touche QUE les contacts qu'il a créés (identifiant « madamecho » = numéro CL-… du client) :
  * il les ajoute, les corrige, et retire ceux des clients effacés ou sans téléphone. Les autres contacts de contact@ ne sont jamais
@@ -36,6 +37,7 @@ var PHOTOS_PAR_ENVOI = 20;
 
 var ADRESSE_REPERTOIRE = 'https://madamecho.com/gestion/index.php?p=repertoire';
 var REPERTOIRE_ID = 'madamecho';   // type de l'identifiant externe qui marque les contacts écrits par ce script
+var RETRAIT_MAX = 5;               // au-delà (et d'un cinquième de ses contacts), un retrait sans « purge » est refusé
 
 function installer() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -47,70 +49,119 @@ function installer() {
   try { repertoire(); } catch (e) { console.warn('Répertoire : ' + e); }
 }
 
-/** Les clients dans les contacts de contact@ : chaque heure (voir l'en-tête). Sans réponse claire de la gestion, rien ne change. */
+/**
+ * Les clients dans les contacts de contact@ : chaque heure (voir l'en-tête). Prudent (audit n° 13 du ChatGPT d'Olivier, 29/11/2026) :
+ * - un seul passage à la fois (verrou) ;
+ * - la liste de la gestion est vérifiée entièrement (format, doublons, nombre annoncé) : au moindre doute, rien ne change ;
+ * - retirer tous ses contacts n'est permis que si la gestion dit « purge » (répertoire arrêté exprès) ; sinon, au-delà de
+ *   RETRAIT_MAX contacts (ou d'un cinquième), il refuse et le dit dans le bilan ;
+ * - chaque lot qui échoue est compté en erreur, sans arrêter les autres ; le bilan part toujours à la gestion.
+ */
 function repertoire() {
+  var verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(1000)) { console.log('Répertoire : un autre passage est en cours'); return; }
+  try { repertoirePasser(); } finally { verrou.releaseLock(); }
+}
+
+function repertoirePasser() {
   var cle = PropertiesService.getScriptProperties().getProperty('CLE');
   if (!cle) throw new Error('Propriété CLE manquante (Paramètres du projet › Propriétés du script)');
   var r = UrlFetchApp.fetch(ADRESSE_REPERTOIRE, { method: 'post', payload: { cle: cle, etape: 'liste' }, muteHttpExceptions: true, followRedirects: false });
   if (r.getResponseCode() !== 200) throw new Error('La gestion a répondu ' + r.getResponseCode());
   var rep = JSON.parse(r.getContentText());
-  if (!rep || rep.ok !== true || !Array.isArray(rep.contacts)) throw new Error('Réponse de la gestion illisible : rien n\'est changé');
+  var bilan = { crees: 0, modifies: 0, retires: 0, total: 0, erreurs: 0, refus: '' };
+  var refus = repertoireVerifier(rep);
+  if (refus) { bilan.refus = refus; repertoireBilan(cle, bilan); throw new Error('Répertoire : ' + refus + ' ; rien n\'est changé'); }
   var voulus = {};
-  (rep.actif ? rep.contacts : []).forEach(function (c) { if (/^CL-\d+$/.test(c.cle) && c.tel) voulus[c.cle] = c; });
+  rep.contacts.forEach(function (c) { voulus[c.cle] = c; });
+  bilan.total = rep.contacts.length;
 
-  // Les contacts déjà écrits par ce script, repérés par leur identifiant ; les autres contacts sont laissés tels quels.
+  // Les contacts déjà écrits par ce script, repérés par leur identifiant ; les autres contacts ne sont jamais lus plus loin.
   var miens = {}, doublons = [], jeton;
   do {
     var page = People.People.Connections.list('people/me', { personFields: 'names,phoneNumbers,externalIds,memberships', pageSize: 1000, pageToken: jeton });
     (page.connections || []).forEach(function (p) {
       var id = (p.externalIds || []).filter(function (x) { return x.type === REPERTOIRE_ID; })[0];
-      if (!id) return;
+      if (!id || !/^CL-\d+$/.test(id.value || '')) return;
       if (miens[id.value]) doublons.push(p.resourceName); else miens[id.value] = p;
     });
     jeton = page.nextPageToken;
   } while (jeton);
 
-  var bilan = { crees: 0, modifies: 0, retires: 0, total: Object.keys(voulus).length };
-  var groupe = Object.keys(voulus).length ? groupeRepertoire(rep.libelle || 'Clients Madame Cho') : null;
-
-  // À retirer : client effacé, sans téléphone, répertoire arrêté, ou contact en double.
   var aRetirer = doublons.slice();
   Object.keys(miens).forEach(function (k) { if (!voulus[k]) aRetirer.push(miens[k].resourceName); });
-  for (var i = 0; i < aRetirer.length; i += 500) People.People.batchDeleteContacts({ resourceNames: aRetirer.slice(i, i + 500) });
-  bilan.retires = aRetirer.length;
+  var nbMiens = Object.keys(miens).length;
+  if (!rep.purge && aRetirer.length - doublons.length > Math.max(RETRAIT_MAX, Math.floor(nbMiens / 5))) {
+    bilan.refus = 'retrait anormal de ' + (aRetirer.length - doublons.length) + ' contacts sur ' + nbMiens;
+    repertoireBilan(cle, bilan);
+    throw new Error('Répertoire : ' + bilan.refus + ' ; rien n\'est changé');
+  }
+  for (var i = 0; i < aRetirer.length; i += 500) {
+    var lotR = aRetirer.slice(i, i + 500);
+    try { People.People.batchDeleteContacts({ resourceNames: lotR }); bilan.retires += lotR.length; }
+    catch (e) { bilan.erreurs += lotR.length; console.warn('Retrait : ' + e); }
+  }
 
-  // À ajouter, ou à corriger (nom ou téléphone changé dans la gestion).
+  var groupe = bilan.total ? groupeRepertoire(rep.libelle) : null;
   var aCreer = [], aCorriger = {}, horsGroupe = [];
   Object.keys(voulus).forEach(function (k) {
     var c = voulus[k], p = miens[k];
-    var noms = [{ givenName: c.prenom || '', familyName: c.nom || '' }];
-    var tels = [{ value: c.tel, type: 'mobile' }];
+    var noms = [{ givenName: c.nom }];   // le nom entier dans un seul champ : tous les clients sous M, quel que soit le tri
+    var tels = [{ value: c.tel, type: c.type }];
     if (!p) {
       aCreer.push({ contactPerson: { names: noms, phoneNumbers: tels, externalIds: [{ type: REPERTOIRE_ID, value: k }],
         memberships: [{ contactGroupMembership: { contactGroupResourceName: 'contactGroups/myContacts' } },
                       { contactGroupMembership: { contactGroupResourceName: groupe } }] } });
       return;
     }
-    var n = (p.names || [])[0] || {}, t = (p.phoneNumbers || []).map(function (x) { return x.value; });
-    if ((n.givenName || '') !== noms[0].givenName || (n.familyName || '') !== noms[0].familyName || t.length !== 1 || t[0] !== c.tel) {
+    var n = (p.names || [])[0] || {}, t = p.phoneNumbers || [];
+    if ((n.givenName || '') !== c.nom || (n.familyName || '') !== '' || (n.middleName || '') !== '' || t.length !== 1 || t[0].value !== c.tel || t[0].type !== c.type) {
       aCorriger[p.resourceName] = { etag: p.etag, names: noms, phoneNumbers: tels };
     }
     var dedans = (p.memberships || []).some(function (m) { return m.contactGroupMembership && m.contactGroupMembership.contactGroupResourceName === groupe; });
     if (!dedans) horsGroupe.push(p.resourceName);
   });
-  for (var j = 0; j < aCreer.length; j += 200) People.People.batchCreateContacts({ contacts: aCreer.slice(j, j + 200), readMask: 'names' });
-  bilan.crees = aCreer.length;
+  for (var j = 0; j < aCreer.length; j += 200) {
+    var lotC = aCreer.slice(j, j + 200);
+    try { People.People.batchCreateContacts({ contacts: lotC, readMask: 'names' }); bilan.crees += lotC.length; }
+    catch (e) { bilan.erreurs += lotC.length; console.warn('Ajout : ' + e); }
+  }
   var cles = Object.keys(aCorriger);
   for (var u = 0; u < cles.length; u += 200) {
     var lot = {};
     cles.slice(u, u + 200).forEach(function (rn) { lot[rn] = aCorriger[rn]; });
-    People.People.batchUpdateContacts({ contacts: lot, updateMask: 'names,phoneNumbers', readMask: 'names' });
+    try { People.People.batchUpdateContacts({ contacts: lot, updateMask: 'names,phoneNumbers', readMask: 'names' }); bilan.modifies += Object.keys(lot).length; }
+    catch (e) { bilan.erreurs += Object.keys(lot).length; console.warn('Correction : ' + e); }
   }
-  bilan.modifies = cles.length;
-  for (var g = 0; g < horsGroupe.length; g += 1000) People.ContactGroups.Members.modify({ resourceNamesToAdd: horsGroupe.slice(g, g + 1000) }, groupe);
+  for (var g = 0; g < horsGroupe.length; g += 1000) {
+    try { People.ContactGroups.Members.modify({ resourceNamesToAdd: horsGroupe.slice(g, g + 1000) }, groupe); }
+    catch (e) { bilan.erreurs += 1; console.warn('Libellé : ' + e); }
+  }
+  repertoireBilan(cle, bilan);
+  console.log('Répertoire : ' + bilan.total + ' clients, ' + bilan.crees + ' ajoutés, ' + bilan.modifies + ' corrigés, ' + bilan.retires + ' retirés, ' + bilan.erreurs + ' erreurs');
+}
 
-  UrlFetchApp.fetch(ADRESSE_REPERTOIRE, { method: 'post', payload: { cle: cle, etape: 'bilan', bilan: JSON.stringify(bilan) }, muteHttpExceptions: true, followRedirects: false });
-  console.log('Répertoire : ' + bilan.total + ' clients, ' + bilan.crees + ' ajoutés, ' + bilan.modifies + ' corrigés, ' + bilan.retires + ' retirés');
+/** '' si la réponse de la gestion est entièrement saine ; sinon, la raison (et le script ne change rien). */
+function repertoireVerifier(rep) {
+  if (!rep || rep.ok !== true) return 'réponse de la gestion illisible';
+  if (typeof rep.actif !== 'boolean' || typeof rep.purge !== 'boolean' || rep.purge === rep.actif) return 'état du répertoire incohérent';
+  if (!Array.isArray(rep.contacts) || rep.contacts.length !== rep.total) return 'liste incomplète';
+  if (!rep.actif && rep.contacts.length) return 'liste donnée alors que le répertoire est arrêté';
+  if (rep.actif && typeof rep.libelle !== 'string' || rep.actif && !rep.libelle) return 'libellé manquant';
+  var vus = {};
+  for (var i = 0; i < rep.contacts.length; i++) {
+    var c = rep.contacts[i];
+    if (!c || !/^CL-\d+$/.test(c.cle) || vus[c.cle]) return 'client en double ou mal numéroté';
+    if (typeof c.nom !== 'string' || c.nom.indexOf('MC ') !== 0 || c.nom.length > 200) return 'nom inattendu';
+    if (!/^\+\d{8,15}$/.test(c.tel) || (c.type !== 'mobile' && c.type !== 'main')) return 'téléphone inattendu';
+    vus[c.cle] = true;
+  }
+  return '';
+}
+
+function repertoireBilan(cle, bilan) {
+  var r = UrlFetchApp.fetch(ADRESSE_REPERTOIRE, { method: 'post', payload: { cle: cle, etape: 'bilan', bilan: JSON.stringify(bilan) }, muteHttpExceptions: true, followRedirects: false });
+  if (r.getResponseCode() !== 200) console.warn('Bilan refusé par la gestion : ' + r.getResponseCode());
 }
 
 /** Le libellé « Clients Madame Cho » de contact@, créé s'il n'existe pas encore. */

@@ -588,13 +588,15 @@ function page_reglages(): void {
                 session_ouvrir();
                 $_SESSION['cle_reponses'] = $cle;   // montrée une seule fois
                 break;
-            case 'repertoire':   // les clients dans le répertoire du téléphone (script Google de contact@)
+            case 'repertoire':   // les clients dans le répertoire du téléphone (script Google de contact@) ; état voulu explicite (C13-10)
                 if (!$admin) break;
                 $ancre = 'repertoire';
-                $on = parametre('repertoire_actif') !== '1';
+                $on = texte('etat', 3) === 'on';
+                if ($on === (parametre('repertoire_actif') === '1')) { flash('ok', $on ? 'Le répertoire est déjà allumé.' : 'Le répertoire est déjà arrêté.'); break; }
                 parametre_ecrire('repertoire_actif', $on ? '1' : '0');
-                evenement('reglage', $on ? 'Répertoire du téléphone activé' : 'Répertoire du téléphone arrêté');
-                flash('ok', $on ? 'Au prochain passage du script (dans l\'heure), les clients arrivent dans les contacts de contact@.' : 'Au prochain passage du script, les contacts des clients sont retirés de contact@.');
+                parametre_ecrire('repertoire_actif_le', maintenant());
+                evenement('reglage', $on ? 'Répertoire du téléphone activé' : 'Répertoire du téléphone arrêté (le script retire ses contacts)');
+                flash('ok', $on ? 'Au prochain passage du script (en général dans l\'heure), les clients arrivent dans les contacts de contact@.' : 'Au prochain passage du script, les contacts des clients sont retirés de contact@.');
                 break;
             case 'matomo':
                 if (!$admin) break;
@@ -817,15 +819,26 @@ function page_reglages(): void {
         $ph = photos_resume();
         $m .= '<h3 class="sous-titre-graphique">Photos des clients</h3><p class="aide">Une fois par jour, le même script lit dans les contacts de contact@ la photo Google des clients de la gestion (seulement eux), comme Gmail la montre. Elle s\'affiche à côté de leur nom. Sur la fiche d\'un client, « Photo du client » › « Masquer la photo » si elle ne doit pas apparaître.</p>'
             . definition(['Clients avec une photo' => (string)$ph['avec'], 'Photos masquées' => (string)$ph['masquees'], 'Dernier passage' => h($ph['dernier'] ? date_fr($ph['dernier'], 'heure') : 'jamais')]);
-        // Répertoire du téléphone (29/11/2026) : le même script écrit nom et téléphone des clients dans les Contacts Google de contact@
-        $rp = repertoire_resume(); $rb = $rp['bilan'];
+        // Répertoire du téléphone (29/11/2026, corrigé après l'audit n° 13) : le même script écrit nom et téléphone des clients dans les Contacts Google de contact@
+        $rp = repertoire_resume(); $rb = $rp['bilan']; $repOn = parametre('repertoire_actif') === '1';
         $m .= '<h3 class="sous-titre-graphique" id="repertoire">Répertoire du téléphone</h3><p class="aide">Chaque heure, le même script écrit le nom et le téléphone des clients dans les Contacts Google de contact@, libellé « ' . h(REPERTOIRE_LIBELLE) . ' », avec « MC » devant le nom. Sur le téléphone où le compte contact@ synchronise ses contacts, le nom s\'affiche quand le client appelle. Seulement le nom et le téléphone ; un client effacé disparaît du répertoire.</p>'
             . definition(['État' => h(repertoire_actif() ? 'actif' : 'arrêté'), 'Clients avec un téléphone' => (string)$rp['avec'],
-                          'Téléphones illisibles' => (string)$rp['illisibles'],
-                          'Dernier passage' => h($rp['dernier'] ? date_fr($rp['dernier'], 'heure') : 'jamais')]
-                         + ($rb ? ['Dernier bilan' => h($rb['total'] . ' contacts · ' . $rb['crees'] . ' ajoutés · ' . $rb['modifies'] . ' modifiés · ' . $rb['retires'] . ' retirés')] : []));
-        if ($rp['illisibles']) $m .= '<p class="aide">Un téléphone illisible (ni français, ni avec « + ») ne part pas : corrigez-le sur la fiche du client, par exemple « 06 12 34 56 78 » ou « +82 10 1234 5678 ».</p>';
-        if ($actif) $m .= formulaire('repertoire', bouton(parametre('repertoire_actif') === '1' ? 'Arrêter le répertoire (le script retire ses contacts)' : 'Mettre les clients dans le répertoire', 'discret'));
+                          'Téléphones illisibles' => (string)count($rp['illisibles']), 'Clients opposés' => (string)$rp['exclus'],
+                          'Dernier passage réussi' => h($rp['dernier'] ? date_fr($rp['dernier'], 'heure') : 'jamais'),
+                          'Dernière lecture' => h($rp['lu'] ? date_fr($rp['lu'], 'heure') : 'jamais')]
+                         + ($rb ? ['Dernier bilan' => h($rb['total'] . ' contacts · ' . $rb['crees'] . ' ajoutés · ' . $rb['modifies'] . ' modifiés · ' . $rb['retires'] . ' retirés')
+                                   . (($rb['erreurs'] ?? 0) ? ' · <span class="retard">' . h((string)$rb['erreurs'] . ' erreur(s)') . '</span>' : '')] : []));
+        if ($rb && ($rb['refus'] ?? '') !== '') $m .= '<p class="erreur">Le script n\'a rien changé au dernier passage : ' . h($rb['refus']) . '. Prévenez Olivier.</p>';
+        if ($rp['silence']) $m .= '<p class="erreur">Aucun passage réussi depuis plus de ' . REPERTOIRE_SILENCE_H . ' h : vérifiez le script dans contact@ (script.google.com › Exécutions).</p>';
+        if ($rp['illisibles']) {
+            $l = [];
+            foreach (array_slice($rp['illisibles'], 0, 30) as $x) $l[] = '<a href="' . h(u('client', ['id' => $x['id']])) . '" translate="no">' . h($x['numero']) . '</a>';
+            $m .= '<p class="aide">Un téléphone illisible (ni français, ni avec « + », ou avec des lettres) ne part pas : corrigez-le sur la fiche du client, par exemple « 06 12 34 56 78 » ou « +82 10 1234 5678 ».</p><p class="aide">À corriger : ' . implode(', ', $l) . '</p>';
+        }
+        $m .= '<p class="aide">Un contact modifié ou effacé sur le téléphone est remis comme dans la gestion au passage suivant : on corrige la fiche du client ici. Un client qui ne veut pas y être : sur sa fiche, « Répertoire du téléphone » › « Ne pas le mettre dans le répertoire ». Arrêter la clé du script ne retire pas les contacts : arrêtez d\'abord le répertoire et attendez le passage suivant.</p>';
+        if ($actif) $m .= $repOn
+            ? formulaire('repertoire', '<input type="hidden" name="etat" value="off">' . bouton('Arrêter le répertoire (le script retire ses contacts)', 'discret'), ['data-confirmer' => 'Arrêter le répertoire ? Au prochain passage, les contacts des clients sont retirés de contact@ et du téléphone.'])
+            : formulaire('repertoire', '<input type="hidden" name="etat" value="on">' . bouton('Mettre les clients dans le répertoire', 'discret'));
         if ($cle !== '') $m .= '<div class="cle-miroir"><p><b>Clé à coller dans le script Google</b> (Paramètres du projet › Propriétés du script › CLE ; elle ne sera plus jamais affichée) :</p><pre id="cle-reponses">' . h($cle) . '</pre><button type="button" class="btn" data-copier="cle-reponses">' . icone('copier') . 'Copier</button></div>';
         $m .= formulaire('reponses', bouton($actif ? 'Créer une nouvelle clé (l\'ancienne cesse de marcher)' : 'Créer la clé du script', 'discret')) . ($actif ? formulaire('reponses', '<input type="hidden" name="arreter" value="1">' . bouton('Arrêter', 'discret')) : '');
         $orph = reponses_orphelins();

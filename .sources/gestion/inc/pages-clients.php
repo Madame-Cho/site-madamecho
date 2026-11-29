@@ -36,6 +36,21 @@ function bloc_photo_client(array $cl): string {
          . '<p class="aide">' . h($txt) . ' Si le client ne veut pas qu\'elle apparaisse, « Masquer la photo ».</p>' . $bouton . '</details>';
 }
 
+/** Sur la fiche : le client est-il dans le répertoire du téléphone, et « Ne pas le mettre » (opposition, audit n° 13 C13-06). */
+function bloc_repertoire_client(array $cl): string {
+    if (!function_exists(__NAMESPACE__ . '\repertoire_exclu')) return '';
+    $exclu = repertoire_exclu((int)$cl['id']);
+    $tel = repertoire_numero((string)$cl['telephone']);
+    $txt = $exclu ? 'Ce client a demandé à ne pas être dans le répertoire du téléphone : son nom et son téléphone n\'y vont pas.'
+         : ($tel === '' ? ($cl['telephone'] === '' ? 'Pas de téléphone : ce client n\'est pas dans le répertoire du téléphone.' : 'Téléphone illisible : corrigez-le pour que ce client aille dans le répertoire du téléphone.')
+         : (repertoire_actif() ? 'Son nom et son téléphone sont dans le répertoire du téléphone (contacts de contact@), avec « MC » devant le nom.' : 'Le répertoire du téléphone est arrêté (Paramètres › Réponses des clients).'));
+    $bouton = $exclu
+        ? formulaire('repertoire', '<input type="hidden" name="quoi" value="remettre">' . bouton('Le remettre dans le répertoire', 'discret'))
+        : formulaire('repertoire', '<input type="hidden" name="quoi" value="exclure">' . bouton('Ne pas le mettre dans le répertoire', 'discret'),
+                     ['data-confirmer' => 'Retirer ce client du répertoire du téléphone ? Son contact est effacé au prochain passage du script.']);
+    return '<details class="replie" id="repertoire-client"><summary>Répertoire du téléphone</summary><p class="aide">' . h($txt) . '</p>' . $bouton . '</details>';
+}
+
 function page_clients(): void {
     $filtres = ['actifs' => 'Tous', 'particuliers' => 'Particuliers (B2C)', 'pros' => 'Professionnels (B2B)', 'tous' => 'Avec les effacés'];
     $f = choix('f', $filtres, 'actifs');
@@ -100,6 +115,11 @@ function page_client(): void {
                 $masquer = texte('quoi', 12) !== 'afficher';
                 photo_masquer($id, $masquer);
                 flash('ok', $masquer ? 'Photo masquée : elle est effacée et ne sera plus cherchée pour ce client.' : 'C\'est noté : la photo sera cherchée au prochain passage du script (une fois par jour).');
+                break;
+            case 'repertoire':   // opposition du client au répertoire du téléphone, ou retour
+                $exclure = texte('quoi', 12) !== 'remettre';
+                repertoire_exclure($id, $exclure);
+                flash('ok', $exclure ? 'C\'est noté : ce client sera retiré du répertoire du téléphone au prochain passage du script.' : 'C\'est noté : ce client reviendra dans le répertoire du téléphone au prochain passage du script.');
                 break;
             case 'inactif':
                 q("UPDATE clients SET statut = CASE statut WHEN 'actif' THEN 'inactif' WHEN 'inactif' THEN 'actif' ELSE statut END, maj_le = ? WHERE id = ?", [maintenant(), $id]);
@@ -244,6 +264,7 @@ function page_client(): void {
                . formulaire('supprimer', champ('motif', 'Motif', 'essai', ['maxlength' => '200']) . champ('confirmation', 'Tapez SUPPRIMER pour confirmer', '', ['required' => true, 'autocomplete' => 'off', 'pattern' => 'SUPPRIMER'])
                    . bouton(icone('supprimer') . 'Supprimer la fiche', 'danger'), ['data-confirmer' => 'Supprimer définitivement cette fiche client ?']) . '</details>' : '')
            . bloc_photo_client($cl)
+           . bloc_repertoire_client($cl)
            . formulaire('inactif', bouton($cl['statut'] === 'actif' ? 'Marquer inactif (ne commande plus)' : 'Réactiver', 'discret'))
            . '</div>';
         $c .= bloc('Fiche et droits du client', $d);

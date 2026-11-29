@@ -1949,12 +1949,33 @@ Photos masquées | 숨긴 사진
 Répertoire du téléphone | 휴대폰 연락처
 Chaque heure, le même script écrit le nom et le téléphone des clients dans les Contacts Google de contact@, libellé « Clients Madame Cho », avec « MC » devant le nom. Sur le téléphone où le compte contact@ synchronise ses contacts, le nom s'affiche quand le client appelle. Seulement le nom et le téléphone ; un client effacé disparaît du répertoire. | 같은 스크립트가 매시간 고객의 이름과 전화번호를 contact@의 구글 연락처에 « Clients Madame Cho » 라벨로, 이름 앞에 « MC »를 붙여 저장해요. contact@ 계정의 연락처가 동기화된 휴대폰에서는 고객이 전화하면 이름이 보여요. 이름과 전화번호만 보내고, 삭제된 고객은 연락처에서도 사라져요.
 Clients avec un téléphone | 전화번호가 있는 고객
+Clients opposés | 거부한 고객
+Dernier passage réussi | 마지막 성공 실행
+Dernière lecture | 마지막 읽기
+À corriger : | 고칠 것:
+Le répertoire est déjà allumé. | 연락처 동기화가 이미 켜져 있어요.
+Le répertoire est déjà arrêté. | 연락처 동기화가 이미 꺼져 있어요.
+Arrêter le répertoire ? Au prochain passage, les contacts des clients sont retirés de contact@ et du téléphone. | 연락처 동기화를 끌까요? 다음 실행 때 고객 연락처가 contact@와 휴대폰에서 지워져요.
+Un contact modifié ou effacé sur le téléphone est remis comme dans la gestion au passage suivant : on corrige la fiche du client ici. Un client qui ne veut pas y être : sur sa fiche, « Répertoire du téléphone » › « Ne pas le mettre dans le répertoire ». Arrêter la clé du script ne retire pas les contacts : arrêtez d'abord le répertoire et attendez le passage suivant. | 휴대폰에서 고치거나 지운 연락처는 다음 실행 때 관리 화면의 내용으로 다시 돌아와요. 고칠 때는 여기 고객 정보에서 고쳐요. 연락처에 들어가기를 원하지 않는 고객은 고객 정보에서 « 휴대폰 연락처 » › « 연락처에 넣지 않기 »를 누르세요. 스크립트 키를 꺼도 연락처는 지워지지 않아요. 먼저 연락처 동기화를 끄고 다음 실행을 기다리세요.
+Aucun passage réussi depuis plus de 3 h : vérifiez le script dans contact@ (script.google.com › Exécutions). | 3시간 넘게 성공한 실행이 없어요. contact@의 스크립트를 확인하세요 (script.google.com › 실행).
+Ne pas le mettre dans le répertoire | 연락처에 넣지 않기
+Le remettre dans le répertoire | 다시 연락처에 넣기
+Retirer ce client du répertoire du téléphone ? Son contact est effacé au prochain passage du script. | 이 고객을 휴대폰 연락처에서 뺄까요? 다음 스크립트 실행 때 연락처가 지워져요.
+Ce client a demandé à ne pas être dans le répertoire du téléphone : son nom et son téléphone n'y vont pas. | 이 고객은 휴대폰 연락처에 들어가기를 원하지 않았어요. 이름과 전화번호를 보내지 않아요.
+Pas de téléphone : ce client n'est pas dans le répertoire du téléphone. | 전화번호가 없어요. 이 고객은 휴대폰 연락처에 없어요.
+Téléphone illisible : corrigez-le pour que ce client aille dans le répertoire du téléphone. | 전화번호를 읽을 수 없어요. 고치면 이 고객이 휴대폰 연락처에 들어가요.
+Son nom et son téléphone sont dans le répertoire du téléphone (contacts de contact@), avec « MC » devant le nom. | 이름과 전화번호가 휴대폰 연락처(contact@의 연락처)에 이름 앞에 « MC »를 붙여 들어가 있어요.
+Le répertoire du téléphone est arrêté (Paramètres › Réponses des clients). | 휴대폰 연락처 동기화가 꺼져 있어요 (설정 › 고객 답장).
+C'est noté : ce client sera retiré du répertoire du téléphone au prochain passage du script. | 알겠어요. 다음 스크립트 실행 때 이 고객을 휴대폰 연락처에서 빼요.
+C'est noté : ce client reviendra dans le répertoire du téléphone au prochain passage du script. | 알겠어요. 다음 스크립트 실행 때 이 고객이 휴대폰 연락처에 다시 들어가요.
+Les clients dans le répertoire du téléphone | 휴대폰 연락처에 고객
+Quand un client appelle, son nom s'affiche sur le téléphone : « MC » puis son nom, et tous les clients sont réunis sous la lettre M et dans le groupe « Clients Madame Cho ». Seulement le nom et le téléphone. Un client qui ne veut pas y être : sur sa fiche, « Répertoire du téléphone » › « Ne pas le mettre dans le répertoire ». | 고객이 전화하면 휴대폰에 이름이 보여요: « MC » 다음에 이름. 모든 고객이 M 글자 아래와 « Clients Madame Cho » 그룹에 모여 있어요. 이름과 전화번호만 보내요. 들어가기를 원하지 않는 고객은 고객 정보에서 « 휴대폰 연락처 » › « 연락처에 넣지 않기 »를 누르세요.
 Téléphones illisibles | 읽을 수 없는 전화번호
 Dernier bilan | 마지막 결과
-Un téléphone illisible (ni français, ni avec « + ») ne part pas : corrigez-le sur la fiche du client, par exemple « 06 12 34 56 78 » ou « +82 10 1234 5678 ». | 읽을 수 없는 전화번호(프랑스 번호도 아니고 « + »도 없는 번호)는 보내지 않아요. 고객 정보에서 고쳐 주세요. 예: « 06 12 34 56 78 » 또는 « +82 10 1234 5678 ».
+Un téléphone illisible (ni français, ni avec « + », ou avec des lettres) ne part pas : corrigez-le sur la fiche du client, par exemple « 06 12 34 56 78 » ou « +82 10 1234 5678 ». | 읽을 수 없는 전화번호(프랑스 번호도 아니고 « + »도 없거나, 글자가 섞인 번호)는 보내지 않아요. 고객 정보에서 고쳐 주세요. 예: « 06 12 34 56 78 » 또는 « +82 10 1234 5678 ».
 Arrêter le répertoire (le script retire ses contacts) | 연락처 동기화 끄기 (스크립트가 연락처를 지워요)
 Mettre les clients dans le répertoire | 고객을 휴대폰 연락처에 넣기
-Au prochain passage du script (dans l'heure), les clients arrivent dans les contacts de contact@. | 다음 스크립트 실행 때(한 시간 안에) 고객이 contact@ 연락처에 들어가요.
+Au prochain passage du script (en général dans l'heure), les clients arrivent dans les contacts de contact@. | 다음 스크립트 실행 때(보통 한 시간 안에) 고객이 contact@ 연락처에 들어가요.
 Au prochain passage du script, les contacts des clients sont retirés de contact@. | 다음 스크립트 실행 때 고객 연락처가 contact@에서 지워져요.
 Dernier passage | 마지막 실행
 Photo du client masquée (elle ne sera plus cherchée) | 고객 사진 숨김 (더 이상 찾지 않음)
@@ -2792,6 +2813,8 @@ function coreen_motifs(): array {
         ['/^Jour concerné : (.+)\.$/u', fn($m) => ($d = coreen_date($m[1])) ? '해당 날짜: ' . $d . '.' : null],
         ['/^Les relevés et les photos sont gardés (\d+) ans, puis effacés par la tâche de nuit\.$/u', fn($m) => '기록과 사진은 ' . $m[1] . '년 동안 보관한 뒤 밤 작업이 지워요.'],
         ['/^Température hors plage \((.+)\) : écrivez ce que vous avez fait \(porte fermée, produits déplacés ou jetés, réglage…\)\.$/u', fn($m) => '범위 밖 온도예요 (' . (coreen_motif($m[1]) ?? $m[1]) . '). 어떻게 했는지 적어 주세요 (문 닫음, 제품을 옮기거나 버림, 온도 조절…).'],
+        ['/^(\d+) erreur\(s\)$/u', fn($m) => '오류 ' . $m[1] . '개'],
+        ['/^Le script n\'a rien changé au dernier passage : (.+)\. Prévenez Olivier\.$/u', fn($m) => '지난 실행에서 스크립트가 아무것도 바꾸지 않았어요 (' . $m[1] . '). Olivier에게 알려 주세요.'],
         ['/^(\d+) contacts · (\d+) ajoutés · (\d+) modifiés · (\d+) retirés$/u', fn($m) => '연락처 ' . $m[1] . '개 · 추가 ' . $m[2] . ' · 수정 ' . $m[3] . ' · 삭제 ' . $m[4]],
         ['/^Problème clos le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 문제 끝남' : null],
         ['/^Lot (\d{6}-[A-Z0-9]+-\d+)\.$/u', fn($m) => '로트 ' . $m[1] . '.'],
