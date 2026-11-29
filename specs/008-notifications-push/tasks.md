@@ -53,3 +53,6 @@ rien n'est publié. Restent T018 (à la publication) et T022 (après la publicat
   demande quand la gestion est au premier plan, coréen, 320 px, manuel, Quoi de neuf, compte d'Olivier (réglages oui, abonnement 403).
 - Essais du paiement (spécification 006) relancés : 127 sur 127.
 - Pas essayé ici : le toucher sur une vraie notification et la réception par Google (T022, sur le S25 et la tablette).
+- 29/11, remarque d'Olivier (« on attend de publier la nouvelle version des paiements avant de faire des notifs paiement ») : la case
+  « Paiement » est désormais décochée par défaut ; à cocher dans Paramètres › Notifications une fois le paiement en ligne allumé.
+  `essais.php` : 51 sur 51 (nouvel essai : paiement constaté, case décochée, aucune notification).

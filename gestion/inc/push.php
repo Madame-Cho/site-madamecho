@@ -12,7 +12,8 @@ namespace MadameCho\Gestion;
 
 require_once __DIR__ . '/base.php';
 
-const PUSH_EVENEMENTS = ['demande' => 1, 'reponse' => 1, 'paiement' => 1, 'rappels' => 1];
+// Valeur par défaut de chaque case. « paiement » reste éteinte tant que le paiement en ligne n'est pas allumé (remarque d'Olivier, 29/11) ; Youngmi ou Olivier la cochent ensuite dans Paramètres.
+const PUSH_EVENEMENTS = ['demande' => 1, 'reponse' => 1, 'paiement' => 0, 'rappels' => 1];
 const PUSH_DELAI = 5;              // secondes par envoi
 const PUSH_ABANDON = 86400;        // une notification qui n'a pas pu partir en 24 heures est abandonnée
 const PUSH_GARDE_JOURS = 7;        // la file est vidée de ses lignes de plus de 7 jours
@@ -21,7 +22,7 @@ const PUSH_MAX_APPAREILS = 6;
 
 /* ---------- Réglages ---------- */
 function push_actif(): bool { return parametre('notif_actif', '0') === '1'; }
-function push_evenement_actif(string $ev): bool { return isset(PUSH_EVENEMENTS[$ev]) && parametre('notif_' . $ev, '1') === '1'; }
+function push_evenement_actif(string $ev): bool { return isset(PUSH_EVENEMENTS[$ev]) && parametre('notif_' . $ev, (string)PUSH_EVENEMENTS[$ev]) === '1'; }
 function push_heure_rappels(): int { $h = (int)parametre('notif_heure_rappels', (string)PUSH_HEURE_RAPPELS); return $h >= 7 && $h <= 22 ? $h : PUSH_HEURE_RAPPELS; }
 /** Youngmi seule (décision du 29/11/2026) : le compte de contact@madamecho.com. */
 function push_compte_autorise(?array $u): bool { return $u !== null && (int)($u['actif'] ?? 1) === 1 && mb_strtolower((string)$u['email']) === GESTION_COMPTE_INITIAL; }
