@@ -28,6 +28,9 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
+    ['id' => '2026-11-notifications', 'le' => '2026-11-29', 'titre' => 'Notifications sur le téléphone et la tablette',
+     'texte' => 'Une vraie notification du téléphone ou de la tablette, même gestion fermée et écran éteint : nouvelle demande du site, réponse d\'un client, paiement reçu, et à 18 h les rappels de retrait à envoyer. Touchez-la : la gestion s\'ouvre sur la bonne commande. Le texte reste discret : jamais de nom, de montant ni d\'extrait de mail. Pour l\'avoir : Paramètres › Notifications › « Recevoir les notifications sur cet appareil », puis « Autoriser » dans Chrome, sur chaque appareil.',
+     'lien' => ['reglages', 'notifications']],
     ['id' => '2026-11-paiement', 'le' => '2026-11-28', 'titre' => 'Le paiement en ligne',
      'texte' => 'Vos clients pourront payer en ligne, par carte bancaire ou Apple Pay, grâce aux liens de paiement de Qonto : avec le bouton « Payer en ligne » du mail de confirmation, ou en commandant des gâteaux de la carte directement sur le site. Une commande payée sur le site arrive déjà confirmée. Le paiement en ligne reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Paiement en ligne.',
      'lien' => ['manuel', 'paiement']],

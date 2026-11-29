@@ -78,6 +78,7 @@ function reponse_ranger(array $m): string {
     if ($pj) $propre .= "\n\n[Pièces jointes, à voir dans Gmail : " . implode(', ', array_map(fn($x) => une_ligne(mb_substr($x, 0, 80)), $pj)) . ']';
     if (!$k || $k['statut'] === 'efface' || !empty($k['efface_le'])) {
         $noter(null, null, 'orphelin', mb_substr($propre, 0, 500));
+        notifier('reponse');   // « Un mail à ranger »
         return 'orphelin';
     }
     $liens = ['commande' => (int)$k['id'], 'client' => (int)$k['client_id']];
@@ -103,6 +104,7 @@ function reponse_ranger(array $m): string {
     q("UPDATE commandes SET dernier_echange = ?, maj_le = ? WHERE id = ?", [$now, $now, (int)$k['id']]);
     client_echange((int)$k['client_id'], $now);
     $noter((int)$k['id'], $ev, $etat);
+    if ($etat === 'range') notifier('reponse', (int)$k['id'], ['ref' => (string)$k['reference']]);   // pas pour un mail de Youngmi elle-même
     return $etat;
 }
 

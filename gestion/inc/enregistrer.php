@@ -14,6 +14,7 @@ require_once __DIR__ . '/base.php';
 require_once __DIR__ . '/modele.php';
 require_once __DIR__ . '/accuse.php';   // l'accusé de réception au client (09/11/2026)
 require_once __DIR__ . '/paiement.php'; // « Commander et payer » et les places retenues pendant un paiement (spécification 006)
+require_once __DIR__ . '/push.php';     // la notification « Nouvelle demande » au téléphone de Youngmi (spécification 008)
 
 /**
  * $d : ref, prenom, nom, email, telephone, date (AAAA-MM-JJ), plage (code de PLAGES ; « moment » pour une ancienne page), lignes ([p, c, q, prix (total de la ligne), plaque]),
@@ -57,6 +58,7 @@ function enregistrer_demande(array $d): int {
                               'origine' => (!empty($d['paiement']) ? 'Commande de la carte passée sur le site, paiement en ligne en cours' : 'Demande envoyée par le formulaire du site') . ($qr ? ' après un scan du QR code' . ($support !== '' ? ' (' . $support . ')' : '') : ($insta ? ' après une arrivée par le lien de la page Instagram' : ''))
                                          . ($depuis !== '' ? ', commencée par ' . $depuis : ''), 'auteur' => 'site']);
         $pdo->commit();
+        notifier('demande', $id, ['ref' => (string)$d['ref'], 'commande' => !empty($d['paiement'])]);   // envoyée à la fin de la requête, jamais bloquante
         return $id;
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

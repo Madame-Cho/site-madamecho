@@ -25,6 +25,7 @@ require_once __DIR__ . '/vues.php';
 require_once __DIR__ . '/email.php';
 require_once __DIR__ . '/accuse.php';
 require_once __DIR__ . '/qonto.php';
+require_once __DIR__ . '/push.php';   // « Paiement reçu » ou « Paiement à vérifier » au téléphone de Youngmi (spécification 008)
 
 const PAIEMENT_ETATS = ['open' => 'Envoyé, pas encore payé', 'processing' => 'Paiement en cours', 'paid' => 'Payé', 'expired' => 'Expiré', 'canceled' => 'Annulé'];
 const PAIEMENT_MOYENS_QONTO = ['credit_card' => 'carte bancaire', 'apple_pay' => 'Apple Pay', 'paypal' => 'PayPal', 'ideal' => 'iDEAL', 'bank_transfer' => 'virement'];
@@ -310,6 +311,7 @@ function paiement_constater(array $l, array $p): bool {
             probleme_ajouter($k, $pourquoi . ' Rien n\'a été noté payé ni confirmé : regardez le paiement dans Mollie, appelez le client si besoin, puis notez le paiement à la main.');
             evenement('probleme', 'Paiement en ligne à vérifier : montant différent de celui de la commande', $liens, '', '1', 'système');
             $pdo->commit();
+            notifier('paiement', (int)$k['id'], ['ref' => (string)$k['reference'], 'verifier' => true]);
             try { mail_interne_paiement((int)$k['id'], 'verifier', $pourquoi); } catch (\Throwable $e) { error_log('madamecho gestion paiement : mail interne non envoyé'); }
             return true;
         }
@@ -346,6 +348,8 @@ function paiement_constater(array $l, array $p): bool {
     }
     // Après la transaction : le reçu (une seule fois, réservé ci-dessus) ; à Madame Cho, « Commande payée en ligne » seulement pour une
     // commande du site vraiment confirmée par ce paiement, sinon « à vérifier, ne pas préparer » (audit n° 11, C11-03)
+    $kp = commande((int)$l['commande_id']);
+    if ($kp) notifier('paiement', (int)$kp['id'], ['ref' => (string)$kp['reference'], 'verifier' => $suite === 'verifier']);
     try { recu_envoyer((int)$l['id'], 'système'); } catch (\Throwable $e) { error_log('madamecho gestion paiement : reçu non envoyé : ' . $e->getMessage()); }
     if ($suite !== '') {
         try { mail_interne_paiement((int)$l['commande_id'], $suite, $pourquoi ?? ''); } catch (\Throwable $e) { error_log('madamecho gestion paiement : mail interne non envoyé'); }

@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Spécification validée par Olivier (2026-11-29) ; plan et tâches écrits ; aucun code écrit
+**Status**: Codée et essayée sur la branche (2026-11-29) ; non publiée
 
 **Input**: Fil « Notifier la gestion sur téléphone et tablette » du 29/11/2026. Olivier : « Nouveau fil
 notification appli téléphone et tablette », puis ses réponses aux quatre questions : « 1 tout 2 oui s25
@@ -135,7 +135,7 @@ mail (l'écran verrouillé peut être vu par d'autres).
   seconde notification sur la même commande remplace la première au lieu de s'empiler.
 - **FR-006** : Texte de la notification dans la langue du compte de Youngmi (français ou coréen) ; tout
   nouveau texte entre dans `coreen.php`.
-- **FR-007** : Seul le compte de Youngmi peut abonner un appareil ; chaque abonnement est rattaché à son
+- **FR-007** : Seul le compte de Youngmi (contact@madamecho.com) peut abonner un appareil ; chaque abonnement est rattaché à son
   compte et supprimé si le compte est désactivé.
 - **FR-008** : Le carillon reste tel quel quand la gestion est ouverte ; la notification ne double pas le
   son quand la gestion est déjà au premier plan sur cet appareil.

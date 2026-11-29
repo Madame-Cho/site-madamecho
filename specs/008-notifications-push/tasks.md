@@ -1,42 +1,55 @@
 # Tasks: Notifications de la gestion sur le téléphone et la tablette
 
-**Input**: [spec.md](spec.md), [plan.md](plan.md) — aucune tâche n'est commencée (2026-11-29).
-`/speckit-implement` seulement avec le feu vert d'Olivier.
+**Input**: [spec.md](spec.md), [plan.md](plan.md). Codage autorisé par Olivier le 29/11/2026 (« Oui, coder sur la branche »), fait le même jour ;
+rien n'est publié. Restent T018 (à la publication) et T022 (après la publication).
 
 ## Phase 1 : Fondations
 
-- [ ] T001 Tables `push_abonnements` et `push_file`, réglages par défaut (`gestion/inc/base.php`)
-- [ ] T002 `gestion/inc/push.php` : création et lecture des clés VAPID (prime256v1, stockées en base)
-- [ ] T003 `push.php` : chiffrement aes128gcm (RFC 8291) ; essai contre les vecteurs de l'annexe A
-- [ ] T004 `push.php` : JWT VAPID ES256 (signature DER → R‖S) ; essai de vérification de la signature
-- [ ] T005 `push.php` : envoi cURL (5 s), traitement 201 / 404 / 410 / autres, journal
-- [ ] T006 `push.php` : `notifier()`, file, textes FR/KO par événement, étiquettes, adresses à ouvrir
+- [X] T001 Tables `push_abonnements` et `push_file`, réglages par défaut (`gestion/inc/base.php`)
+- [X] T002 `gestion/inc/push.php` : création et lecture des clés VAPID (prime256v1, stockées en base)
+- [X] T003 `push.php` : chiffrement aes128gcm (RFC 8291) ; essai contre les vecteurs de l'annexe A
+- [X] T004 `push.php` : JWT VAPID ES256 (signature DER → R‖S) ; essai de vérification de la signature
+- [X] T005 `push.php` : envoi cURL (5 s), traitement 201 / 404 / 410 / autres, journal
+- [X] T006 `push.php` : `notifier()`, file, textes FR/KO par événement, étiquettes, adresses à ouvrir
 
 ## Phase 2 : Appareil (US3, US1)
 
-- [ ] T007 `gestion/sw.js` : `push`, `notificationclick`, pas de notification si la gestion est au premier plan
-- [ ] T008 `gestion.js` : enregistrement du service worker, abonnement, retrait, essai
-- [ ] T009 Pages POST `notif-abonner`, `notif-retirer`, `notif-renommer`, `notif-essai` (CSRF, compte `notif_compte` seulement)
-- [ ] T010 Bloc Paramètres › Notifications : interrupteur général, choix du compte (administrateur),
+- [X] T007 `gestion/sw.js` : `push`, `notificationclick`, pas de notification si la gestion est au premier plan
+- [X] T008 `gestion.js` : enregistrement du service worker, abonnement, retrait, essai
+- [X] T009 Page POST `?p=notif` (actions abonner, renommer, retirer, essai ; CSRF ; compte de Youngmi seulement, 403 sinon)
+- [X] T010 Bloc Paramètres › Notifications : interrupteur général (administrateur), compte de Youngmi = contact@ (pas de choix),
       appareils, quatre cases, heure des rappels, aides (autorisation refusée, batterie Samsung)
-- [ ] T011 Retour à l'adresse demandée après connexion (si absent)
+- [X] T011 Retour à l'adresse demandée après connexion : existait déjà (index.php, `retour`), rien à changer
 
 ## Phase 3 : Événements (US1, US2)
 
-- [ ] T012 [P] `ma-demande/envoyer.php` : « Nouvelle demande » après l'enregistrement (canaux site et qr), sans jamais faire échouer la demande
-- [ ] T013 [P] `reponses.php` : « Réponse de client » dans `reponse_ranger()` (nouveau mail seulement)
-- [ ] T014 [P] `paiement.php` : « Paiement reçu » ou « Paiement à vérifier » quand le paiement est constaté
-- [ ] T015 `conservation.php` : rappels de 18 h, retentatives de la file, abandon à 24 h, purge à 7 jours
+- [X] T012 [P] `gestion/inc/enregistrer.php` (appelé par `ma-demande/envoyer.php`) : « Nouvelle demande » après l'enregistrement (canaux site et qr), sans jamais faire échouer la demande
+- [X] T013 [P] `reponses.php` : « Réponse de client » dans `reponse_ranger()` (nouveau mail seulement)
+- [X] T014 [P] `paiement.php` : « Paiement reçu » ou « Paiement à vérifier » quand le paiement est constaté
+- [X] T015 `conservation.php` : rappels de 18 h, retentatives de la file, abandon à 24 h, purge à 7 jours
 
 ## Phase 4 : Textes et documents
 
-- [ ] T016 `coreen.php` : tous les nouveaux textes
-- [ ] T017 `manuel.php` : bloc Notifications FR/KO pas à pas (outil, page, endroit), « Quoi de neuf » 2026-11-notifications
+- [X] T016 `coreen.php` : tous les nouveaux textes
+- [X] T017 `manuel.php` : bloc Notifications FR/KO pas à pas (outil, page, endroit), « Quoi de neuf » 2026-11-notifications
 - [ ] T018 Mémoire du projet : ligne « Outils digitaux » (FCM, gratuit, R-20) et registre des traitements 20/01, au moment de la publication
 
 ## Phase 5 : Essais (avant la demande de feu vert)
 
-- [ ] T019 Scripts PHP sur base fictive : chiffrement, JWT, file, retentatives, 410, rappels de 18 h, compte non autorisé
-- [ ] T020 Chromium (Playwright) : abonnement, notification d'essai reçue par le service worker, toucher → bonne page, FR et KO, 320 px
-- [ ] T021 Vérifier qu'aucun texte de notification ne contient nom, montant ou extrait (SC-003)
+- [X] T019 Scripts PHP sur base fictive : chiffrement, JWT, file, retentatives, 410, rappels de 18 h, compte non autorisé
+- [X] T020 Chromium (Playwright) : abonnement, notification d'essai reçue par le service worker, FR et KO, 320 px (le toucher sur la notification : à vérifier sur le S25, T022)
+- [X] T021 Vérifier qu'aucun texte de notification ne contient nom, montant ou extrait (SC-003)
 - [ ] T022 Après publication (interrupteur éteint) : Olivier allume, abonne le S25 et la tablette, demande fictive gestion fermée (SC-001, SC-002)
+
+## Résultats des essais (29/11/2026)
+
+- `essais.php` (lancé par `lancer.sh`) : 50 sur 50 — tables et clés, éteint, essai, demande par le vrai formulaire (S25 en français,
+  tablette en coréen, rien chez Olivier), en-têtes et signature VAPID vérifiée, commande saisie à la main sans notification, case
+  décochée, réponses (rangée, à ranger, de Youngmi, relue), paiement reçu et à vérifier (une seule fois), rappels avant et à l'heure
+  (une fois par jour), 500 retentée puis abandonnée à 24 h, 410 retiré, service muet coupé à 5 s, purge à 7 jours, textes sans nom ni
+  montant, nouvelle clé. Chiffrement identique au vecteur de l'annexe A de la RFC 8291 ; JWT vérifié aussi par Python `cryptography`.
+- `ecrans-notif.js` (Chromium, `CANAL=chromium`) : 30 sur 30 — abonnement (faux abonnement : Chromium sans écran ne peut pas s'abonner
+  chez Google), essai déchiffré par WebCrypto, liste, renommer, retirer, service worker qui affiche, remplace et se tait pour une
+  demande quand la gestion est au premier plan, coréen, 320 px, manuel, Quoi de neuf, compte d'Olivier (réglages oui, abonnement 403).
+- Essais du paiement (spécification 006) relancés : 127 sur 127.
+- Pas essayé ici : le toucher sur une vraie notification et la réception par Google (T022, sur le S25 et la tablette).

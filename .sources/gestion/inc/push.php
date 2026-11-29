@@ -1,0 +1,380 @@
+<?php
+/*
+ * Madame Cho : les notifications de la gestion sur le téléphone et la tablette de Youngmi (spécification 008, décisions d'Olivier du 29/11/2026).
+ * Norme Web Push : chaque appareil abonné donne une adresse d'envoi (chez Google pour Chrome) et ses clés ; la gestion y envoie un message
+ * chiffré de bout en bout (RFC 8291, aes128gcm) et signé par sa propre clé (VAPID, RFC 8292). Google transporte un message qu'il ne peut pas lire.
+ * Écrit avec OpenSSL et cURL, déjà présents chez OVH : aucune bibliothèque ajoutée. Les clés naissent dans la base, jamais dans ce dépôt public.
+ * Le texte reste discret (écran verrouillé) : le genre d'événement et la référence MC-…, jamais un nom, un montant ou un extrait de mail.
+ * Une notification qui ne part pas n'arrête jamais l'action qui l'a demandée : elle est retentée par la tâche horaire pendant 24 heures.
+ */
+declare(strict_types=1);
+namespace MadameCho\Gestion;
+
+require_once __DIR__ . '/base.php';
+
+const PUSH_EVENEMENTS = ['demande' => 1, 'reponse' => 1, 'paiement' => 1, 'rappels' => 1];
+const PUSH_DELAI = 5;              // secondes par envoi
+const PUSH_ABANDON = 86400;        // une notification qui n'a pas pu partir en 24 heures est abandonnée
+const PUSH_GARDE_JOURS = 7;        // la file est vidée de ses lignes de plus de 7 jours
+const PUSH_HEURE_RAPPELS = 18;     // les rappels de retrait : une notification par jour, à 18 h (décision du 29/11/2026)
+const PUSH_MAX_APPAREILS = 6;
+
+/* ---------- Réglages ---------- */
+function push_actif(): bool { return parametre('notif_actif', '0') === '1'; }
+function push_evenement_actif(string $ev): bool { return isset(PUSH_EVENEMENTS[$ev]) && parametre('notif_' . $ev, '1') === '1'; }
+function push_heure_rappels(): int { $h = (int)parametre('notif_heure_rappels', (string)PUSH_HEURE_RAPPELS); return $h >= 7 && $h <= 22 ? $h : PUSH_HEURE_RAPPELS; }
+/** Youngmi seule (décision du 29/11/2026) : le compte de contact@madamecho.com. */
+function push_compte_autorise(?array $u): bool { return $u !== null && (int)($u['actif'] ?? 1) === 1 && mb_strtolower((string)$u['email']) === GESTION_COMPTE_INITIAL; }
+function push_appareils(): array {
+    return lignes("SELECT a.* FROM push_abonnements a JOIN utilisateurs u ON u.id = a.utilisateur_id WHERE u.actif = 1 AND lower(u.email) = ? ORDER BY a.id", [GESTION_COMPTE_INITIAL]);
+}
+
+/* ---------- Base64 « URL » et clés ---------- */
+function b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function b64u_dec(string $s): string { $r = base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4), true); return $r === false ? '' : $r; }
+
+/** La clé publique brute (65 octets, 04‖X‖Y) d'une clé EC P-256 d'OpenSSL. */
+function push_point(\OpenSSLAsymmetricKey $k): string {
+    $d = openssl_pkey_get_details($k);
+    return "\x04" . str_pad($d['ec']['x'], 32, "\0", STR_PAD_LEFT) . str_pad($d['ec']['y'], 32, "\0", STR_PAD_LEFT);
+}
+/** Une clé publique P-256 à partir de son point brut (pour l'échange ECDH avec l'appareil). */
+function push_cle_publique(string $point): ?\OpenSSLAsymmetricKey {
+    if (strlen($point) !== 65 || $point[0] !== "\x04") return null;
+    $der = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $point;
+    $k = openssl_pkey_get_public("-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n");
+    return $k ?: null;
+}
+/** Une clé privée P-256 à partir de son nombre brut (32 octets) et de son point : sert seulement aux essais (vecteurs de la RFC 8291). */
+function push_cle_privee_brute(string $d, string $point): ?\OpenSSLAsymmetricKey {
+    $der = hex2bin('30770201010420') . $d . hex2bin('a00a06082a8648ce3d030107a144034200') . $point;
+    $k = openssl_pkey_get_private("-----BEGIN EC PRIVATE KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END EC PRIVATE KEY-----\n");
+    return $k ?: null;
+}
+function push_nouvelle_cle(): \OpenSSLAsymmetricKey {
+    $k = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    if (!$k) throw new \RuntimeException('clé EC impossible à créer (OpenSSL)');
+    return $k;
+}
+/** La paire VAPID de la gestion : créée au premier besoin, gardée dans la base. Renvoie [clé privée, clé publique en base64url]. */
+function push_vapid(): array {
+    $pem = (string)parametre('vapid_prive', '');
+    $k = $pem !== '' ? openssl_pkey_get_private($pem) : false;
+    if (!$k) {
+        $k = push_nouvelle_cle();
+        openssl_pkey_export($k, $pem);
+        parametre_ecrire('vapid_prive', $pem);
+        q("DELETE FROM push_abonnements");   // une nouvelle clé rend les anciens abonnements inutilisables
+    }
+    $pub = b64u(push_point($k));
+    if (parametre('vapid_public') !== $pub) parametre_ecrire('vapid_public', $pub);
+    return [$k, $pub];
+}
+
+/* ---------- Chiffrement (RFC 8291) ---------- */
+/**
+ * Le corps chiffré d'un message pour un appareil : en-tête (sel, taille d'enregistrement, clé éphémère) puis le texte chiffré en AES-128-GCM.
+ * $ephemere et $sel ne servent qu'aux essais (vecteurs de l'annexe A de la RFC 8291) ; sinon ils sont tirés au hasard à chaque envoi.
+ */
+function push_chiffrer(string $message, string $p256dh, string $auth, ?\OpenSSLAsymmetricKey $ephemere = null, ?string $sel = null): string {
+    $uaPub = b64u_dec($p256dh);
+    $secret = b64u_dec($auth);
+    $ua = push_cle_publique($uaPub);
+    if (!$ua || strlen($secret) < 16) throw new \InvalidArgumentException('clés de l\'appareil illisibles');
+    $as = $ephemere ?? push_nouvelle_cle();
+    $asPub = push_point($as);
+    $ecdh = openssl_pkey_derive($ua, $as, 32);
+    if ($ecdh === false || strlen($ecdh) !== 32) throw new \RuntimeException('échange de clés impossible (OpenSSL)');
+    $sel ??= random_bytes(16);
+    $ikm = hash_hkdf('sha256', $ecdh, 32, "WebPush: info\0" . $uaPub . $asPub, $secret);
+    $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\0", $sel);
+    $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\0", $sel);
+    $tag = '';
+    $chiffre = openssl_encrypt($message . "\x02", 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $tag, '', 16);
+    if ($chiffre === false) throw new \RuntimeException('chiffrement impossible (OpenSSL)');
+    return $sel . pack('N', 4096) . chr(65) . $asPub . $chiffre . $tag;
+}
+
+/* ---------- Signature VAPID (RFC 8292) ---------- */
+/** Une signature ECDSA DER d'OpenSSL en R‖S (64 octets), comme le veut le JWT ES256. */
+function push_der_vers_brut(string $der): string {
+    $p = 2 + (ord($der[1]) & 0x80 ? (ord($der[1]) & 0x7f) : 0);
+    $lire = function () use ($der, &$p): string {
+        if (ord($der[$p]) !== 0x02) throw new \RuntimeException('signature illisible');
+        $n = ord($der[$p + 1]); $v = substr($der, $p + 2, $n); $p += 2 + $n;
+        return str_pad(ltrim($v, "\0"), 32, "\0", STR_PAD_LEFT);
+    };
+    return $lire() . $lire();
+}
+function push_jwt(string $endpoint, \OpenSSLAsymmetricKey $k, ?int $maintenant = null): string {
+    $o = parse_url($endpoint);
+    $aud = ($o['scheme'] ?? 'https') . '://' . ($o['host'] ?? '') . (isset($o['port']) ? ':' . $o['port'] : '');
+    $t = b64u('{"typ":"JWT","alg":"ES256"}') . '.' . b64u(json_encode(['aud' => $aud, 'exp' => ($maintenant ?? time()) + 12 * 3600, 'sub' => 'mailto:' . GESTION_COMPTE_INITIAL], JSON_UNESCAPED_SLASHES));
+    if (!openssl_sign($t, $der, $k, OPENSSL_ALGO_SHA256)) throw new \RuntimeException('signature impossible (OpenSSL)');
+    return $t . '.' . b64u(push_der_vers_brut($der));
+}
+/** Adresse d'envoi acceptée : HTTPS chez un service d'envoi (ou http://127.0.0.1 en essai seulement). */
+function push_endpoint_valable(string $e): bool {
+    if (strlen($e) > 1000 || !filter_var($e, FILTER_VALIDATE_URL)) return false;
+    $o = parse_url($e);
+    if (GESTION_ESSAI && ($o['scheme'] ?? '') === 'http' && ($o['host'] ?? '') === '127.0.0.1') return true;
+    return ($o['scheme'] ?? '') === 'https' && !empty($o['host']) && !preg_match('/^(\d+\.){3}\d+$|^\[|localhost/i', (string)$o['host']);
+}
+
+/* ---------- Les textes (FR/KO, discrets) ---------- */
+/** Le message d'un événement, dans la langue de l'appareil : titre, texte, page à ouvrir, étiquette (une seconde notification sur la même commande remplace la première). */
+function push_message(string $ev, ?int $commande, array $p, string $langue): array {
+    $ko = $langue === 'ko';
+    $ref = (string)($p['ref'] ?? '');
+    $ouvrir = $commande ? u('commande', ['id' => $commande]) : u('accueil');
+    switch ($ev) {
+        case 'demande':
+            $cmd = !empty($p['commande']);
+            $t = $cmd ? ($ko ? '새 주문이 들어왔어요 🎉' : 'Nouvelle commande 🎉') : ($ko ? '새 문의가 들어왔어요 🎉' : 'Nouvelle demande 🎉');
+            $x = $ref . ($ko ? ' · 눌러서 열어 보세요' : ' · touchez pour l\'ouvrir');
+            break;
+        case 'reponse':
+            $t = $ko ? '고객 답장' : 'Réponse d\'un client';
+            $x = $ref !== '' ? $ref . ($ko ? ' · 주고받은 메일에 정리했어요' : ' · rangée dans les Échanges') : ($ko ? '정리할 메일이 있어요' : 'Un mail à ranger');
+            if (!$commande) $ouvrir = u('accueil');
+            break;
+        case 'paiement':
+            $verifier = !empty($p['verifier']);
+            $t = $verifier ? ($ko ? '결제 확인 필요' : 'Paiement à vérifier') : ($ko ? '결제 완료 💶' : 'Paiement reçu 💶');
+            $x = $ref . ($verifier ? ($ko ? ' · 준비 전에 확인하세요' : ' · à regarder avant de préparer') : ($ko ? ' · 온라인 결제' : ' · payé en ligne'));
+            break;
+        case 'rappels':
+            $n = (int)($p['n'] ?? 0);
+            $t = $ko ? '픽업 알림' : 'Rappels de retrait';
+            $x = $ko ? '보낼 픽업 알림 ' . $n . '건' : ($n > 1 ? $n . ' rappels de retrait à envoyer' : '1 rappel de retrait à envoyer');
+            break;
+        default:   // 'essai'
+            $t = $ko ? '알림 테스트' : 'Essai de notification';
+            $x = $ko ? '이 기기에서 알림이 잘 와요.' : 'Les notifications arrivent bien sur cet appareil.';
+            $ouvrir = u('reglages') . '#notifications';
+    }
+    return ['titre' => $t, 'texte' => $x, 'url' => $ouvrir, 'tag' => $commande ? 'commande-' . $commande : $ev, 'ev' => $ev];
+}
+
+/* ---------- La file et l'envoi ---------- */
+/**
+ * Une notification pour chaque appareil de Youngmi. Ne fait rien si l'interrupteur général ou la case de l'événement est éteint.
+ * L'envoi a lieu à la fin de la requête (après la réponse au visiteur quand le serveur le permet) ; jamais d'exception vers l'appelant.
+ * $p : ref (MC-…), commande (bool, pour « demande »), verifier (bool, pour « paiement »), n (pour « rappels »).
+ */
+function notifier(string $ev, ?int $commande = null, array $p = []): int {
+    try {
+        if (!gestion_base_existante() || !push_actif() || ($ev !== 'essai' && !push_evenement_actif($ev))) return 0;
+        $n = 0;
+        foreach (push_appareils() as $a) {
+            $m = push_message($ev, $commande, $p, (string)$a['langue']);
+            q("INSERT INTO push_file (abonnement_id, evenement, commande_id, message, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?)",
+              [(int)$a['id'], $ev, $commande, json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), maintenant(), maintenant()]);
+            $n++;
+        }
+        if ($n) push_envoyer_a_la_fin();
+        return $n;
+    } catch (\Throwable $e) {
+        error_log('madamecho gestion notifications : ' . $e->getMessage());
+        return 0;
+    }
+}
+function push_envoyer_a_la_fin(): void {
+    static $prevu = false;
+    if ($prevu) return;
+    $prevu = true;
+    register_shutdown_function(function (): void {
+        if (function_exists('fastcgi_finish_request') && PHP_SAPI !== 'cli') @fastcgi_finish_request();   // la page est déjà partie : rien n'attend l'envoi
+        try { push_traiter(); } catch (\Throwable $e) { error_log('madamecho gestion notifications : ' . $e->getMessage()); }
+    });
+}
+
+/** Envoie les notifications en attente (toutes, en parallèle, 5 s chacune). Renvoie [envoyées, en échec, abandonnées]. */
+function push_traiter(?int $seulement = null): array {
+    $limite = date('Y-m-d H:i:s', time() - PUSH_ABANDON);
+    $ab = q("UPDATE push_file SET etat = 'abandon', maj_le = ? WHERE etat = 'attente' AND cree_le < ?", [maintenant(), $limite])->rowCount();
+    $rows = lignes("SELECT f.id, f.message, f.essais, a.id AS abo, a.endpoint, a.p256dh, a.auth FROM push_file f JOIN push_abonnements a ON a.id = f.abonnement_id
+                    WHERE f.etat = 'attente'" . ($seulement ? ' AND f.id = ' . (int)$seulement : '') . " ORDER BY f.id LIMIT 30");
+    if (!$rows) return [0, 0, $ab];
+    [$k, $pub] = push_vapid();
+    $multi = curl_multi_init();
+    $hs = [];
+    foreach ($rows as $r) {
+        try {
+            $corps = push_chiffrer((string)$r['message'], (string)$r['p256dh'], (string)$r['auth']);
+            $ch = curl_init((string)$r['endpoint']);
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $corps, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => PUSH_DELAI,
+                CURLOPT_CONNECTTIMEOUT => PUSH_DELAI, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | (GESTION_ESSAI ? CURLPROTO_HTTP : 0),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: high',
+                                       'Topic: ' . substr(preg_replace('/[^A-Za-z0-9_-]/', '', json_decode((string)$r['message'], true)['tag'] ?? 'mc'), 0, 32),
+                                       'Authorization: vapid t=' . push_jwt((string)$r['endpoint'], $k) . ', k=' . $pub]]);
+            curl_multi_add_handle($multi, $ch);
+            $hs[] = [$ch, $r];
+        } catch (\Throwable $e) {
+            q("UPDATE push_file SET essais = essais + 1, reponse = ?, maj_le = ? WHERE id = ?", [mb_substr($e->getMessage(), 0, 200), maintenant(), (int)$r['id']]);
+        }
+    }
+    do { $s = curl_multi_exec($multi, $actifs); if ($actifs) curl_multi_select($multi, 1.0); } while ($actifs && $s === CURLM_OK);
+    $ok = 0; $ko = 0;
+    foreach ($hs as [$ch, $r]) {
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $now = maintenant();
+        if ($code >= 200 && $code < 300) {
+            q("UPDATE push_file SET etat = 'envoye', essais = essais + 1, reponse = ?, maj_le = ? WHERE id = ?", [(string)$code, $now, (int)$r['id']]);
+            q("UPDATE push_abonnements SET dernier_ok = ? WHERE id = ?", [$now, (int)$r['abo']]);
+            $ok++;
+        } elseif ($code === 404 || $code === 410) {
+            // L'appareil n'existe plus pour le service d'envoi (Chrome désinstallé, autorisation retirée) : il est retiré, ses notifications avec lui
+            q("DELETE FROM push_abonnements WHERE id = ?", [(int)$r['abo']]);
+            evenement('notifications', 'Appareil retiré des notifications : le service d\'envoi ne le connaît plus (' . $code . ')', [], '', '', 'système');
+            $ko++;
+        } else {
+            $err = $code ? (string)$code : mb_substr(curl_error($ch), 0, 150);
+            q("UPDATE push_file SET essais = essais + 1, reponse = ?, maj_le = ? WHERE id = ?", [$err, $now, (int)$r['id']]);
+            q("UPDATE push_abonnements SET dernier_echec = ? WHERE id = ?", [$now, (int)$r['abo']]);
+            error_log('madamecho gestion notifications : envoi refusé (' . $err . ')');
+            $ko++;
+        }
+        curl_multi_remove_handle($multi, $ch);
+        curl_close($ch);
+    }
+    curl_multi_close($multi);
+    return [$ok, $ko, $ab];
+}
+
+/** La tâche horaire : les rappels de retrait de 18 h (une fois par jour), les notifications à retenter, la file vidée après 7 jours. */
+function push_tache(): array {
+    if (!push_actif()) return [];
+    $cr = [];
+    if ((int)date('G') >= push_heure_rappels() && parametre('notif_rappels_le') !== aujourdhui()) {
+        parametre_ecrire('notif_rappels_le', aujourdhui());
+        $demain = date('Y-m-d', strtotime('+1 day'));
+        $n = count(array_filter(rappels_a_envoyer(), fn($k) => ($k['retrait_date'] ?? '') === $demain));
+        if ($n > 0) $cr['rappels'] = notifier('rappels', null, ['n' => $n]);
+    }
+    $cr['envoi'] = push_traiter();
+    q("DELETE FROM push_file WHERE cree_le < ?", [date('Y-m-d H:i:s', time() - PUSH_GARDE_JOURS * 86400)]);
+    return $cr;
+}
+
+/* ---------- Abonnement depuis Paramètres (pages POST, jeton anti-CSRF) ---------- */
+/** ?p=notif : abonner, renommer, retirer un appareil, envoyer un essai. Réponse JSON pour gestion.js. */
+function page_notif(): void {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    $fin = function (int $code, array $r): never { http_response_code($code); echo json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; };
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') $fin(405, ['ok' => false]);
+    csrf_verifier();
+    $u = utilisateur_courant();
+    if (!push_compte_autorise($u)) $fin(403, ['ok' => false, 'message' => fr_ko('Seul le compte de Youngmi reçoit les notifications.', '알림은 영미 계정만 받아요.')]);
+    $a = texte('_action', 20);
+    $now = maintenant();
+    if ($a === 'abonner') {
+        $e = is_string($_POST['endpoint'] ?? null) ? trim($_POST['endpoint']) : '';
+        $p256 = is_string($_POST['p256dh'] ?? null) ? trim($_POST['p256dh']) : '';
+        $auth = is_string($_POST['auth'] ?? null) ? trim($_POST['auth']) : '';
+        if (!push_endpoint_valable($e) || strlen(b64u_dec($p256)) !== 65 || strlen(b64u_dec($auth)) < 16 || !push_cle_publique(b64u_dec($p256)))
+            $fin(400, ['ok' => false, 'message' => fr_ko('Cet appareil n\'a pas donné d\'adresse valable.', '이 기기에서 올바른 주소를 받지 못했어요.')]);
+        $nom = une_ligne(mb_substr(texte('nom', 40), 0, 40)) ?: fr_ko('Appareil', '기기');
+        $ex = ligne("SELECT id FROM push_abonnements WHERE endpoint = ?", [$e]);
+        if ($ex) q("UPDATE push_abonnements SET utilisateur_id = ?, p256dh = ?, auth = ?, langue = ? WHERE id = ?", [(int)$u['id'], $p256, $auth, langue(), (int)$ex['id']]);
+        else {
+            if ((int)val("SELECT COUNT(*) FROM push_abonnements") >= PUSH_MAX_APPAREILS) $fin(400, ['ok' => false, 'message' => fr_ko('Déjà 6 appareils : retirez-en un d\'abord.', '이미 기기가 6대예요. 먼저 하나를 빼 주세요.')]);
+            q("INSERT INTO push_abonnements (utilisateur_id, nom, langue, endpoint, p256dh, auth, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)", [(int)$u['id'], $nom, langue(), $e, $p256, $auth, $now]);
+            $nouveau = (int)db()->lastInsertId();   // avant l'événement, qui a son propre numéro
+            evenement('notifications', 'Appareil abonné aux notifications : « ' . $nom . ' »');
+        }
+        $id = (int)($ex['id'] ?? $nouveau);
+        $fin(200, ['ok' => true, 'id' => $id, 'nouveau' => !$ex, 'essai' => $ex ? '' : push_essai($id)]);   // revenu sur Paramètres : clés et langue remises à jour, sans essai
+    }
+    $id = (int)texte('id', 12);
+    $abo = $id ? ligne("SELECT * FROM push_abonnements WHERE id = ?", [$id]) : null;
+    if (!$abo) $fin(404, ['ok' => false]);
+    switch ($a) {
+        case 'renommer':
+            $nom = une_ligne(mb_substr(texte('nom', 40), 0, 40));
+            if ($nom !== '') q("UPDATE push_abonnements SET nom = ? WHERE id = ?", [$nom, $id]);
+            $fin(200, ['ok' => true]);
+        case 'retirer':
+            q("DELETE FROM push_abonnements WHERE id = ?", [$id]);
+            evenement('notifications', 'Appareil retiré des notifications : « ' . $abo['nom'] . ' »');
+            $fin(200, ['ok' => true]);
+        case 'essai':
+            $fin(200, ['ok' => true, 'essai' => push_essai($id)]);
+    }
+    $fin(400, ['ok' => false]);
+}
+/** Une notification d'essai, tout de suite, à un seul appareil (même interrupteur éteint : c'est le moyen de vérifier avant d'allumer). 'ok' ou la raison. */
+function push_essai(int $abo): string {
+    $a = ligne("SELECT * FROM push_abonnements WHERE id = ?", [$abo]);
+    if (!$a) return 'absent';
+    $m = push_message('essai', null, [], (string)$a['langue']);
+    q("INSERT INTO push_file (abonnement_id, evenement, commande_id, message, cree_le, maj_le) VALUES (?, 'essai', NULL, ?, ?, ?)",
+      [$abo, json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), maintenant(), maintenant()]);
+    $fid = (int)db()->lastInsertId();
+    try { push_traiter($fid); } catch (\Throwable $e) { error_log('madamecho gestion notifications : essai : ' . $e->getMessage()); }
+    $f = ligne("SELECT etat, reponse FROM push_file WHERE id = ?", [$fid]);
+    if (!$f) return 'retire';
+    if ($f['etat'] === 'envoye') return 'ok';
+    q("UPDATE push_file SET etat = 'abandon' WHERE id = ?", [$fid]);   // un essai raté n'est pas retenté plus tard
+    return 'echec:' . $f['reponse'];
+}
+
+/** Le bloc de Paramètres › Notifications (à côté du son). Le compte de Youngmi seulement ; l'interrupteur et les cases pour un compte administrateur. */
+function push_bloc_reglages(): string {
+    $u = utilisateur_courant();
+    $admin = est_admin();
+    if (!push_compte_autorise($u) && !$admin) return '';
+    [, $pub] = push_vapid();
+    $actif = push_actif();
+    $c = '<p class="aide">' . fr_ko('Une vraie notification du téléphone ou de la tablette, même gestion fermée et écran éteint : nouvelle demande, réponse d\'un client, paiement reçu, rappels de retrait. Le texte reste discret : jamais de nom, de montant ni d\'extrait de mail.',
+                                    '관리 화면이 닫혀 있고 화면이 꺼져 있어도 휴대폰이나 태블릿에 진짜 알림이 와요: 새 문의, 고객 답장, 결제 완료, 픽업 알림. 알림 내용은 짧게: 이름, 금액, 메일 내용은 절대 나오지 않아요.') . '</p>';
+    $c .= '<p><span class="' . ($actif ? 'ok' : 'dormant') . '">' . ($actif ? fr_ko('Allumées', '켜짐') : fr_ko('Éteintes', '꺼짐')) . '</span> '
+        . ($actif ? '' : fr_ko('Abonnez d\'abord les appareils et envoyez un essai, puis allumez.', '먼저 기기를 등록하고 테스트를 보낸 뒤 켜세요.')) . '</p>';
+    if (push_compte_autorise($u)) {
+        $c .= '<div class="notif-appareil" data-notif data-notif-cle="' . h($pub) . '" data-notif-jeton="' . h(csrf()) . '" data-notif-adresse="' . h(u('notif')) . '">'
+            . '<p class="aide" data-notif-etat></p>'
+            . '<div class="actions"><button type="button" class="btn principal" data-notif-abonner hidden>' . icone('son') . fr_ko('Recevoir les notifications sur cet appareil', '이 기기에서 알림 받기') . '</button></div>'
+            . '</div>';
+        $apps = push_appareils();
+        if ($apps) {
+            $c .= '<ul class="liste notif-liste">';
+            foreach ($apps as $a) {
+                $c .= '<li data-notif-id="' . (int)$a['id'] . '" data-notif-endpoint="' . h(hash('sha256', (string)$a['endpoint'])) . '"><b translate="no">' . h((string)$a['nom']) . '</b> '
+                    . '<span class="aide">' . fr_ko('abonné le ', '등록: ') . h(date('d/m/Y', strtotime((string)$a['cree_le']))) . ($a['dernier_ok'] ? ' · ' . fr_ko('dernier envoi réussi le ', '마지막 성공: ') . h(date('d/m/Y H:i', strtotime((string)$a['dernier_ok']))) : '') . '</span>'
+                    . '<span class="actions"><button type="button" class="btn secondaire" data-notif-essai>' . fr_ko('Envoyer un essai', '테스트 보내기') . '</button>'
+                    . '<button type="button" class="btn secondaire" data-notif-renommer>' . fr_ko('Renommer', '이름 바꾸기') . '</button>'
+                    . '<button type="button" class="btn secondaire" data-notif-retirer>' . fr_ko('Retirer', '빼기') . '</button></span></li>';
+            }
+            $c .= '</ul>';
+        }
+        $c .= '<p class="aide">' . fr_ko('Rien n\'arrive ? Sur le téléphone : Paramètres › Applications › Chrome › Batterie › « Non restreinte ». Dans Chrome : menu ⋮ › Paramètres › Paramètres des sites › Notifications › madamecho.com › Autoriser.',
+                                        '알림이 안 오나요? 휴대폰 설정 › 애플리케이션 › Chrome › 배터리 › « 제한 없음 ». Chrome에서: 메뉴 ⋮ › 설정 › 사이트 설정 › 알림 › madamecho.com › 허용.') . '</p>';
+    }
+    if ($admin) {
+        $cases = '';
+        foreach (['demande' => fr_ko('Nouvelle demande ou commande du site', '사이트 새 문의·주문'), 'reponse' => fr_ko('Réponse d\'un client par mail', '고객 메일 답장'),
+                  'paiement' => fr_ko('Paiement en ligne reçu ou à vérifier', '온라인 결제 완료·확인 필요'), 'rappels' => fr_ko('Rappels de retrait à envoyer (une fois par jour)', '보낼 픽업 알림 (하루 한 번)')] as $ev => $lib)
+            $cases .= '<label class="case"><input type="checkbox" name="ev_' . $ev . '" value="1"' . (push_evenement_actif($ev) ? ' checked' : '') . '><span>' . $lib . '</span></label>';
+        $heures = '';
+        for ($h = 7; $h <= 22; $h++) $heures .= '<option value="' . $h . '"' . ($h === push_heure_rappels() ? ' selected' : '') . '>' . sprintf('%02d:00', $h) . '</option>';
+        $c .= '<h3 class="notif-sous-titre">' . fr_ko('Pour tous les appareils', '모든 기기 공통') . '</h3>'
+            . '<form method="post" action="' . h(u('reglages')) . '#notifications">' . csrf_champ() . '<input type="hidden" name="_action" value="notifications">'
+            . '<label class="case"><input type="checkbox" name="actif" value="1"' . ($actif ? ' checked' : '') . '><span><b>' . fr_ko('Envoyer les notifications', '알림 보내기') . '</b></span></label>'
+            . $cases
+            . '<label>' . fr_ko('Heure des rappels de retrait', '픽업 알림 시간') . ' <select name="heure">' . $heures . '</select></label>'
+            . '<div class="actions"><button class="btn principal">' . fr_ko('Enregistrer', '저장') . '</button></div></form>';
+    }
+    return bloc(fr_ko('Notifications', '알림'), $c, '', 'notifications');
+}
+/** Le formulaire du bloc (case « notifications » de page_reglages). */
+function push_reglages_enregistrer(): string {
+    if (!est_admin()) return fr_ko('Réservé à un compte administrateur.', '관리자 계정만 할 수 있어요.');
+    $avant = push_actif();
+    parametre_ecrire('notif_actif', !empty($_POST['actif']) ? '1' : '0');
+    foreach (array_keys(PUSH_EVENEMENTS) as $ev) parametre_ecrire('notif_' . $ev, !empty($_POST['ev_' . $ev]) ? '1' : '0');
+    $h = (int)texte('heure', 2);
+    if ($h >= 7 && $h <= 22) parametre_ecrire('notif_heure_rappels', (string)$h);
+    if ($avant !== push_actif()) evenement('notifications', push_actif() ? 'Notifications allumées' : 'Notifications éteintes');
+    return '';
+}

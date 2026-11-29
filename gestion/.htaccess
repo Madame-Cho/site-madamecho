@@ -11,3 +11,9 @@ DirectoryIndex index.php
 <Files "index.php">
   Require all granted
 </Files>
+# Le service worker des notifications (spécification 008) : toujours relu, pour qu'une nouvelle version arrive tout de suite
+<Files "sw.js">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</Files>

@@ -630,6 +630,11 @@ function page_reglages(): void {
                 if (!$admin) break;
                 $ancre = reglages_qonto_action($a);
                 break;
+            case 'notifications':   // notifications sur le téléphone et la tablette (spécification 008)
+                $ancre = 'notifications';
+                $err = push_reglages_enregistrer();
+                flash($err === '' ? 'ok' : 'erreur', $err === '' ? (push_actif() ? 'Notifications enregistrées : elles partent vers les appareils abonnés.' : 'Notifications enregistrées : elles restent éteintes.') : $err);
+                break;
             case 'paiement_portees': case 'paiement_activer': case 'paiement_desactiver': case 'paiement_reglages':   // paiement en ligne (paiement.php)
                 if (!$admin) break;
                 $ancre = reglages_paiement_action($a);
@@ -666,6 +671,7 @@ function page_reglages(): void {
         . lien_bouton(lien_langue('fr'), 'Français', $ko ? 'discret' : 'principal', ['lang' => 'fr', 'translate' => 'no', 'aria-current' => $ko ? null : 'true']) . '</div>', '', 'langue');
     // Son des nouvelles commandes (demande d'Olivier du 12/11/2026), gardé sur cet appareil
     $c .= son_bloc_reglages();
+    $c .= push_bloc_reglages();   // notifications (spécification 008)
     // Mon compte
     $c .= bloc('Mon mot de passe', formulaire('mdp', '<input type="text" name="username" value="' . h($u['email']) . '" autocomplete="username" hidden>'
         . champ('ancien', 'Mot de passe actuel', '', ['type' => 'password', 'autocomplete' => 'current-password', 'required' => true])

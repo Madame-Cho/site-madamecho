@@ -903,7 +903,9 @@ if not APERCU:
            "DirectoryIndex index.php\n<IfModule mod_headers.c>\n  Header always set X-Robots-Tag \"noindex, nofollow, noarchive\"\n"
            "  # Le micro, ici seulement : le mode vocal de l'assistant (demande d'Olivier, 07/11/2026) ; le reste du site le refuse toujours\n"
            "  Header always set Permissions-Policy \"camera=(), microphone=(self), geolocation=(), payment=()\"\n</IfModule>\n"
-           "<FilesMatch \"\\.php$\">\n  Require all denied\n</FilesMatch>\n<Files \"index.php\">\n  Require all granted\n</Files>\n")
+           "<FilesMatch \"\\.php$\">\n  Require all denied\n</FilesMatch>\n<Files \"index.php\">\n  Require all granted\n</Files>\n"
+           "# Le service worker des notifications (spécification 008) : toujours relu, pour qu'une nouvelle version arrive tout de suite\n"
+           "<Files \"sw.js\">\n  <IfModule mod_headers.c>\n    Header set Cache-Control \"no-cache\"\n  </IfModule>\n</Files>\n")
     ecrire("gestion/inc/.htaccess", "# Code et carte de l'espace de gestion : jamais servis\nRequire all denied\n")
 os.makedirs(os.path.join(OUT, "assets/polices"), exist_ok=True)
 for f in ("jost-latin-400-normal.woff2", "jost-latin-500-normal.woff2", "OFL-Jost.txt"):

@@ -17,6 +17,7 @@ require_once __DIR__ . '/obligations.php';  // démarches des échéances, conse
 require_once __DIR__ . '/qonto.php';        // le rapprochement automatique avec Qonto (13/11/2026) : une lecture fraîche chaque nuit
 require_once __DIR__ . '/rapprochement.php';
 require_once __DIR__ . '/paiement.php';     // les liens de paiement ouverts relus, les retenues échues (spécification 006)
+require_once __DIR__ . '/push.php';         // notifications : rappels de 18 h, envois à retenter (spécification 008)
 
 /** Chaque appel de la tâche planifiée : le paiement en ligne ; puis la nuit, une seule fois par jour (même si la tâche tourne toutes les heures). */
 function tache_horaire(): array {
@@ -24,6 +25,8 @@ function tache_horaire(): array {
     $cr = [];
     try { $cr['paiement'] = paiement_tache(); }
     catch (\Throwable $e) { error_log('madamecho gestion : paiement en ligne : ' . $e->getMessage()); $cr['paiement'] = ['erreur' => $e->getMessage()]; }
+    try { $cr['notifications'] = push_tache(); }
+    catch (\Throwable $e) { error_log('madamecho gestion : notifications : ' . $e->getMessage()); $cr['notifications'] = ['erreur' => $e->getMessage()]; }
     if ((int)date('G') >= 3 && parametre('nuit_tentee') !== aujourdhui()) {
         parametre_ecrire('nuit_tentee', aujourdhui());   // avant : une nuit qui s'arrête en chemin ne repart pas l'heure suivante
         $cr += tache_de_nuit();

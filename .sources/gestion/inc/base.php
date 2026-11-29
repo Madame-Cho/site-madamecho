@@ -214,6 +214,7 @@ function gestion_schema(PDO $pdo): void {
     photos_schema($pdo);        // photos des clients (10/11/2026), même principe : marqueur à part
     plages_schema($pdo);        // réglages des plages de retrait (spécification 007), même principe : marqueur à part
     paiement_schema($pdo);      // paiement en ligne (spécification 006), même principe : marqueur à part
+    push_schema($pdo);          // notifications sur le téléphone et la tablette (spécification 008), même principe
     $v = (int)($pdo->query("SELECT valeur FROM parametres WHERE cle='schema'")->fetchColumn() ?: 0);
     if ($v >= 10) return;
     if ($v < 1) $pdo->exec("
@@ -424,6 +425,21 @@ CREATE TABLE IF NOT EXISTS retenues (commande_id INTEGER PRIMARY KEY, jour TEXT 
 ");
     $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_paiement', '1')");
 }
+/** Les tables (marqueur schema_push) : notifications de la gestion (spécification 008), appelée par db() comme les autres schémas à part. */
+function push_schema(PDO $pdo): void {
+    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_push'")->fetchColumn() === '1') return;
+    $pdo->exec("
+CREATE TABLE IF NOT EXISTS push_abonnements (id INTEGER PRIMARY KEY, utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL DEFAULT '', langue TEXT NOT NULL DEFAULT 'ko', endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+  cree_le TEXT NOT NULL, dernier_ok TEXT, dernier_echec TEXT);
+CREATE TABLE IF NOT EXISTS push_file (id INTEGER PRIMARY KEY, abonnement_id INTEGER NOT NULL REFERENCES push_abonnements(id) ON DELETE CASCADE,
+  evenement TEXT NOT NULL, commande_id INTEGER, message TEXT NOT NULL, cree_le TEXT NOT NULL, essais INTEGER NOT NULL DEFAULT 0,
+  etat TEXT NOT NULL DEFAULT 'attente', reponse TEXT NOT NULL DEFAULT '', maj_le TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS push_file_etat ON push_file(etat, id);
+");
+    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_push', '1')");
+}
+
 /** Les relevés d'hygiène (spécification 004, lot 2) : tables à part, marqueur schema_hygiene. */
 function hygiene_schema(PDO $pdo): void {
     if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_hygiene'")->fetchColumn() === '3') return;

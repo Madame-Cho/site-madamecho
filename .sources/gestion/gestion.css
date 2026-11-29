@@ -1037,3 +1037,12 @@ html:lang(ko) .par::after{content:" 님"}
 .marche li.fait{color:var(--doux)}
 .marche li.fait .icone,.marche li.fait svg{color:var(--vert)}
 .marche li form{margin:6px 0 2px}
+
+/* Notifications (spécification 008) : Paramètres › Notifications */
+.notif-liste{list-style:none;margin:8px 0;padding:0}
+.notif-liste>li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:10px 0;border-top:1px solid var(--ligne)}
+.notif-liste>li .actions{flex-basis:100%;margin:4px 0 0}
+.notif-liste>li input[data-notif-nom]{flex:1 1 160px;min-height:44px}
+.notif-ici{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--vert);color:#fff;font-size:13px;font-weight:500}
+.notif-note{flex-basis:100%;margin:2px 0 0}
+.notif-sous-titre{font-size:15px;margin:16px 0 4px}

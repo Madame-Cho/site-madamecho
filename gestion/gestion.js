@@ -793,3 +793,138 @@
   setInterval(function () { if (!d.hidden || !("ontouchstart" in window)) demander(); }, pas);
   d.addEventListener("visibilitychange", function () { if (!d.hidden) demander(); });
 })();
+
+// Notifications sur le téléphone et la tablette (spécification 008, 29/11/2026) : le service worker, puis Paramètres › Notifications
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var d = document;
+  var ko = d.documentElement.getAttribute("lang") === "ko";
+  var t = function (fr, k) { return ko ? k : fr; };
+  var inscription = navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () { return null; });
+  var bloc = d.querySelector("[data-notif]");
+  if (!bloc) return;
+  var etat = bloc.querySelector("[data-notif-etat]");
+  var bouton = bloc.querySelector("[data-notif-abonner]");
+  var dire = function (s) { if (etat) etat.textContent = s; };
+  function envoyer(action, champs) {
+    var f = new FormData();
+    f.append("_jeton", bloc.getAttribute("data-notif-jeton") || "");
+    f.append("_action", action);
+    Object.keys(champs || {}).forEach(function (k) { f.append(k, champs[k]); });
+    return fetch(bloc.getAttribute("data-notif-adresse") || "?p=notif", { method: "POST", body: f, credentials: "same-origin", headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+  }
+  function cle(b64) {
+    var s = (b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+    var bin = atob(s), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function b64(buf) {
+    var s = "", u = new Uint8Array(buf);
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function empreinte(s) {
+    if (!window.crypto || !crypto.subtle) return Promise.resolve("");
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (h) {
+      return Array.prototype.map.call(new Uint8Array(h), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function nomPropose() {
+    var ua = navigator.userAgent || "";
+    if (/SM-S93\d/.test(ua)) return "Galaxy S25";
+    return /Mobile/.test(ua) ? t("Téléphone", "휴대폰") : t("Tablette", "태블릿");
+  }
+  function resultatEssai(r) {
+    if (!r || !r.essai) return "";
+    if (r.essai === "ok") return t("Essai envoyé : la notification arrive dans quelques secondes.", "테스트를 보냈어요. 몇 초 안에 알림이 와요.");
+    return t("L'essai n'est pas parti (" + r.essai.replace(/^echec:/, "") + "). Réessayez plus tard ; si cela continue, prévenez Olivier.",
+             "테스트가 가지 않았어요 (" + r.essai.replace(/^echec:/, "") + "). 나중에 다시 해 보세요. 계속 안 되면 올리비에에게 알려 주세요.");
+  }
+  var abonnement = null;
+  function abonnementVers(sub, nom) {
+    var j = sub.toJSON ? sub.toJSON() : {};
+    return envoyer("abonner", { endpoint: sub.endpoint, p256dh: (j.keys && j.keys.p256dh) || b64(sub.getKey("p256dh")), auth: (j.keys && j.keys.auth) || b64(sub.getKey("auth")), nom: nom || nomPropose() });
+  }
+  if (!("PushManager" in window) || !("Notification" in window)) {
+    dire(t("Ce navigateur ne reçoit pas les notifications. Ouvrez la gestion dans Chrome, sur le téléphone ou la tablette Android.", "이 브라우저는 알림을 받을 수 없어요. 안드로이드 휴대폰이나 태블릿의 Chrome에서 관리 화면을 열어 주세요."));
+    return;
+  }
+  inscription.then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      abonnement = sub;
+      if (Notification.permission === "denied") {
+        dire(t("Chrome bloque les notifications de la gestion. Pour les autoriser : Chrome › menu ⋮ › Paramètres › Paramètres des sites › Notifications › madamecho.com › Autoriser, puis revenez ici.",
+               "Chrome이 관리 화면의 알림을 막고 있어요. 허용하려면: Chrome › 메뉴 ⋮ › 설정 › 사이트 설정 › 알림 › madamecho.com › 허용, 그다음 여기로 돌아오세요."));
+        return;
+      }
+      if (sub) {
+        empreinte(sub.endpoint).then(function (h) {
+          var li = h && d.querySelector('[data-notif-endpoint="' + h + '"]');
+          if (li) {
+            var b = d.createElement("span"); b.className = "notif-ici"; b.textContent = t("Cet appareil", "이 기기"); li.insertBefore(b, li.firstChild);
+            abonnementVers(sub, "");   // clés et langue remises à jour, sans essai
+            dire(t("Cet appareil reçoit les notifications.", "이 기기는 알림을 받아요."));
+          } else {
+            // Abonné dans Chrome mais inconnu de la gestion (retiré, ou nouvelle clé) : on propose de le réabonner
+            sub.unsubscribe().catch(function () {});
+            abonnement = null;
+            if (bouton) bouton.hidden = false;
+            dire(t("Cet appareil ne reçoit pas encore les notifications.", "이 기기는 아직 알림을 받지 않아요."));
+          }
+        });
+      } else {
+        if (bouton) bouton.hidden = false;
+        dire(t("Cet appareil ne reçoit pas encore les notifications.", "이 기기는 아직 알림을 받지 않아요."));
+      }
+    });
+  }).catch(function () { dire(t("Les notifications ne peuvent pas démarrer sur cet appareil.", "이 기기에서는 알림을 시작할 수 없어요.")); });
+
+  if (bouton) bouton.addEventListener("click", function () {
+    bouton.disabled = true;
+    Notification.requestPermission().then(function (p) {
+      if (p !== "granted") {
+        bouton.disabled = false;
+        dire(t("Il faut toucher « Autoriser » quand Chrome le demande. Si Chrome ne demande plus : menu ⋮ › Paramètres › Paramètres des sites › Notifications › madamecho.com › Autoriser.",
+               "Chrome이 물으면 « 허용 »을 눌러야 해요. 더 이상 묻지 않으면: 메뉴 ⋮ › 설정 › 사이트 설정 › 알림 › madamecho.com › 허용."));
+        return null;
+      }
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle(bloc.getAttribute("data-notif-cle") || "") });
+      }).then(function (sub) { return abonnementVers(sub, nomPropose()); }).then(function (r) {
+        if (!r || !r.ok) { bouton.disabled = false; dire((r && r.message) || t("L'abonnement n'a pas pu se faire. Réessayez.", "등록하지 못했어요. 다시 해 보세요.")); return; }
+        dire(t("C'est fait : cet appareil est abonné. ", "완료: 이 기기를 등록했어요. ") + resultatEssai(r));
+        setTimeout(function () { location.reload(); }, 2500);
+      });
+    }).catch(function () { bouton.disabled = false; dire(t("L'abonnement n'a pas pu se faire. Vérifiez la connexion, puis réessayez.", "등록하지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요.")); });
+  });
+
+  d.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-notif-essai], [data-notif-retirer], [data-notif-renommer], [data-notif-nom-ok]");
+    if (!b) return;
+    var li = b.closest("[data-notif-id]"); if (!li) return;
+    var id = li.getAttribute("data-notif-id");
+    var note = li.querySelector(".notif-note");
+    if (!note) { note = d.createElement("p"); note.className = "aide notif-note"; note.setAttribute("role", "status"); li.appendChild(note); }
+    if (b.hasAttribute("data-notif-essai")) {
+      b.disabled = true;
+      envoyer("essai", { id: id }).then(function (r) { b.disabled = false; note.textContent = resultatEssai(r) || t("L'essai n'est pas parti.", "테스트가 가지 않았어요."); });
+    } else if (b.hasAttribute("data-notif-retirer")) {
+      b.disabled = true;
+      var estIci = !!li.querySelector(".notif-ici");
+      envoyer("retirer", { id: id }).then(function () {
+        if (estIci && abonnement) return abonnement.unsubscribe().catch(function () {});
+      }).then(function () { location.reload(); });
+    } else if (b.hasAttribute("data-notif-renommer")) {
+      if (li.querySelector("[data-notif-nom]")) return;
+      var champ = d.createElement("input"); champ.type = "text"; champ.maxLength = 40; champ.setAttribute("data-notif-nom", "");
+      champ.setAttribute("aria-label", t("Nom de l'appareil", "기기 이름")); champ.value = (li.querySelector("b") || {}).textContent || "";
+      var ok = d.createElement("button"); ok.type = "button"; ok.className = "btn principal"; ok.setAttribute("data-notif-nom-ok", ""); ok.textContent = "OK";
+      li.appendChild(champ); li.appendChild(ok); champ.focus();
+    } else {
+      var v = (li.querySelector("[data-notif-nom]") || {}).value || "";
+      if (v.trim()) envoyer("renommer", { id: id, nom: v.trim() }).then(function () { location.reload(); });
+    }
+  });
+})();

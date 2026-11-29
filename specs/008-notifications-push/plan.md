@@ -35,6 +35,9 @@ bibliothèque, déclenché par quatre événements, avec une file retentée par 
 ## Project Structure
 
 ```text
+Fait le 29/11/2026 : page unique `?p=notif` (au lieu de quatre), `push_schema()` dans `base.php`, envoi en parallèle (cURL multi)
+après la réponse (`fastcgi_finish_request`), une ligne de file par appareil.
+
 gestion/
 ├── sw.js                    # nouveau : service worker (push, notificationclick), aucune mise en cache
 ├── gestion.js               # enregistrement du service worker, bloc Paramètres › Notifications
@@ -63,8 +66,7 @@ CREATE TABLE IF NOT EXISTS push_file (id INTEGER PRIMARY KEY, evenement TEXT NOT
   cle TEXT NOT NULL, cree_le TEXT NOT NULL, essais INTEGER NOT NULL DEFAULT 0, etat TEXT NOT NULL DEFAULT 'attente');
 ```
 
-Réglages (`parametres`) : `notif_actif` (0 à la publication), `notif_compte` (id du compte de Youngmi,
-choisi une fois dans Paramètres par un compte administrateur), `notif_demande`, `notif_reponse`,
+Réglages (`parametres`) : `notif_actif` (0 à la publication), `notif_demande`, `notif_reponse`,
 `notif_paiement`, `notif_rappels` (1 par défaut), `notif_heure_rappels` (18), `notif_rappels_le`
 (dernier jour envoyé), `vapid_public`, `vapid_prive` (PEM).
 
@@ -93,7 +95,7 @@ choisi une fois dans Paramètres par un compte administrateur), `notif_demande`,
 
 ### Abonnement (Paramètres › Notifications)
 
-Visible seulement pour le compte `notif_compte`. Bouton « Recevoir les notifications sur cet
+Visible seulement pour le compte de Youngmi (contact@madamecho.com, `GESTION_COMPTE_INITIAL`) ; l'interrupteur et les cases pour un compte administrateur. Bouton « Recevoir les notifications sur cet
 appareil » → `Notification.requestPermission()` → `pushManager.subscribe({userVisibleOnly: true,
 applicationServerKey})` → `POST ?p=notif-abonner` (jeton CSRF). Liste des appareils avec « Renommer »,
 « Envoyer une notification d'essai » et « Retirer ». Explications si l'autorisation est refusée et pour
