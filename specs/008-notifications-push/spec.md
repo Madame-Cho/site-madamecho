@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-29
 
-**Status**: Spécification écrite (2026-11-29) ; plan et tâches à faire ; aucun code écrit
+**Status**: Spécification validée par Olivier (2026-11-29) ; plan et tâches écrits ; aucun code écrit
 
 **Input**: Fil « Notifier la gestion sur téléphone et tablette » du 29/11/2026. Olivier : « Nouveau fil
 notification appli téléphone et tablette », puis ses réponses aux quatre questions : « 1 tout 2 oui s25
@@ -31,6 +31,11 @@ réel, ni clé). Les abonnements des appareils et les clés vivent dans la base 
   Pas d'iPhone ni d'iPad.
 - Q: Qui reçoit ? → A : Youngmi seule.
 - Q: Même quand la gestion est fermée ? → A : oui : une vraie notification du téléphone.
+- Q: Le service d'envoi de Google (gratuit, message chiffré) comme nouveau destinataire technique ?
+  → A : oui (« 1 ok »), avec sa ligne dans « Outils digitaux » (R-20) et au registre des traitements.
+- Q: Rappels de retrait : une notification par jour à 18 h ? → A : oui (« 2 ok »).
+- Q: Texte discret sur l'écran verrouillé (type d'événement et référence, sans nom ni montant) ?
+  → A : oui (« 3 ok »).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -149,9 +154,9 @@ mail (l'écran verrouillé peut être vu par d'autres).
 ## Données personnelles et services
 
 - **Nouveau destinataire technique** : le service d'envoi de Chrome (Firebase Cloud Messaging, Google),
-  gratuit. Il ne reçoit qu'un message chiffré et l'adresse de l'appareil. Selon la constitution (V et IV),
-  il faut la décision d'Olivier, une ligne dans « Outils digitaux » (R-20) et une ligne au registre des
-  traitements (20/01) dans la même version. La page Confidentialité du site ne change pas : aucune donnée
+  gratuit. Il ne reçoit qu'un message chiffré et l'adresse de l'appareil. Décision d'Olivier du
+  29/11/2026 : accepté. Selon la constitution (V et IV), la ligne dans « Outils digitaux » (R-20) et la
+  ligne au registre des traitements (20/01) s'écrivent dans la même version que le code. La page Confidentialité du site ne change pas : aucune donnée
   de client n'est transmise en clair.
 - **Durées** : abonnement supprimé au retrait de l'appareil ou au premier échec définitif ; notifications
   à envoyer effacées après 7 jours.
