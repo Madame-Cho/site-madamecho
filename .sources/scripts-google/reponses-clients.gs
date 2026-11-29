@@ -109,9 +109,9 @@ function repertoirePasser() {
     var noms = [{ givenName: c.nom }];   // le nom entier dans un seul champ : tous les clients sous M, quel que soit le tri
     var tels = [{ value: c.tel, type: c.type }];
     if (!p) {
-      aCreer.push({ contactPerson: { names: noms, phoneNumbers: tels, externalIds: [{ type: REPERTOIRE_ID, value: k }],
-        memberships: [{ contactGroupMembership: { contactGroupResourceName: 'contactGroups/myContacts' } },
-                      { contactGroupMembership: { contactGroupResourceName: groupe } }] } });
+      // Sans libellé à la création : un libellé tout juste créé peut être encore « introuvable » pour Google (essai réel du 29/11/2026) ;
+      // le contact est rangé dans le libellé juste après, et sinon au passage suivant.
+      aCreer.push({ contactPerson: { names: noms, phoneNumbers: tels, externalIds: [{ type: REPERTOIRE_ID, value: k }] } });
       return;
     }
     var n = (p.names || [])[0] || {}, t = p.phoneNumbers || [];
@@ -123,7 +123,11 @@ function repertoirePasser() {
   });
   for (var j = 0; j < aCreer.length; j += 200) {
     var lotC = aCreer.slice(j, j + 200);
-    try { People.People.batchCreateContacts({ contacts: lotC, readMask: 'names' }); bilan.crees += lotC.length; }
+    try {
+      var cr = People.People.batchCreateContacts({ contacts: lotC, readMask: 'names' });
+      bilan.crees += lotC.length;
+      (cr.createdPeople || []).forEach(function (x) { if (x.person && x.person.resourceName) horsGroupe.push(x.person.resourceName); });
+    }
     catch (e) { bilan.erreurs += lotC.length; console.warn('Ajout : ' + e); }
   }
   var cles = Object.keys(aCorriger);
@@ -135,7 +139,10 @@ function repertoirePasser() {
   }
   for (var g = 0; g < horsGroupe.length; g += 1000) {
     try { People.ContactGroups.Members.modify({ resourceNamesToAdd: horsGroupe.slice(g, g + 1000) }, groupe); }
-    catch (e) { bilan.erreurs += 1; console.warn('Libellé : ' + e); }
+    catch (e) {   // libellé pas encore visible chez Google : on réessaie une fois après quelques secondes, sinon au passage suivant
+      try { Utilities.sleep(5000); People.ContactGroups.Members.modify({ resourceNamesToAdd: horsGroupe.slice(g, g + 1000) }, groupe); }
+      catch (e2) { console.warn('Libellé (repris au passage suivant) : ' + e2); }
+    }
   }
   repertoireBilan(cle, bilan);
   console.log('Répertoire : ' + bilan.total + ' clients, ' + bilan.crees + ' ajoutés, ' + bilan.modifies + ' corrigés, ' + bilan.retires + ' retirés, ' + bilan.erreurs + ' erreurs');
