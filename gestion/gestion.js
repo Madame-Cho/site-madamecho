@@ -789,6 +789,12 @@
       })
       .catch(function () { enCours = false; });
   }
+  // Le service worker demande, pour une nouvelle demande, si cette page la signale déjà (carillon allumé) : sinon il affiche la notification
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (ev) {
+    if (!ev.data || ev.data.type !== "mc-demande" || !ev.ports || !ev.ports[0]) return;
+    ev.ports[0].postMessage({ signale: !arret && actif() });
+    if (!arret && actif()) demander();
+  });
   if (connu < page) demander();
   setInterval(function () { if (!d.hidden || !("ontouchstart" in window)) demander(); }, pas);
   d.addEventListener("visibilitychange", function () { if (!d.hidden) demander(); });
@@ -801,6 +807,13 @@
   var ko = d.documentElement.getAttribute("lang") === "ko";
   var t = function (fr, k) { return ko ? k : fr; };
   var inscription = navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () { return null; });
+  // Prêt, ou une erreur au bout de 10 s (un service worker qui ne s'installe pas ne laisse pas attendre sans fin : C12-12)
+  function pret() {
+    return inscription.then(function (r) {
+      if (!r) throw new Error("inscription");
+      return Promise.race([navigator.serviceWorker.ready, new Promise(function (o, non) { setTimeout(function () { non(new Error("delai")); }, 10000); })]);
+    });
+  }
   var bloc = d.querySelector("[data-notif]");
   if (!bloc) return;
   var etat = bloc.querySelector("[data-notif-etat]");
@@ -812,7 +825,17 @@
     f.append("_action", action);
     Object.keys(champs || {}).forEach(function (k) { f.append(k, champs[k]); });
     return fetch(bloc.getAttribute("data-notif-adresse") || "?p=notif", { method: "POST", body: f, credentials: "same-origin", headers: { "Accept": "application/json" } })
-      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .catch(function () { return { ok: false, message: t("Pas de connexion : vérifiez le réseau, puis réessayez.", "인터넷 연결이 없어요. 네트워크를 확인하고 다시 해 보세요.") }; });
+  }
+  function laCle() {   // la clé publique de la gestion ; créée au premier abonnement
+    var k = bloc.getAttribute("data-notif-cle") || "";
+    if (k) return Promise.resolve(k);
+    return envoyer("cle", {}).then(function (r) {
+      if (!r || !r.ok || !r.cle) throw new Error((r && r.message) || "cle");
+      bloc.setAttribute("data-notif-cle", r.cle);
+      return r.cle;
+    });
   }
   function cle(b64) {
     var s = (b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/");
@@ -838,7 +861,8 @@
   }
   function resultatEssai(r) {
     if (!r || !r.essai) return "";
-    if (r.essai === "ok") return t("Essai envoyé : la notification arrive dans quelques secondes.", "테스트를 보냈어요. 몇 초 안에 알림이 와요.");
+    if (r.essai === "ok") return t("Essai accepté par Google : la notification doit arriver dans quelques secondes. Si rien ne s'affiche, voir l'aide « Rien n'arrive ? » plus bas.", "Google이 테스트를 받았어요. 몇 초 안에 알림이 와야 해요. 아무것도 안 보이면 아래 « 알림이 안 오나요? » 도움말을 보세요.");
+    if (r.essai === "trop") return t("Déjà 5 essais en 10 minutes : attendez un peu.", "10분 안에 테스트를 이미 5번 했어요. 조금 기다려 주세요.");
     return t("L'essai n'est pas parti (" + r.essai.replace(/^echec:/, "") + "). Réessayez plus tard ; si cela continue, prévenez Olivier.",
              "테스트가 가지 않았어요 (" + r.essai.replace(/^echec:/, "") + "). 나중에 다시 해 보세요. 계속 안 되면 올리비에에게 알려 주세요.");
   }
@@ -851,7 +875,7 @@
     dire(t("Ce navigateur ne reçoit pas les notifications. Ouvrez la gestion dans Chrome, sur le téléphone ou la tablette Android.", "이 브라우저는 알림을 받을 수 없어요. 안드로이드 휴대폰이나 태블릿의 Chrome에서 관리 화면을 열어 주세요."));
     return;
   }
-  inscription.then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+  pret().then(function (reg) {
     return reg.pushManager.getSubscription().then(function (sub) {
       abonnement = sub;
       if (Notification.permission === "denied") {
@@ -864,14 +888,18 @@
           var li = h && d.querySelector('[data-notif-endpoint="' + h + '"]');
           if (li) {
             var b = d.createElement("span"); b.className = "notif-ici"; b.textContent = t("Cet appareil", "이 기기"); li.insertBefore(b, li.firstChild);
-            abonnementVers(sub, "");   // clés et langue remises à jour, sans essai
-            dire(t("Cet appareil reçoit les notifications.", "이 기기는 알림을 받아요."));
+            dire(t("Vérification de cet appareil…", "이 기기 확인 중…"));
+            abonnementVers(sub, "").then(function (r) {   // clés et langue remises à jour, sans essai
+              dire(r && r.ok ? t("Cet appareil est abonné. Pour être sûr qu'il reçoit : « Envoyer un essai ».", "이 기기는 등록되어 있어요. 잘 받는지 확인하려면 « 테스트 보내기 ».")
+                             : (r && r.message) || t("Cet appareil n'a pas pu être vérifié. Réessayez plus tard.", "이 기기를 확인하지 못했어요. 나중에 다시 해 보세요."));
+            });
           } else {
             // Abonné dans Chrome mais inconnu de la gestion (retiré, ou nouvelle clé) : on propose de le réabonner
-            sub.unsubscribe().catch(function () {});
             abonnement = null;
-            if (bouton) bouton.hidden = false;
-            dire(t("Cet appareil ne reçoit pas encore les notifications.", "이 기기는 아직 알림을 받지 않아요."));
+            sub.unsubscribe().catch(function () {}).then(function () {
+              if (bouton) bouton.hidden = false;
+              dire(t("Cet appareil ne reçoit pas encore les notifications.", "이 기기는 아직 알림을 받지 않아요."));
+            });
           }
         });
       } else {
@@ -890,8 +918,8 @@
                "Chrome이 물으면 « 허용 »을 눌러야 해요. 더 이상 묻지 않으면: 메뉴 ⋮ › 설정 › 사이트 설정 › 알림 › madamecho.com › 허용."));
         return null;
       }
-      return navigator.serviceWorker.ready.then(function (reg) {
-        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle(bloc.getAttribute("data-notif-cle") || "") });
+      return Promise.all([pret(), laCle()]).then(function (x) {
+        return x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle(x[1]) });
       }).then(function (sub) { return abonnementVers(sub, nomPropose()); }).then(function (r) {
         if (!r || !r.ok) { bouton.disabled = false; dire((r && r.message) || t("L'abonnement n'a pas pu se faire. Réessayez.", "등록하지 못했어요. 다시 해 보세요.")); return; }
         dire(t("C'est fait : cet appareil est abonné. ", "완료: 이 기기를 등록했어요. ") + resultatEssai(r));
@@ -913,9 +941,11 @@
     } else if (b.hasAttribute("data-notif-retirer")) {
       b.disabled = true;
       var estIci = !!li.querySelector(".notif-ici");
-      envoyer("retirer", { id: id }).then(function () {
-        if (estIci && abonnement) return abonnement.unsubscribe().catch(function () {});
-      }).then(function () { location.reload(); });
+      envoyer("retirer", { id: id }).then(function (r) {
+        if (!r || !r.ok) { b.disabled = false; note.textContent = (r && r.message) || t("Le retrait n'a pas pu se faire. Réessayez.", "빼지 못했어요. 다시 해 보세요."); return; }
+        note.textContent = t("Appareil retiré : il ne recevra plus rien.", "기기를 뺐어요. 이제 아무것도 받지 않아요.");
+        return (estIci && abonnement ? abonnement.unsubscribe().catch(function () {}) : Promise.resolve()).then(function () { location.reload(); });
+      });
     } else if (b.hasAttribute("data-notif-renommer")) {
       if (li.querySelector("[data-notif-nom]")) return;
       var champ = d.createElement("input"); champ.type = "text"; champ.maxLength = 40; champ.setAttribute("data-notif-nom", "");
@@ -924,7 +954,12 @@
       li.appendChild(champ); li.appendChild(ok); champ.focus();
     } else {
       var v = (li.querySelector("[data-notif-nom]") || {}).value || "";
-      if (v.trim()) envoyer("renommer", { id: id, nom: v.trim() }).then(function () { location.reload(); });
+      if (!v.trim()) return;
+      b.disabled = true;
+      envoyer("renommer", { id: id, nom: v.trim() }).then(function (r) {
+        if (r && r.ok) { location.reload(); return; }
+        b.disabled = false; note.textContent = (r && r.message) || t("Le nom n'a pas pu être changé. Réessayez.", "이름을 바꾸지 못했어요. 다시 해 보세요.");
+      });
     }
   });
 })();

@@ -41,7 +41,7 @@ après la réponse (`fastcgi_finish_request`), une ligne de file par appareil.
 gestion/
 ├── sw.js                    # nouveau : service worker (push, notificationclick), aucune mise en cache
 ├── gestion.js               # enregistrement du service worker, bloc Paramètres › Notifications
-├── index.php                # pages ?p=notif-abonner, ?p=notif-retirer, ?p=notif-essai (POST + jeton CSRF)
+├── index.php                # page unique ?p=notif (POST + jeton CSRF ; actions cle, abonner, renommer, retirer, essai)
 └── inc/
     ├── push.php             # nouveau : clés VAPID, chiffrement aes128gcm, envoi cURL, file, purge
     ├── base.php             # tables push_abonnements, push_file
@@ -113,3 +113,19 @@ en file et note le jour. La tâche passe toutes les heures : l'envoi arrive entr
 - Session expirée au toucher : la page de connexion ramène à l'adresse demandée (déjà le cas ?
   à vérifier, sinon ajouter le retour après connexion).
 - OVH : appels sortants HTTPS vers `fcm.googleapis.com` à vérifier au premier essai en ligne.
+
+## Corrections de l'audit n° 12 (29/11/2026, « Tout corriger avant publication »)
+
+- Adresse d'envoi limitée à `fcm.googleapis.com` (HTTPS, port 443, sans identifiant ni requête), vérifiée à l'abonnement et à l'envoi ;
+  secret `auth` de 16 octets exactement ; au plus 5 essais en 10 minutes par appareil (C12-01).
+- `push_traiter()` revérifie l'interrupteur, la case, le compte actif et l'adresse ; réserve chaque ligne (`etat = 'envoi'`, bail de
+  2 minutes) ; TTL restant ; en-tête Topic opaque (HMAC d'un secret dérivé de la clé privée) ; `push_annuler_attente()` à l'extinction
+  (C12-02 à C12-05, C12-13). Compte désactivé : ses abonnements sont effacés (`pages-autres.php`).
+- Rappels : le jour n'est marqué qu'avec la notification en file, par un seul passage ; sinon nouvel essai à l'heure suivante (C12-08).
+- Clé VAPID créée au premier abonnement (action `cle` ou `abonner`), dans une transaction ; clé illisible remplacée et écrite au journal (C12-09).
+- Service worker : se tait seulement si la page de la gestion répond qu'elle signale la demande (MessageChannel, 1,5 s) ; lien limité à la
+  gestion (C12-10, C12-15). `gestion.js` : délai de 10 s, erreurs réseau affichées, boutons réactivés, `role=status` (C12-12).
+- Paramètres : état par appareil (À essayer, Actif, À vérifier), échecs et abandons ; alerte dans Aujourd'hui si allumé sans appareil
+  qui marche (C12-07). Textes : 18 h – 19 h, écran verrouillé, langue de l'appareil (C12-14, C12-15).
+- Non réglé par le code : C12-06 (libération réelle de la page chez OVH, à mesurer) et C12-11 (recette réelle) sont dans T022 ;
+  C12-03 registre et ligne « Outils digitaux » dans T018.

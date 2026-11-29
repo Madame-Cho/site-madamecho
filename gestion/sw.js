@@ -20,16 +20,28 @@ self.addEventListener("push", function (e) {
     data: { url: typeof m.url === "string" ? m.url : "./" }
   };
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (fenetres) {
-    // Gestion déjà au premier plan sur cet appareil : le carillon et le bandeau fêtent déjà la nouvelle demande (FR-008)
-    var devant = fenetres.some(function (f) { return f.focused && f.visibilityState === "visible"; });
-    if (devant && m.ev === "demande") return;
-    return self.registration.showNotification(titre, options);
+    // Gestion au premier plan sur cet appareil : on ne se tait que si la page confirme qu'elle signale elle-même la nouvelle demande
+    // (bandeau et carillon allumés). Page de connexion, son coupé, pas de réponse en 1,5 s : la notification s'affiche (audit n° 12, C12-10).
+    var devant = m.ev === "demande" ? fenetres.filter(function (f) { return f.focused && f.visibilityState === "visible"; })[0] : null;
+    if (!devant) return self.registration.showNotification(titre, options);
+    return demander(devant).then(function (signale) { if (!signale) return self.registration.showNotification(titre, options); });
   }));
 });
 
+function demander(fenetre) {
+  return new Promise(function (fin) {
+    var canal = new MessageChannel(), fini = false;
+    var minuterie = setTimeout(function () { if (!fini) { fini = true; fin(false); } }, 1500);
+    canal.port1.onmessage = function (ev) { if (!fini) { fini = true; clearTimeout(minuterie); fin(!!(ev.data && ev.data.signale)); } };
+    try { fenetre.postMessage({ type: "mc-demande" }, [canal.port2]); } catch (x) { fini = true; clearTimeout(minuterie); fin(false); }
+  });
+}
+
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  var cible = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  var cible = "";
+  try { cible = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href; } catch (x) { cible = ""; }
+  if (cible.indexOf(self.registration.scope) !== 0) cible = self.registration.scope;   // seulement une page de la gestion (C12-15)
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (fenetres) {
     for (var i = 0; i < fenetres.length; i++) {
       var f = fenetres[i];

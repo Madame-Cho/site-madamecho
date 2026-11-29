@@ -528,6 +528,8 @@ function page_reglages(): void {
                 if ($cid && $cid !== (int)$u['id']) {
                     q("UPDATE utilisateurs SET actif = 1 - actif WHERE id = ?", [$cid]);
                     q("DELETE FROM jetons WHERE utilisateur_id = ? AND type = 'session'", [$cid]);
+                    // Compte désactivé : ses appareils ne reçoivent plus rien, ils sont retirés (et leurs notifications en attente avec eux)
+                    if (!(int)val("SELECT actif FROM utilisateurs WHERE id = ?", [$cid])) q("DELETE FROM push_abonnements WHERE utilisateur_id = ?", [$cid]);
                     evenement('compte', 'Compte ' . val("SELECT email FROM utilisateurs WHERE id = ?", [$cid]) . (val("SELECT actif FROM utilisateurs WHERE id = ?", [$cid]) ? ' réactivé' : ' désactivé'));
                 }
                 break;

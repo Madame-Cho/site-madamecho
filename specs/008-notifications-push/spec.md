@@ -79,7 +79,8 @@ ligne reçu (commande payée, ou paiement « à vérifier ») ; les rappels de r
 2. **Given** Qonto signale un paiement payé, **Then** une notification « Paiement reçu » ouvre la commande ;
    si le paiement est « à vérifier », le texte le dit (« Paiement à vérifier »).
 3. **Given** il y a des rappels de retrait à envoyer pour demain, **Then** une seule notification par jour,
-   à l'heure choisie (18 h par défaut), dit « 3 rappels de retrait à envoyer » et ouvre Aujourd'hui.
+   entre l'heure choisie et l'heure suivante (18 h – 19 h par défaut), dit « 3 rappels de retrait à envoyer » et ouvre
+   Aujourd'hui. Elle compte les retraits de demain ; ceux d'aujourd'hui restent dans l'écran Aujourd'hui (audit n° 12, C12-14).
    Rien ne part s'il n'y en a aucun.
 
 ---
@@ -121,7 +122,9 @@ mail (l'écran verrouillé peut être vu par d'autres).
   seulement, comme aujourd'hui).
 - **FR-002** : Envoi par Web Push avec clés VAPID. La gestion crée sa paire de clés elle-même au premier
   abonnement et la garde dans sa base (jamais dans le dépôt). Le contenu est chiffré (aes128gcm, RFC
-  8291) avec les fonctions PHP déjà présentes (OpenSSL, cURL) : aucune bibliothèque ajoutée.
+  8291) avec les fonctions PHP déjà présentes (OpenSSL, cURL) : aucune bibliothèque ajoutée. Seule l'adresse
+  d'envoi de Google (`fcm.googleapis.com`, HTTPS, port normal) est acceptée, à l'abonnement et à chaque envoi ;
+  le sujet vu par Google est opaque (sans numéro de commande) (audit n° 12, C12-01, C12-03, C12-09).
 - **FR-003** : Événements et déclencheurs :
   - nouvelle demande ou commande des canaux `site` et `qr` : à l'enregistrement par `ma-demande/envoyer.php` ;
   - réponse de client : quand `reponse_ranger()` range un nouveau mail ;
@@ -130,19 +133,24 @@ mail (l'écran verrouillé peut être vu par d'autres).
     choisie, s'il y a au moins un rappel à envoyer.
 - **FR-004** : L'envoi ne bloque ni ne fait échouer l'action qui le déclenche : délai court (5 s), erreur
   notée au journal. Une notification qui n'a pas pu partir est retentée par la tâche horaire, puis
-  abandonnée au bout de 24 heures.
+  abandonnée au bout de 24 heures ; sa durée de vie chez Google est ce qui reste de ces 24 heures (le soir même
+  pour les rappels). Chaque ligne est réservée avant l'envoi : deux traitements ne l'envoient pas deux fois. La file
+  est vidée après 7 jours, même éteint (audit n° 12, C12-05, C12-13).
 - **FR-005** : Les notifications d'un même événement sont regroupées (étiquette par commande) : une
   seconde notification sur la même commande remplace la première au lieu de s'empiler.
 - **FR-006** : Texte de la notification dans la langue du compte de Youngmi (français ou coréen) ; tout
   nouveau texte entre dans `coreen.php`.
 - **FR-007** : Seul le compte de Youngmi (contact@madamecho.com) peut abonner un appareil ; chaque abonnement est rattaché à son
-  compte et supprimé si le compte est désactivé.
+  compte et supprimé si le compte est désactivé ; à l'envoi, le compte est revérifié (audit n° 12, C12-04).
 - **FR-008** : Le carillon reste tel quel quand la gestion est ouverte ; la notification ne double pas le
-  son quand la gestion est déjà au premier plan sur cet appareil.
+  son quand la gestion est déjà au premier plan sur cet appareil et confirme qu'elle signale la nouvelle demande
+  (bandeau et son allumés) ; sinon (page de connexion, son coupé) la notification s'affiche (audit n° 12, C12-10).
 - **FR-009** : Le manuel (FR/KO, Paramètres) et « Quoi de neuf » décrivent le bloc Notifications, pas à
   pas, outil, page et endroit exacts ; il dit aussi que l'iPhone et l'iPad ne sont pas prévus.
 - **FR-010** : Un interrupteur général dans Paramètres, éteint à la publication, comme pour le paiement
-  en ligne : rien ne part tant qu'Olivier ou Youngmi ne l'allume.
+  en ligne : rien ne part tant qu'Olivier ou Youngmi ne l'allume. L'interrupteur et les cases sont revérifiés à
+  chaque envoi ; éteindre ou décocher annule ce qui attend (seul l'essai part éteint). La case « Paiement » est
+  décochée par défaut jusqu'à l'allumage du paiement en ligne (remarque d'Olivier, 29/11) (audit n° 12, C12-02).
 
 ### Key Entities
 

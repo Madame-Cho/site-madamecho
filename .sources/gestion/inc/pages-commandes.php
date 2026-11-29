@@ -49,6 +49,7 @@ function page_accueil(): void {
         $c .= bloc(icone('email') . ' Nouvelles réponses des clients', '<div class="liste">' . $l . '</div>', '', 'reponses');
     }
     if (est_admin() && reponses_silence()) $c .= bloc(icone('alerte') . ' Réponses des clients', '<p class="erreur">Le script de contact@ n\'a rien transmis depuis plus de 24 h : les réponses des clients restent dans Gmail. Voir <a href="' . h(u('reglages')) . '#reponses">Paramètres</a>.</p>', 'alerte');
+    $c .= push_alerte_accueil();   // notifications allumées sans appareil qui marche (audit n° 12, C12-07)
     // Rappels de retrait (FR-040, demande d'Olivier du 08/11/2026) : au toucher de Youngmi d'abord, automatique plus tard sur décision d'Olivier
     if ($t['rappels']) {
         $l = '';

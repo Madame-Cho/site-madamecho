@@ -1046,3 +1046,5 @@ html:lang(ko) .par::after{content:" 님"}
 .notif-ici{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--vert);color:#fff;font-size:13px;font-weight:500}
 .notif-note{flex-basis:100%;margin:2px 0 0}
 .notif-sous-titre{font-size:15px;margin:16px 0 4px}
+.etiq-ok{background:var(--vert-f);color:var(--vert)}
+.etiq-attente{background:var(--ambre-f);color:var(--ambre)}

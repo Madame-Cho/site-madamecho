@@ -39,7 +39,22 @@ rien n'est publié. Restent T018 (à la publication) et T022 (après la publicat
 - [X] T019 Scripts PHP sur base fictive : chiffrement, JWT, file, retentatives, 410, rappels de 18 h, compte non autorisé
 - [X] T020 Chromium (Playwright) : abonnement, notification d'essai reçue par le service worker, FR et KO, 320 px (le toucher sur la notification : à vérifier sur le S25, T022)
 - [X] T021 Vérifier qu'aucun texte de notification ne contient nom, montant ou extrait (SC-003)
-- [ ] T022 Après publication (interrupteur éteint) : Olivier allume, abonne le S25 et la tablette, demande fictive gestion fermée (SC-001, SC-002)
+- [ ] T022 Après publication (interrupteur éteint) : Olivier abonne le S25 et la tablette, essai, puis allume ; sur chaque appareil, avec des
+      données fictives : 10 demandes écran éteint et gestion fermée (moins de 60 s), toucher vers la bonne fiche, session expirée, FR et KO,
+      son coupé et page de connexion au premier plan, réseau coupé puis revenu, retrait à distance ; mesurer que la page du formulaire
+      n'attend pas l'envoi chez OVH (C12-06, C12-11). Retour arrière : décocher « Envoyer les notifications ».
+
+## Phase 6 : Corrections de l'audit n° 12 (décision d'Olivier du 29/11/2026 : « Tout corriger avant publication »)
+
+- [X] T023 C12-01 adresse d'envoi limitée à Google, vérifiée à l'envoi ; `auth` de 16 octets ; essais limités
+- [X] T024 C12-02 interrupteur et cases revérifiés à l'envoi ; annulation de l'attente à l'extinction
+- [X] T025 C12-03 sujet opaque (le registre et la ligne Outils digitaux restent dans T018)
+- [X] T026 C12-04 compte désactivé : abonnements effacés, compte revérifié à l'envoi et sur chaque action
+- [X] T027 C12-05 réservation des lignes avec bail ; C12-13 TTL restant, purge même éteint
+- [X] T028 C12-07 état par appareil, alerte dans Aujourd'hui ; C12-08 rappels marqués avec la mise en file
+- [X] T029 C12-09 clé créée au premier abonnement, en transaction ; clé perdue signalée
+- [X] T030 C12-10 service worker : accusé de la page ; C12-15 lien limité à la gestion ; C12-12 erreurs à l'écran, role=status
+- [X] T031 C12-14 textes : 18 h – 19 h, rappels de demain seulement, écran verrouillé, langue ; manuel FR/KO
 
 ## Résultats des essais (29/11/2026)
 
@@ -49,10 +64,12 @@ rien n'est publié. Restent T018 (à la publication) et T022 (après la publicat
   (une fois par jour), 500 retentée puis abandonnée à 24 h, 410 retiré, service muet coupé à 5 s, purge à 7 jours, textes sans nom ni
   montant, nouvelle clé. Chiffrement identique au vecteur de l'annexe A de la RFC 8291 ; JWT vérifié aussi par Python `cryptography`.
 - `ecrans-notif.js` (Chromium, `CANAL=chromium`) : 30 sur 30 — abonnement (faux abonnement : Chromium sans écran ne peut pas s'abonner
-  chez Google), essai déchiffré par WebCrypto, liste, renommer, retirer, service worker qui affiche, remplace et se tait pour une
+  chez Google), essai déchiffré par WebCrypto, liste, renommer, retirer, service worker qui affiche, remplace et se tait pour un'
   demande quand la gestion est au premier plan, coréen, 320 px, manuel, Quoi de neuf, compte d'Olivier (réglages oui, abonnement 403).
 - Essais du paiement (spécification 006) relancés : 127 sur 127.
 - Pas essayé ici : le toucher sur une vraie notification et la réception par Google (T022, sur le S25 et la tablette).
 - 29/11, remarque d'Olivier (« on attend de publier la nouvelle version des paiements avant de faire des notifs paiement ») : la case
   « Paiement » est désormais décochée par défaut ; à cocher dans Paramètres › Notifications une fois le paiement en ligne allumé.
   `essais.php` : 51 sur 51 (nouvel essai : paiement constaté, case décochée, aucune notification).
+- 29/11, après les corrections de l'audit n° 12 : `essais.php` 70 sur 70 (19 nouveaux essais C12-…), `ecrans-notif.js` 31 sur 31,
+  essais du paiement 127 sur 127.
