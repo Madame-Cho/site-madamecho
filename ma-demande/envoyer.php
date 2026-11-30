@@ -233,6 +233,7 @@ foreach ($parProduit as $id => $n) {
 }
 if (!$lignes && $perso === '' && $besoin === '') $erreurs[] = 'Ajoutez au moins un gâteau, ou décrivez votre demande.';
 if ($perso !== '' || $besoin !== '' || !$lignes) $delai = max($delai, (int)$CAT['delaiPerso']);
+$delaiParticulier = $delai;
 if ($pro) $delai = max($delai, (int)($CAT['delaiPro'] ?? 14));   // demande d'un professionnel : deux semaines (audit C02)
 
 /* ---------- La date de retrait ---------- */
@@ -244,7 +245,8 @@ if (!$jour || $jour->format('Y-m-d') !== $date) {
 } else {
     $min = $auj->modify('+' . $delai . ' day');
     $avant = count($erreurs);
-    if ($jour < $min) $erreurs[] = 'La date de retrait doit être au plus tôt le ' . $min->format('d/m/Y') . '.';
+    if ($jour < $min) $erreurs[] = 'La date de retrait doit être au plus tôt le ' . $min->format('d/m/Y')
+        . ($delai > $delaiParticulier ? ' : pour une entreprise ou un restaurant, la commande se fait deux semaines à l\'avance. Pour une commande personnelle, décochez « Je fais cette demande pour une entreprise ou un restaurant ».' : '.');
     $ferme = jour_ferme_texte($date, $CAT);   // dimanche, 24 décembre
     if ($ferme !== '') $indispo = $ferme;
     if ($jour > $auj->modify('+6 month')) $erreurs[] = 'Choisissez une date dans les six prochains mois.';

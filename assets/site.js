@@ -295,12 +295,27 @@
     if ($('[data-pro]')) $('[data-pro]').addEventListener('change', function () { majPro(); majDate(); majPayer(); });
     majPro();
 
-    function delaiMin(ls) {
+    function delaiMin(ls, sansPro) {
       var d = 0;
       ls.forEach(function (l) { d = Math.max(d, CAT.produits[l.p].delai); });
       if (perso.value.trim() || !ls.length) d = Math.max(d, CAT.delaiPerso);
-      if ($('[data-pro]') && $('[data-pro]').checked) d = Math.max(d, CAT.delaiPro || 14);   // professionnels : deux semaines
+      if (!sansPro && $('[data-pro]') && $('[data-pro]').checked) d = Math.max(d, CAT.delaiPro || 14);   // professionnels : deux semaines
       return d;
+    }
+    // La case « entreprise ou restaurant » repousse la date (deux semaines) : la page le dit, et dit comment faire pour soi-même
+    // (30/11/2026 : une cliente qui travaille pour un hôtel l'avait cochée pour une tarte personnelle et ne comprenait pas le refus)
+    function retardPro() { return delaiMin(lignes()) > delaiMin(lignes(), true); }
+    var TEXTE_PRO = 'pour une entreprise ou un restaurant, la commande se fait deux semaines à l’avance. Pour une commande personnelle, décochez « Je fais cette demande pour une entreprise ou un restaurant ».';
+    var proAide = null;
+    function majProAide() {
+      var c = $('[data-pro]'); if (!c) return;
+      if (!proAide) {
+        proAide = document.createElement('p'); proAide.className = 'aide'; proAide.id = 'aide-pro'; proAide.setAttribute('role', 'status');
+        var lab = c.closest('label'); lab.parentNode.insertBefore(proAide, lab.nextSibling);
+      }
+      var on = c.checked && retardPro();
+      proAide.hidden = !on;
+      proAide.textContent = on ? 'Retrait au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO : '';
     }
     function majDate() {
       var d = new Date(); d.setHours(12, 0, 0, 0);
@@ -309,7 +324,10 @@
       while ((CAT.fermesSemaine || [0]).indexOf(d.getDay()) >= 0 || iso(d).slice(5) === '12-24') d.setDate(d.getDate() + 1);
       dateIn.min = iso(d);
       var max = new Date(); max.setMonth(max.getMonth() + 6); dateIn.max = iso(max);
-      dateAide.textContent = 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche ni le 24 décembre.';
+      dateAide.textContent = retardPro()
+        ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche ni le 24 décembre.'
+        : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche ni le 24 décembre.';
+      majProAide();
     }
 
     // Les plages de retrait (spécification 007, 27/11/2026) : à chaque date choisie, la page demande au site l'état des six plages de ce
@@ -519,7 +537,7 @@
         err(f.perso, typo(ENVIE.incomplet) + (ls.length ? ' Ou effacez « Votre envie » pour ne demander que les gâteaux de la carte.' : ''));
       manques(ls).forEach(function (m) { out.push(m); });
       if (!f.date.value) err(f.date, 'Choisissez une date de retrait.');
-      else if (f.date.value < dateIn.min) err(f.date, 'La date de retrait doit être au plus tôt le ' + dateFr(dateIn.min) + '.');
+      else if (f.date.value < dateIn.min) err(f.date, 'La date de retrait doit être au plus tôt le ' + dateFr(dateIn.min) + (retardPro() ? '\u00a0: ' + TEXTE_PRO : '.'));
       else if (f.date.value.slice(5) === '12-24') err(f.date, 'Pas de retrait le 24 décembre\u00a0: choisissez une autre date.');
       else if (estDimanche(f.date.value)) err(f.date, MSG_DIMANCHE);
       else if (f.date.value > dateIn.max) err(f.date, 'Choisissez une date dans les six prochains mois.');
