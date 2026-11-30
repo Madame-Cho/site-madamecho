@@ -294,7 +294,7 @@ PRODUITS.insert(0, dict(
  phrase="La fraîcheur de la framboise, la douceur de la vanille et le croquant de la pistache.",
  court="Framboises fraîches, vanille et croustillant pistache, sur une génoise moelleuse.",
  compo=["Croustillant à la pistache", "Génoise moelleuse", "Crème à la vanille", "Confit de framboise", "Framboises fraîches et quelques myrtilles", "Ganache montée"],
- mode="taille", tailles=[("4", "4 personnes", "", 3000), ("6", "6 personnes", "", 4200), ("8", "8 personnes", "", 5400), ("10", "10 personnes", "", 6600)],
+ mode="taille", tailles=[("4", "16 cm", "4 personnes", 3000), ("6", "18 cm", "6 personnes", 4200), ("8", "20 cm", "8 personnes", 5400), ("10", "22 cm", "10 personnes", 6600)],
  delai=2, delai_txt="2 jours avant le retrait", plaque=False,
  allergenes="", conservation="", carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
 SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisier Madame Cho : croustillant pistache, génoise moelleuse, vanille et framboises fraîches. De 4 à 10 personnes, dès 30 €.")
@@ -302,5 +302,5 @@ SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisie
 # Photo principale d'hiver ; la photo aux figues reste dans la galerie.
 for produit in PRODUITS:
     if produit["id"] == "entremets-fruits":
-        produit["photo"] = "entremets-hiver"
+        produit["photo"] = "entremets-hiver-sans-support"
         produit["alt"] = "Entremets aux fruits d'hiver, mangue et kiwi, crème vanille et feuilles d'or"

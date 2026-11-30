@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-11-30-framboisier-hiver"
+VERSION = "2026-11-30-framboisier-cm"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -401,9 +401,9 @@ def fiche(p):
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
     if p['id'] == 'entremets-fruits':
         photo_html = f'''<div class="fiche-photo charlotte-galerie">
- {img("entremets-hiver", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
+ {img("entremets-hiver-sans-support", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
  <div class="charlotte-miniatures" role="group" aria-label="Photos de l'entremets aux fruits">
- <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver", prof, p["alt"], "72px")}</button>
+ <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver-sans-support", prof, p["alt"], "72px")}</button>
  <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
  </div></div>'''
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
