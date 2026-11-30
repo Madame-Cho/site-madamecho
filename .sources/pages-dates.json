@@ -1,35 +1,39 @@
 {
  "": {
-  "empreinte": "102eb75801400ad7",
-  "date": "2026-11-28"
+  "empreinte": "6b540860c8b9f5b7",
+  "date": "2026-11-30"
  },
  "carte/": {
-  "empreinte": "46be00841583c56e",
-  "date": "2026-11-27"
+  "empreinte": "31853ca17b2e3188",
+  "date": "2026-11-30"
+ },
+ "carte/framboisier/": {
+  "empreinte": "b6665cae8f0c5a23",
+  "date": "2026-11-30"
  },
  "carte/entremets-fruits/": {
-  "empreinte": "bff435600b736cb9",
-  "date": "2026-11-27"
+  "empreinte": "ec06425e7aa140f2",
+  "date": "2026-11-30"
  },
  "carte/charlotte-chocolat-framboise/": {
-  "empreinte": "d5fe6b9afb8802e2",
-  "date": "2026-11-27"
+  "empreinte": "ea5dfe572c459458",
+  "date": "2026-11-30"
  },
  "carte/tarte-pecan/": {
-  "empreinte": "edaa6edb569a7021",
-  "date": "2026-11-27"
+  "empreinte": "18c75201f016ed56",
+  "date": "2026-11-30"
  },
  "carte/cookies/": {
-  "empreinte": "1674821a53a9560a",
-  "date": "2026-11-27"
+  "empreinte": "336e109383065746",
+  "date": "2026-11-30"
  },
  "carte/choux/": {
-  "empreinte": "0c607b6347c305e0",
-  "date": "2026-11-27"
+  "empreinte": "3f3ecbbfa1f9d79b",
+  "date": "2026-11-30"
  },
  "carte/petits-gateaux-du-gouter/": {
-  "empreinte": "4acce2c0692548a8",
-  "date": "2026-11-27"
+  "empreinte": "4f9c8562cfdeddf6",
+  "date": "2026-11-30"
  },
  "retrait/": {
   "empreinte": "d037dd527e7c0c14",

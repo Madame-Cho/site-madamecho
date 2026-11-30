@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-11-28-plages"
+VERSION = "2026-11-30-framboisier-hiver"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -362,7 +362,7 @@ def fiche(p):
     if p["mode"] == "taille":
         opts = "".join(
             f'<label class="taille"><input type="radio" name="taille" value="{c}"{" checked" if i == 1 else ""}>'
-            f'<span class="t-nom">{E(l)} · {E(pour)}</span><b>{euros(prix)}</b></label>'
+            f'<span class="t-nom">{E(l)}{(" · " + E(pour)) if pour else ""}</span><b>{euros(prix)}</b></label>'
             for i, (c, l, pour, prix) in enumerate(p["tailles"]))
         choix = f'''<fieldset class="choix"><legend>Taille</legend>{opts}</fieldset>
 <div class="quantite-ligne"><span id="q-libelle">Quantité</span>
@@ -390,6 +390,22 @@ def fiche(p):
  <button type="button" aria-label="Vue du dessus" aria-pressed="true">{img("charlotte-dessus", prof, "Charlotte chocolat-framboise vue du dessus", "72px")}</button>
  <button type="button" aria-label="Vue de trois quarts" aria-pressed="false">{img("charlotte-profil", prof, "Charlotte chocolat-framboise vue de trois quarts", "72px")}</button>
  </div></div>'''
+    if p['id'] == 'framboisier':
+        photo_html = f'''<div class="fiche-photo charlotte-galerie">
+ {img("framboisier", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
+ <div class="charlotte-miniatures" role="group" aria-label="Photos du framboisier">
+ <button type="button" aria-label="Vue de trois quarts" aria-pressed="true">{img("framboisier", prof, "Framboisier vu de trois quarts", "72px")}</button>
+ <button type="button" aria-label="Vue du dessus" aria-pressed="false">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
+ </div></div>'''
+        dl = ""
+        choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
+    if p['id'] == 'entremets-fruits':
+        photo_html = f'''<div class="fiche-photo charlotte-galerie">
+ {img("entremets-hiver", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
+ <div class="charlotte-miniatures" role="group" aria-label="Photos de l'entremets aux fruits">
+ <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver", prof, p["alt"], "72px")}</button>
+ <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
+ </div></div>'''
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
 <article class="fiche" data-produit="{p['id']}">
  {photo_html}
@@ -413,7 +429,7 @@ def fiche(p):
     titre_seo, desc = SEO_PRODUITS[p["id"]]
     result = page(f"carte/{p['id']}/index.html", f"{titre_seo} · Madame Cho", desc, corps, prof, jsonld=ld, classe="page-fiche",
                 image="partage-" + p["id"] + ".jpg", image_alt=p["alt"], titre_partage=f"{p['nom']} · Madame Cho")
-    if p['id'] == 'charlotte-chocolat-framboise':
+    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits'):
         result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/charlotte-galerie.css?v=2026-11-12">\n</head>')
         result = result.replace('</body>', f'<script src="{R(prof)}assets/charlotte-galerie.js?v=2026-11-12"></script>\n</body>')
     return result
@@ -807,7 +823,7 @@ def catalogue():
     for p in PRODUITS:
         d = {"nom": p["nom"], "url": "carte/" + p["id"] + "/", "photo": p["photo"], "mode": p["mode"], "delai": p["delai"], "plaque": p["plaque"]}
         if p["mode"] == "taille":
-            d["tailles"] = {c: {"libelle": f"{l}, {pour}", "prix": prix} for c, l, pour, prix in p["tailles"]}
+            d["tailles"] = {c: {"libelle": f"{l}, {pour}" if pour else l, "prix": prix} for c, l, pour, prix in p["tailles"]}
         else:
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
