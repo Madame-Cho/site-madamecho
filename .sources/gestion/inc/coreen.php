@@ -1962,7 +1962,8 @@ Le répertoire est déjà allumé. | 연락처 동기화가 이미 켜져 있어
 Le répertoire est déjà arrêté. | 연락처 동기화가 이미 꺼져 있어요.
 Arrêter le répertoire ? Au prochain passage, les contacts des clients sont retirés de contact@ et du téléphone. | 연락처 동기화를 끌까요? 다음 실행 때 고객 연락처가 contact@와 휴대폰에서 지워져요.
 Un contact modifié ou effacé sur le téléphone est remis comme dans la gestion au passage suivant : on corrige la fiche du client ici. Un client qui ne veut pas y être : sur sa fiche, « Répertoire du téléphone » › « Ne pas le mettre dans le répertoire ». Arrêter la clé du script ne retire pas les contacts : arrêtez d'abord le répertoire et attendez le passage suivant. | 휴대폰에서 고치거나 지운 연락처는 다음 실행 때 관리 화면의 내용으로 다시 돌아와요. 고칠 때는 여기 고객 정보에서 고쳐요. 연락처에 들어가기를 원하지 않는 고객은 고객 정보에서 « 휴대폰 연락처 » › « 연락처에 넣지 않기 »를 누르세요. 스크립트 키를 꺼도 연락처는 지워지지 않아요. 먼저 연락처 동기화를 끄고 다음 실행을 기다리세요.
-Aucun passage réussi depuis plus de 3 h : vérifiez le script dans contact@ (script.google.com › Exécutions). | 3시간 넘게 성공한 실행이 없어요. contact@의 스크립트를 확인하세요 (script.google.com › 실행).
+Aucun passage complet depuis plus de 3 h, ou une réponse attend d'être écrite dans l'onglet : vérifiez le script dans contact@ (script.google.com › Exécutions). | 3시간 넘게 끝까지 마친 실행이 없거나, 시트 탭에 아직 적히지 않은 답이 있어요. contact@의 스크립트를 확인하세요 (script.google.com › 실행).
+200 messages sans réponse : les nouveaux attendent dans l'onglet et arriveront quand Youngmi aura répondu. | 답하지 않은 메시지가 200개예요. 새 메시지는 시트 탭에서 기다리다가 Youngmi가 답하면 도착해요.
 Ne pas le mettre dans le répertoire | 연락처에 넣지 않기
 Le remettre dans le répertoire | 다시 연락처에 넣기
 Retirer ce client du répertoire du téléphone ? Son contact est effacé au prochain passage du script. | 이 고객을 휴대폰 연락처에서 뺄까요? 다음 스크립트 실행 때 연락처가 지워져요.
@@ -1999,7 +2000,11 @@ Notifications enregistrées : elles partent vers les appareils abonnés. | 알�
 Notifications enregistrées : elles restent éteintes. | 알림 설정을 저장했어요. 알림은 꺼진 채로 있어요.
 Assistant personnel | 개인 어시스턴트
 Votre assistant personnel (une IA) a relevé ces points pour vous. Touchez « Fait », « À discuter » ou « Plus tard » : votre réponse lui revient. | 개인 어시스턴트(AI)가 확인한 내용이에요. ‘완료’, ‘상의하기’, ‘나중에’를 누르면 답이 어시스턴트에게 전해져요.
-Le script de contact@ n'apporte plus rien à l'assistant personnel depuis plus de 24 h : de nouveaux messages peuvent manquer. Prévenez Olivier. | contact@의 스크립트가 24시간 넘게 개인 어시스턴트에 아무것도 가져오지 않았어요. 새 메시지가 빠졌을 수 있어요. Olivier에게 알려 주세요.
+Le script de contact@ n'apporte plus rien à l'assistant personnel depuis plus de 24 h : de nouveaux messages ou vos réponses peuvent manquer. Prévenez Olivier. | contact@의 스크립트가 24시간 넘게 개인 어시스턴트에 아무것도 가져오지 않았어요. 새 메시지나 내 답이 빠졌을 수 있어요. Olivier에게 알려 주세요.
+D'autres messages attendent : ils arriveront quand vous aurez répondu à ceux-ci. | 다른 메시지가 기다리고 있어요. 이 메시지들에 답하면 도착해요.
+Page précédente | 이전 쪽
+Page suivante | 다음 쪽
+Pages des messages | 메시지 쪽
 Tous les messages | 모든 메시지
 À discuter | 상의하기
 Un mot | 한마디
@@ -2016,13 +2021,15 @@ C'est noté : fait. | 알겠어요. 완료로 표시했어요.
 C'est noté : à discuter. Votre réponse repart vers l'assistant personnel. | 알겠어요. 상의하기로 표시했어요. 답이 개인 어시스턴트에게 전해져요.
 C'est noté : ce message reviendra demain. | 알겠어요. 이 메시지는 내일 다시 보여요.
 C'est noté : « À discuter ». Complétez votre question ci-dessous, puis envoyez-la. | 알겠어요. ‘상의하기’로 표시했어요. 아래에 질문을 마저 쓰고 보내세요.
-Les messages que l'assistant personnel a relevés pour vous, du plus récent au plus ancien, avec votre réponse. Une réponse se change : touchez une autre touche. Ils sont gardés 12 mois. | 개인 어시스턴트가 확인한 메시지예요. 최근 것부터 보이고 답도 함께 보여요. 답은 바꿀 수 있어요. 다른 버튼을 누르면 돼요. 12개월 동안 보관해요.
+Les messages que l'assistant personnel a relevés pour vous, avec votre réponse : d'abord ceux à discuter, sans réponse ou remis à plus tard, puis les autres, du plus récent au plus ancien. Une réponse se change : touchez une autre touche. Ils sont gardés 12 mois. | 개인 어시스턴트가 확인한 메시지와 내 답이에요. 상의할 것, 답하지 않은 것, 나중으로 미룬 것이 먼저 보이고, 나머지는 최근 것부터 보여요. 답은 바꿀 수 있어요. 다른 버튼을 누르면 돼요. 12개월 동안 보관해요.
 Aucun message pour l'instant. | 아직 메시지가 없어요.
-Les assistants d'Olivier (IA) qui lisent les emails de l'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd'hui », et rapporte vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans l'onglet. Aucune IA n'écrit dans la gestion ; un message ne change aucune donnée et n'envoie aucun email. Vu par les administrateurs seulement. | 회사 이메일을 읽는 Olivier의 어시스턴트(AI)가 전용 구글 시트 탭에 짧은 메시지를 적어요. 같은 스크립트가 그 메시지를 여기 ‘오늘’ 맨 위로 가져오고, 답(‘완료’, ‘상의하기’, ‘나중에’, 남긴 말)을 탭에 적어요. AI는 관리 시스템에 아무것도 쓰지 않아요. 메시지는 어떤 데이터도 바꾸지 않고 이메일도 보내지 않아요. 관리자만 볼 수 있어요.
+Les assistants d'Olivier (IA) qui lisent les emails de l'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd'hui », et ajoute vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans un second onglet, celui des retours. Aucune IA n'écrit dans la gestion ; un message ne change aucune donnée et n'envoie aucun email. Vu par les administrateurs seulement. | 회사 이메일을 읽는 Olivier의 어시스턴트(AI)가 전용 구글 시트 탭에 짧은 메시지를 적어요. 같은 스크립트가 그 메시지를 여기 ‘오늘’ 맨 위로 가져오고, 답(‘완료’, ‘상의하기’, ‘나중에’, 남긴 말)을 두 번째 탭인 답 탭에 더해요. AI는 관리 시스템에 아무것도 쓰지 않아요. 메시지는 어떤 데이터도 바꾸지 않고 이메일도 보내지 않아요. 관리자만 볼 수 있어요.
 Messages gardés | 보관 중인 메시지
 Sans réponse | 답하지 않은 메시지
 Réponses à rapporter | 전달할 답
-Dernier passage du script | 마지막 스크립트 실행
+Dernier passage complet | 마지막으로 끝까지 마친 실행
+Dernier contact du script | 스크립트의 마지막 연결
+Effacements à reporter dans l'onglet | 시트 탭에 반영할 삭제
 Dernier message reçu | 마지막으로 받은 메시지
 Arrêter l'assistant personnel | 개인 어시스턴트 끄기
 Arrêter l'assistant personnel ? Le bloc disparaît de l'accueil et plus aucun message n'est pris. Les messages déjà reçus sont gardés. | 개인 어시스턴트를 끌까요? 첫 화면에서 사라지고 새 메시지를 받지 않아요. 이미 받은 메시지는 남아 있어요.
@@ -2662,6 +2669,7 @@ function coreen_motifs(): array {
         ['/^(\\d+) nouvelles réponses$/u', fn($m) => '새 답장 ' . $m[1] . '개'],
         // Pastilles (08/11/2026, FR-041)
         ['/^Tout voir \\((\\d+)\\)$/u', fn($m) => '모두 보기 (' . $m[1] . ')'],
+        ['/^Page (\\d+) sur (\\d+)$/u', fn($m) => $m[2] . '쪽 중 ' . $m[1] . '쪽'],
         ['/^(\\d+) autres changements$/u', fn($m) => '다른 변경 ' . $m[1] . '건'],
         ['/^\\((\\d+) à regarder\\)$/u', fn($m) => '(확인할 것 ' . $m[1] . '건)'],
         ['/^((?:jour du retrait|heure du retrait|moment|mode|prix final|acompte|gâteaux|gâteau personnalisé|demande du professionnel|canal|type|facture|moyen de paiement|vous a connue par)(?: : .+)?(?: ; .+)*)$/u', fn($m) => coreen_modifs($m[1])],

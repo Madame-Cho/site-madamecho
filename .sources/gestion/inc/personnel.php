@@ -7,26 +7,32 @@ namespace MadameCho\Gestion;
  * Youngmi de petits messages, un par sujet à regarder. Elle les voit en haut de « Aujourd'hui », répond d'un toucher
  * (« Fait », « À discuter », « Plus tard ») et peut écrire un mot. Jamais de nom d'agent à l'écran : « Assistant personnel ».
  * - Chemin (choix d'Olivier, carte du 03/12/2026) : les agents écrivent dans un onglet réservé d'un classeur Google ; le script
- *   Google « Réponses des clients » de contact@ (même clé, Paramètres › Réponses des clients) porte les lignes ici et rapporte
- *   les réponses dans l'onglet. Aucune IA n'écrit dans la gestion, aucune IA n'a de clé ni de compte ici.
+ *   Google « Réponses des clients » de contact@ (même clé, Paramètres › Réponses des clients) porte les lignes ici et AJOUTE les
+ *   réponses dans un second onglet, « Assistant personnel (retours) » (audit n° 14). Aucune IA n'écrit dans la gestion, aucune IA
+ *   n'a de clé ni de compte ici.
  * - Ce n'est qu'une boîte de messages : un message ne change aucune donnée de la gestion, n'envoie aucun email (R-01) et
  *   n'est jamais lu comme une consigne. Son texte est affiché tel quel, échappé ; un lien n'est gardé que vers une adresse permise.
  * - Chaque réponse porte un numéro (rev) qui augmente à chaque toucher ; le script l'écrit dans l'onglet puis l'accuse avec ce
- *   numéro : une réponse changée entre-temps repart au passage suivant, aucune ne se perd.
- * - « Plus tard » : le message revient le lendemain. « À discuter » reste en haut jusqu'à « Fait ».
+ *   numéro : une réponse changée entre-temps repart au passage suivant, aucune ne se perd. « Dernier passage complet » n'est noté
+ *   qu'au bout du cycle (plus rien à écrire, ou accusé reçu) : c'est lui que surveille l'alerte (audit n° 14, C14-06).
+ * - « Plus tard » : le message revient le lendemain. « À discuter » reste en haut, avant les nouveaux, jusqu'à « Fait ».
  * - Éteint par défaut (Paramètres › Réponses des clients › Assistant personnel). Éteint : rien n'est pris, rien n'est affiché.
  * - Vu par les administrateurs seulement (les messages parlent de la banque, des factures, des démarches).
- * - Gardé 12 mois, puis effacé par la tâche de nuit ; un client effacé (RGPD) l'est aussi de ces messages.
+ * - Gardé 12 mois, puis effacé par la tâche de nuit ; un client effacé (RGPD) l'est aussi de ces messages (nom, entreprise, email,
+ *   téléphone sous ses différentes écritures, lien vidé), et le script vide leurs textes dans les deux onglets.
  */
 
 const PERSONNEL_MAX_PAR_APPEL = 50;
 const PERSONNEL_MAX_OCTETS = 400000;   // un envoi du script : 50 messages de 600 caractères tiennent largement
 const PERSONNEL_MAX_TEXTE = 600;       // caractères par langue : un message court, pas un rapport (au-delà, coupé avec « … »)
 const PERSONNEL_MAX_MOT = 500;         // le mot de Youngmi
-const PERSONNEL_MAX_ATTENTE = 200;     // au-delà de 200 messages sans réponse, les dépôts sont refusés (onglet emballé ou erreur d'un agent)
+const PERSONNEL_MAX_ATTENTE = 200;     // au-delà de 200 messages sans réponse, les dépôts attendent (onglet emballé ou erreur d'un agent) :
+                                       // le script ne note rien et réessaie à chaque passage (audit n° 14, C14-05)
 const PERSONNEL_GARDE_MOIS = 12;
 const PERSONNEL_ACCUEIL = 8;           // au plus 8 messages sur l'accueil, le reste dans « Tous les messages »
-const PERSONNEL_SILENCE_H = 3;         // le script passe toutes les 5 minutes : rien depuis 3 h, alerte dans Paramètres
+const PERSONNEL_PAGE = 50;             // « Tous les messages » : 50 par page, les messages ouverts d'abord (audit n° 14, C14-07)
+const PERSONNEL_NETTOYER_MAX = 2000;   // identifiants dont les textes sont à vider dans les onglets (clients effacés), en attente du script
+const PERSONNEL_SILENCE_H = 3;         // le script passe toutes les 5 minutes : aucun passage complet depuis 3 h, alerte dans Paramètres
 const PERSONNEL_SILENCE_ACCUEIL_H = 24;// et sur l'accueil des administrateurs après 24 h, comme pour les réponses des clients
 const PERSONNEL_NOTIF_CALME = 600;     // une notification par passage d'agent : 10 minutes sans nouveau message avant de prévenir
 const PERSONNEL_NOTIF_HEURES = [7, 21];// jamais de notification la nuit : celles de la nuit partent à 7 h
@@ -64,7 +70,8 @@ function personnel_sujet(mixed $s): string {
 
 /**
  * Range un message venu de l'onglet. Rend 'pris', 'deja' (identifiant déjà connu : rien ne change, même si le texte a changé
- * dans l'onglet), ou la raison du refus en quelques mots (écrite dans l'onglet par le script).
+ * dans l'onglet), 'attente' (trop de messages sans réponse : le script le renverra), ou la raison du refus en quelques mots
+ * (écrite dans les retours par le script ; la ligne ne repart plus).
  */
 function personnel_ranger(mixed $m): string {
     if (!is_array($m)) return 'ligne illisible';
@@ -75,10 +82,27 @@ function personnel_ranger(mixed $m): string {
     if ($fr === '') return 'texte français vide';
     $j = is_string($m['jour'] ?? null) ? $m['jour'] : '';
     $jour = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $j, $x) && checkdate((int)$x[2], (int)$x[3], (int)$x[1]) ? $j : aujourdhui();
-    if ((int)val("SELECT COUNT(*) FROM messages_personnel WHERE etat = 'nouveau'") >= PERSONNEL_MAX_ATTENTE) return 'trop de messages sans réponse';
+    if (personnel_plein()) return 'attente';
     q("INSERT OR IGNORE INTO messages_personnel (cle, recu_le, jour, sujet, texte_fr, texte_ko, lien) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [$cle, maintenant(), $jour, personnel_sujet($m['sujet'] ?? null), $fr, personnel_propre($m['ko'] ?? null, PERSONNEL_MAX_TEXTE), personnel_lien($m['lien'] ?? null)]);
     return 'pris';
+}
+
+/** Trop de messages sans réponse : les nouveaux attendent dans l'onglet (C14-05). */
+function personnel_plein(): bool { return (int)val("SELECT COUNT(*) FROM messages_personnel WHERE etat = 'nouveau'") >= PERSONNEL_MAX_ATTENTE; }
+
+/** Les identifiants dont le script doit vider les textes dans les deux onglets (clients effacés). Rien d'autre que l'identifiant. */
+function personnel_a_nettoyer(): array {
+    $l = json_decode((string)parametre('personnel_a_nettoyer', '[]'), true);
+    return is_array($l) ? array_values(array_filter($l, 'is_string')) : [];
+}
+function personnel_nettoyer_ajouter(array $cles): void {
+    $l = array_values(array_unique(array_merge(personnel_a_nettoyer(), $cles)));
+    parametre_ecrire('personnel_a_nettoyer', (string)json_encode(array_slice($l, -PERSONNEL_NETTOYER_MAX), JSON_UNESCAPED_UNICODE));
+}
+function personnel_nettoyes(array $cles): void {
+    $l = array_values(array_diff(personnel_a_nettoyer(), array_filter($cles, 'is_string')));
+    parametre_ecrire('personnel_a_nettoyer', (string)json_encode($l, JSON_UNESCAPED_UNICODE));
 }
 
 /** La réponse JSON au script, puis fin. */
@@ -90,10 +114,14 @@ function personnel_repondre(array $r, int $code = 200): void {
 
 /**
  * Appelée par le script Google de contact@, en POST, avec la clé des réponses (même garde que le répertoire) :
- * - etape=depot&messages=[{cle, jour, sujet, fr, ko, lien}] : range les nouveaux ; rend {actif, pris:[cle], refus:{cle: raison}} ;
- * - etape=reponses : les réponses pas encore écrites dans l'onglet : {reponses:[{cle, etat, mot, le, par, rev}]} ;
- * - etape=rapporte&recu=[{cle, rev}] : le script dit ce qu'il a écrit dans l'onglet ; une réponse changée depuis (rev plus grand) repartira.
- * Éteint : {actif:false}, rien n'est pris ni rendu.
+ * - etape=depot&messages=[{cle, jour, sujet, fr, ko, lien}] : range les nouveaux ; rend {actif, pris:[cle], refus:{cle: raison},
+ *   attente:[cle]} (attente : la gestion est pleine, le script les renverra) ;
+ * - etape=reponses : les réponses pas encore écrites dans l'onglet {reponses:[{cle, etat, mot, le, par, rev}]}, et les identifiants
+ *   dont les textes sont à vider dans les onglets {nettoyer:[cle]} (clients effacés) ;
+ * - etape=rapporte&recu=[{cle, rev}]&nettoye=[cle] : le script dit ce qu'il a écrit dans l'onglet et ce qu'il a vidé ; une réponse
+ *   changée depuis (rev plus grand) repartira.
+ * Éteint : {actif:false}, rien n'est pris ni rendu ; seuls les nettoyages des onglets continuent (identifiants seulement).
+ * « Dernier passage complet » (personnel_complet) : plus rien à écrire après « reponses », ou accusé reçu (C14-06).
  */
 function page_personnel(): void {
     header('Cache-Control: no-store, private');
@@ -106,37 +134,46 @@ function page_personnel(): void {
     header('Content-Type: application/json; charset=utf-8');
     $etape = is_string($_POST['etape'] ?? null) ? $_POST['etape'] : '';
     if (!in_array($etape, ['depot', 'reponses', 'rapporte'], true)) personnel_repondre(['erreur' => 'étape inconnue'], 400);
-    if (!personnel_actif()) personnel_repondre(['ok' => true, 'actif' => false]);
-    parametre_ecrire('personnel_dernier', maintenant());
-    personnel_notifier();   // les messages du passage précédent, s'il est fini (sans leur texte)
+    $actif = personnel_actif();
+    if (!$actif && $etape === 'depot') personnel_repondre(['ok' => true, 'actif' => false]);
+    if ($actif) {
+        parametre_ecrire('personnel_dernier', maintenant());   // dernier contact (le passage complet est noté plus loin)
+        personnel_notifier();   // les messages du passage précédent, s'il est fini (sans leur texte)
+    }
     if ($etape === 'reponses') {
         $r = [];
-        foreach (lignes("SELECT cle, etat, mot, repondu_le, repondu_par, rev FROM messages_personnel WHERE rev > rapporte_rev ORDER BY repondu_le, id LIMIT " . PERSONNEL_MAX_PAR_APPEL) as $x)
+        if ($actif) foreach (lignes("SELECT cle, etat, mot, repondu_le, repondu_par, rev FROM messages_personnel WHERE rev > rapporte_rev ORDER BY repondu_le, id LIMIT " . PERSONNEL_MAX_PAR_APPEL) as $x)
             $r[] = ['cle' => (string)$x['cle'], 'etat' => (string)$x['etat'], 'mot' => (string)$x['mot'], 'le' => (string)$x['repondu_le'], 'par' => (string)$x['repondu_par'], 'rev' => (int)$x['rev']];
-        personnel_repondre(['ok' => true, 'actif' => true, 'reponses' => $r]);
+        $n = array_slice(personnel_a_nettoyer(), 0, 200);
+        if ($actif && !$r && !$n) parametre_ecrire('personnel_complet', maintenant());   // rien à écrire dans les onglets : passage complet
+        personnel_repondre(['ok' => true, 'actif' => $actif, 'reponses' => $r, 'nettoyer' => $n]);
     }
     $brut = $_POST[$etape === 'depot' ? 'messages' : 'recu'] ?? null;
     if (is_string($brut) && strlen($brut) > PERSONNEL_MAX_OCTETS) personnel_repondre(['erreur' => 'envoi trop gros'], 400);
     $l = json_decode(is_string($brut) ? $brut : '', true);
     if (!is_array($l) || !array_is_list($l)) personnel_repondre(['erreur' => $etape === 'depot' ? 'messages illisibles' : 'accusé illisible'], 400);
     if ($etape === 'depot') {
-        $pris = []; $refus = []; $nouveaux = 0;
+        $pris = []; $refus = []; $attente = []; $nouveaux = 0;
         foreach (array_slice($l, 0, PERSONNEL_MAX_PAR_APPEL) as $m) {
             $r = personnel_ranger($m);
             $c = is_array($m) && is_string($m['cle'] ?? null) ? mb_substr(trim($m['cle']), 0, 40) : '';
             if ($r === 'pris') { $pris[] = $c; $nouveaux++; }
-            elseif ($r === 'deja') $pris[] = $c;   // déjà rangé : l'onglet peut le marquer transmis
+            elseif ($r === 'deja') $pris[] = $c;   // déjà rangé : les retours peuvent le dire transmis
+            elseif ($r === 'attente') $attente[] = $c;
             elseif ($c !== '') $refus[$c] = $r;
         }
         if ($nouveaux) parametre_ecrire('personnel_dernier_depot', maintenant());
-        personnel_repondre(['ok' => true, 'actif' => true, 'pris' => $pris, 'refus' => (object)$refus]);
+        personnel_repondre(['ok' => true, 'actif' => true, 'pris' => $pris, 'refus' => (object)$refus, 'attente' => $attente]);
     }
     $n = 0;
     foreach (array_slice($l, 0, PERSONNEL_MAX_PAR_APPEL) as $x) {
         if (!is_array($x) || !is_string($x['cle'] ?? null) || !is_int($x['rev'] ?? null) || $x['rev'] < 1) continue;
         $n += q("UPDATE messages_personnel SET rapporte_rev = ? WHERE cle = ? AND rapporte_rev < ? AND rev >= ?", [$x['rev'], $x['cle'], $x['rev'], $x['rev']])->rowCount();
     }
-    personnel_repondre(['ok' => true, 'actif' => true, 'notes' => $n]);
+    $nt = json_decode(is_string($_POST['nettoye'] ?? null) ? $_POST['nettoye'] : '[]', true);
+    if (is_array($nt) && array_is_list($nt) && $nt) personnel_nettoyes($nt);
+    if ($actif) parametre_ecrire('personnel_complet', maintenant());
+    personnel_repondre(['ok' => true, 'actif' => $actif, 'notes' => $n]);
 }
 
 /**
@@ -154,18 +191,23 @@ function personnel_notifier(): void {
     if (function_exists(__NAMESPACE__ . '\\notifier')) notifier('assistant', null, ['n' => (int)$x['n']]);
 }
 
-/** Les messages de l'accueil : sans réponse, « À discuter », et « Plus tard » à partir du lendemain. */
+/** Les messages de l'accueil : « À discuter » d'abord (FR-010), puis sans réponse, puis « Plus tard » à partir du lendemain. */
 function personnel_a_montrer(): array { return personnel_acces() ? personnel_liste_accueil() : []; }
 function personnel_liste_accueil(): array {
     return lignes("SELECT * FROM messages_personnel WHERE etat IN ('nouveau', 'discuter') OR (etat = 'plus_tard' AND repondu_le < ?)
-                   ORDER BY CASE etat WHEN 'nouveau' THEN 0 WHEN 'plus_tard' THEN 1 ELSE 2 END, recu_le DESC, id DESC", [aujourdhui() . ' 00:00:00']);
+                   ORDER BY CASE etat WHEN 'discuter' THEN 0 WHEN 'nouveau' THEN 1 ELSE 2 END, recu_le DESC, id DESC", [aujourdhui() . ' 00:00:00']);
 }
 
-/** Vrai si l'assistant personnel est allumé depuis plus de $heures et que le script ne l'a pas appelé depuis autant (P-20). */
+/**
+ * Vrai si l'assistant personnel est allumé depuis plus de $heures et qu'aucun passage complet du script n'a eu lieu depuis autant,
+ * ou qu'une réponse de Youngmi attend d'être écrite dans l'onglet depuis plus de $heures (P-20, audit n° 14, C14-06).
+ */
 function personnel_silence(int $heures): bool {
     if (!personnel_actif()) return false;
     $limite = date('Y-m-d H:i:s', time() - $heures * 3600);
-    return (string)parametre('personnel_dernier', '') < $limite && (string)parametre('personnel_actif_le', '') < $limite;
+    if ((string)parametre('personnel_complet', '') < $limite && (string)parametre('personnel_actif_le', '') < $limite) return true;
+    $attend = (string)val("SELECT MIN(repondu_le) FROM messages_personnel WHERE rev > rapporte_rev");
+    return $attend !== '' && $attend < $limite;
 }
 
 /** Le texte dans la langue de l'écran : le coréen déposé, sinon le français. [texte, langue] */
@@ -177,7 +219,7 @@ function personnel_etat_libelle(string $e): string {
 }
 
 /** Une carte de message : le texte, puis la ligne « Un mot » et les trois touches (qui disent à quel message elles répondent). */
-function personnel_carte(array $m, string $retour): string {
+function personnel_carte(array $m, string $retour, int $page = 1): string {
     [$t, $lg] = personnel_texte($m);
     $id = (int)$m['id'];
     $etat = (string)$m['etat'];
@@ -194,6 +236,7 @@ function personnel_carte(array $m, string $retour): string {
     // (sinon le navigateur toucherait « Fait » à la place de Youngmi) ; gestion.js fait de même pour les autres navigateurs
     $champs = '<button type="submit" disabled hidden></button>'
             . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . h($retour) . '">'
+            . ($page > 1 ? '<input type="hidden" name="page" value="' . $page . '">' : '')
             . '<label class="mp-mot-champ"><span class="sr">Un mot</span><input type="text" name="mot" maxlength="' . PERSONNEL_MAX_MOT . '" placeholder="Un mot (facultatif)" value="' . h($etat === 'nouveau' ? '' : $m['mot']) . '"' . $decrit . ' translate="no" autocomplete="off" data-langue-libre></label>'
             . '<div class="mp-touches">'
             . '<button type="submit" class="btn principal" name="etat" value="fait"' . $decrit . '>' . icone('valider') . 'Fait</button>'
@@ -208,7 +251,8 @@ function bloc_personnel_accueil(): string {
     $l = personnel_a_montrer();
     // Le script ne passe plus pour ce bloc (alors que les réponses des clients arrivent : sinon leur alerte suffit)
     $alerte = personnel_silence(PERSONNEL_SILENCE_ACCUEIL_H) && !reponses_silence()
-        ? '<p class="erreur">Le script de contact@ n\'apporte plus rien à l\'assistant personnel depuis plus de 24 h : de nouveaux messages peuvent manquer. Prévenez Olivier.</p>' : '';
+        ? '<p class="erreur">Le script de contact@ n\'apporte plus rien à l\'assistant personnel depuis plus de 24 h : de nouveaux messages ou vos réponses peuvent manquer. Prévenez Olivier.</p>' : '';
+    if (personnel_plein()) $alerte .= '<p class="aide">D\'autres messages attendent : ils arriveront quand vous aurez répondu à ceux-ci.</p>';
     if (!$l && $alerte === '') return '';
     $s = '';
     foreach (array_slice($l, 0, PERSONNEL_ACCUEIL) as $m) $s .= personnel_carte($m, 'accueil');
@@ -248,14 +292,24 @@ function page_messages(): void {
             rediriger('assistant', [], 'bas');
         }
         flash('ok', $etat === 'fait' ? 'C\'est noté : fait.' : ($etat === 'discuter' ? 'C\'est noté : à discuter. Votre réponse repart vers l\'assistant personnel.' : 'C\'est noté : ce message reviendra demain.'));
-        rediriger($retour, [], $retour === 'accueil' ? 'assistant-personnel' : '');
+        $pg = $retour === 'messages' ? entier('page', 1, 100000, 1) : 1;
+        rediriger($retour, $pg > 1 ? ['page' => $pg] : [], $retour === 'accueil' ? 'assistant-personnel' : '');
     }
-    $l = lignes("SELECT * FROM messages_personnel ORDER BY recu_le DESC, id DESC LIMIT 200");
+    // Tous les messages des 12 mois, par pages : ceux à discuter, sans réponse ou remis à plus tard d'abord (aucun ne se perd, C14-07)
+    $pages = max(1, (int)ceil((int)val("SELECT COUNT(*) FROM messages_personnel") / PERSONNEL_PAGE));
+    $page = min(entier('page', 1, 100000, 1), $pages);
+    $l = lignes("SELECT * FROM messages_personnel ORDER BY CASE etat WHEN 'discuter' THEN 0 WHEN 'nouveau' THEN 1 WHEN 'plus_tard' THEN 2 ELSE 3 END, recu_le DESC, id DESC
+                 LIMIT " . PERSONNEL_PAGE . " OFFSET " . (($page - 1) * PERSONNEL_PAGE));
     $s = '';
-    foreach ($l as $m) $s .= personnel_carte($m, 'messages');
+    foreach ($l as $m) $s .= personnel_carte($m, 'messages', $page);
+    $nav = $pages > 1 ? '<nav class="pages-perso" aria-label="Pages des messages">'
+         . ($page > 1 ? '<a class="btn discret" href="' . h(u('messages', $page > 2 ? ['page' => $page - 1] : [])) . '" rel="prev">Page précédente</a>' : '')
+         . '<span class="aide" aria-current="page">Page ' . $page . ' sur ' . $pages . '</span>'
+         . ($page < $pages ? '<a class="btn discret" href="' . h(u('messages', ['page' => $page + 1])) . '" rel="next">Page suivante</a>' : '')
+         . '</nav>' : '';
     $c = titre_page('<span class="titre-ia">' . icone('ia') . '</span>Assistant personnel', 'Tous les messages', '', u('accueil'))
-       . '<p class="aide">Les messages que l\'assistant personnel a relevés pour vous, du plus récent au plus ancien, avec votre réponse. Une réponse se change : touchez une autre touche. Ils sont gardés ' . PERSONNEL_GARDE_MOIS . ' mois.</p>'
-       . ($s !== '' ? '<section class="bloc assistant-perso"><ul class="liste-perso">' . $s . '</ul></section>' : '<p class="vide">Aucun message pour l\'instant.</p>');
+       . '<p class="aide">Les messages que l\'assistant personnel a relevés pour vous, avec votre réponse : d\'abord ceux à discuter, sans réponse ou remis à plus tard, puis les autres, du plus récent au plus ancien. Une réponse se change : touchez une autre touche. Ils sont gardés ' . PERSONNEL_GARDE_MOIS . ' mois.</p>'
+       . ($s !== '' ? '<section class="bloc assistant-perso"><ul class="liste-perso">' . $s . '</ul></section>' . $nav : '<p class="vide">Aucun message pour l\'instant.</p>');
     mise_en_page('Assistant personnel', $c, 'accueil');
 }
 
@@ -265,40 +319,73 @@ function personnel_purger(): int {
 }
 
 /**
+ * Les motifs qui retrouvent un client effacé dans un texte ou un lien (audit n° 14, C14-03) : ses mots (client_mots_effaces,
+ * partagée avec l'assistant de la gestion), sans tenir compte des majuscules ni des accents en majuscule ; son email aussi tel
+ * qu'il s'écrit dans un lien (%40) ; son téléphone quelle que soit son écriture (espaces, points, tirets, +33, 0033, (0)).
+ */
+function personnel_motifs_client(array $c): array {
+    $motifs = [];
+    foreach (client_mots_effaces($c) as $m) {
+        $motifs[] = '/' . preg_quote($m, '/') . '/iu';
+        if (str_contains($m, '@')) $motifs[] = '/' . preg_quote(rawurlencode($m), '/') . '/i';
+    }
+    $d = preg_replace('/\D+/', '', (string)$c['telephone']) ?? '';
+    if (str_starts_with($d, '0033')) $d = '0' . substr($d, 4);
+    elseif (strlen($d) === 11 && str_starts_with($d, '33')) $d = '0' . substr($d, 2);
+    if (strlen($d) >= 6) {
+        $sep = '[\s.\-]{0,3}';
+        $suite = fn(string $x): string => implode($sep, str_split($x));
+        $motifs[] = strlen($d) === 10 && $d[0] === '0'
+            ? '/(?<!\d)(?:(?:\+|00)' . $sep . '33(?:' . $sep . '\(0\))?|0)' . $sep . $suite(substr($d, 1)) . '(?!\d)/u'
+            : '/(?<!\d)' . $suite($d) . '(?!\d)/u';
+    }
+    return $motifs;
+}
+
+/**
  * Un client effacé (RGPD ou fin de conservation, client_effacer) : son nom, son entreprise, son email et son téléphone sont
- * retirés des messages gardés ici et du mot de Youngmi. Un mot changé repart vers l'onglet (rev + 1) : la copie y est corrigée.
- * Le texte des agents dans l'onglet suit les règles d'effacement du Journal des emails (spécification 010).
+ * retirés des messages gardés ici et du mot de Youngmi ; le lien d'un message qui le cite est vidé (une recherche Gmail peut
+ * porter son adresse). Les identifiants de ces messages sont donnés au script, qui vide leurs textes dans les deux onglets
+ * (le mot de Youngmi compris) au passage suivant ; rien d'autre ne sort d'ici.
  */
 function personnel_oublier_client(array $c): int {
-    $mots = client_mots_effaces($c);
-    if (!$mots) return 0;
-    $ou = implode(' OR ', array_fill(0, count($mots), '(texte_fr LIKE ? OR texte_ko LIKE ? OR mot LIKE ?)'));
-    $p = [];
-    foreach ($mots as $x) array_push($p, '%' . $x . '%', '%' . $x . '%', '%' . $x . '%');
-    $n = 0;
-    foreach (lignes("SELECT id, texte_fr, texte_ko, mot FROM messages_personnel WHERE $ou", $p) as $m) {
-        $mot = str_ireplace($mots, '(effacé)', (string)$m['mot']);
-        q("UPDATE messages_personnel SET texte_fr = ?, texte_ko = ?, mot = ?, rev = rev + ? WHERE id = ?",
-          [str_ireplace($mots, '(effacé)', (string)$m['texte_fr']), str_ireplace($mots, '(effacé)', (string)$m['texte_ko']), $mot, $mot !== (string)$m['mot'] ? 1 : 0, (int)$m['id']]);
+    $motifs = personnel_motifs_client($c);
+    if (!$motifs) return 0;
+    $trouve = function (string $t) use ($motifs): bool {
+        foreach ($motifs as $m) if (preg_match($m, $t) === 1) return true;
+        return false;
+    };
+    $n = 0; $cles = [];
+    foreach (lignes("SELECT id, cle, texte_fr, texte_ko, mot, lien FROM messages_personnel") as $m) {
+        $lien = (string)$m['lien'];
+        if (!$trouve($m['texte_fr'] . "\n" . $m['texte_ko'] . "\n" . $m['mot']) && !$trouve($lien) && !$trouve(rawurldecode($lien))) continue;
+        $vider = fn(string $t): string => (string)preg_replace($motifs, '(effacé)', $t);
+        q("UPDATE messages_personnel SET texte_fr = ?, texte_ko = ?, mot = ?, lien = '' WHERE id = ?",
+          [$vider((string)$m['texte_fr']), $vider((string)$m['texte_ko']), $vider((string)$m['mot']), (int)$m['id']]);
+        $cles[] = (string)$m['cle'];
         $n++;
     }
+    if ($cles) personnel_nettoyer_ajouter($cles);
     return $n;
 }
 
 /** Pour Paramètres. */
 function personnel_resume(): array {
     return ['total' => (int)val("SELECT COUNT(*) FROM messages_personnel"), 'attente' => (int)val("SELECT COUNT(*) FROM messages_personnel WHERE etat = 'nouveau'"),
-            'a_rapporter' => (int)val("SELECT COUNT(*) FROM messages_personnel WHERE rev > rapporte_rev"),
-            'dernier' => parametre('personnel_dernier'), 'depot' => parametre('personnel_dernier_depot')];
+            'a_rapporter' => (int)val("SELECT COUNT(*) FROM messages_personnel WHERE rev > rapporte_rev"), 'a_nettoyer' => count(personnel_a_nettoyer()),
+            'complet' => parametre('personnel_complet'), 'dernier' => parametre('personnel_dernier'), 'depot' => parametre('personnel_dernier_depot')];
 }
 function personnel_bloc_reglages(bool $scriptActif): string {
     $r = personnel_resume(); $on = parametre('personnel_actif') === '1';
-    $m = '<h3 class="sous-titre-graphique" id="personnel">Assistant personnel</h3><p class="aide">Les assistants d\'Olivier (IA) qui lisent les emails de l\'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd\'hui », et rapporte vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans l\'onglet. Aucune IA n\'écrit dans la gestion ; un message ne change aucune donnée et n\'envoie aucun email. Vu par les administrateurs seulement.</p>'
+    $m = '<h3 class="sous-titre-graphique" id="personnel">Assistant personnel</h3><p class="aide">Les assistants d\'Olivier (IA) qui lisent les emails de l\'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd\'hui », et ajoute vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans un second onglet, celui des retours. Aucune IA n\'écrit dans la gestion ; un message ne change aucune donnée et n\'envoie aucun email. Vu par les administrateurs seulement.</p>'
        . definition(['État' => h(personnel_actif() ? 'actif' : 'arrêté'), 'Messages gardés' => (string)$r['total'], 'Sans réponse' => (string)$r['attente'],
                      'Réponses à rapporter' => (string)$r['a_rapporter'],
-                     'Dernier passage du script' => h($r['dernier'] ? date_fr($r['dernier'], 'heure') : 'jamais'),
-                     'Dernier message reçu' => h($r['depot'] ? date_fr($r['depot'], 'heure') : 'aucun')]);
-    if (personnel_silence(PERSONNEL_SILENCE_H)) $m .= '<p class="erreur">Aucun passage réussi depuis plus de ' . PERSONNEL_SILENCE_H . ' h : vérifiez le script dans contact@ (script.google.com › Exécutions).</p>';
+                     'Dernier passage complet' => h($r['complet'] ? date_fr($r['complet'], 'heure') : 'jamais'),
+                     'Dernier contact du script' => h($r['dernier'] ? date_fr($r['dernier'], 'heure') : 'jamais'),
+                     'Dernier message reçu' => h($r['depot'] ? date_fr($r['depot'], 'heure') : 'aucun')]
+                    + ($r['a_nettoyer'] ? ['Effacements à reporter dans l\'onglet' => (string)$r['a_nettoyer']] : []));
+    if (personnel_silence(PERSONNEL_SILENCE_H)) $m .= '<p class="erreur">Aucun passage complet depuis plus de ' . PERSONNEL_SILENCE_H . ' h, ou une réponse attend d\'être écrite dans l\'onglet : vérifiez le script dans contact@ (script.google.com › Exécutions).</p>';
+    if ($r['attente'] >= PERSONNEL_MAX_ATTENTE) $m .= '<p class="erreur">' . PERSONNEL_MAX_ATTENTE . ' messages sans réponse : les nouveaux attendent dans l\'onglet et arriveront quand Youngmi aura répondu.</p>';
     if ($scriptActif) $m .= $on
         ? formulaire('personnel', '<input type="hidden" name="etat" value="off">' . bouton('Arrêter l\'assistant personnel', 'discret'), ['data-confirmer' => 'Arrêter l\'assistant personnel ? Le bloc disparaît de l\'accueil et plus aucun message n\'est pris. Les messages déjà reçus sont gardés.'])
         : formulaire('personnel', '<input type="hidden" name="etat" value="on">' . bouton('Afficher l\'assistant personnel sur l\'accueil', 'discret'));

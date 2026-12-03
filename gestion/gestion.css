@@ -524,6 +524,8 @@ details.mini.plage-max[open]{flex-basis:100%;background:var(--fond)}
  .nav-haut{--fh:0px;--fb:0px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--fh),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(to bottom,transparent,#000 var(--fh),#000 calc(100% - var(--fb)),transparent)}
  .nav-haut.avant{--fh:28px}
  .nav-haut.suite{--fb:36px}
+ /* Au clavier, le lien atteint n'est jamais pâli par le fondu (audit n° 14, C14-09) : pas de fondu tant que le clavier est dans le menu */
+ .nav-haut:has(a:focus-visible){-webkit-mask-image:none;mask-image:none}
  .nav-section{display:flex;flex-direction:column;gap:1px}
  .nav-titre{padding:16px 12px 5px;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
  .nav-bas{margin-top:auto;padding-top:14px}
@@ -565,9 +567,9 @@ details.mini.plage-max[open]{flex-basis:100%;background:var(--fond)}
  .nav-bas{padding-top:10px}
  .connecte .barre-pied{padding-top:8px;padding-bottom:8px}
 }
-/* Au doigt (tablette), des lignes un peu plus hautes */
+/* Au doigt (tablette), des lignes de 44 px (constitution VI, audit n° 14, C14-11) ; le menu défile s'il le faut */
 @media (min-width:900px) and (pointer:coarse){
- .nav-haut a{min-height:40px}
+ .nav-haut a{min-height:44px}
 }
 
 /* Impression (fiche de production) */
@@ -1117,5 +1119,7 @@ html:lang(ko) .par::after{content:" 님"}
 .msg-perso.etat-fait .mp-texte{color:var(--doux)}
 .mp-etat{background:var(--ivoire);color:var(--chocolat)}
 .mp-bas{margin:8px 0 0;text-align:right}
+.pages-perso{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;margin:16px 0 0}
+.pages-perso .aide{margin:0}
 .mp-bas a{display:inline-flex;align-items:center;min-height:44px}
 @media (min-width:900px){.mp-form{max-width:720px}}   /* ordinateur : la ligne « Un mot » et les touches gardent une largeur de lecture */

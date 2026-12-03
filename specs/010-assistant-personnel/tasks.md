@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](spec.md), [plan.md](plan.md). Code préparé à la demande d'Olivier (03/12/2026 : « fait la spec,
 prépare le code, et prépare un audit chatgpt comme d'habitude ») ; rien n'est publié. Les numéros ne changent pas
-quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence du 03/12).
+quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence du 03/12, T022 à T032 après l'audit n° 14).
 
 ## Phase 1 : Gestion
 
@@ -21,24 +21,52 @@ quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence
 ## Phase 2 : Script de contact@
 
 - [X] T008 `personnel()` : verrou à part, onglet, dépôt, marques en G, réponses en H à K, accusé ; textes en texte
+      (première version ; remplacée par T022 après l'audit n° 14)
 - [X] T009 Correction du répertoire du 29/11 reprise (351f765) : le script de la branche est complet
 
 ## Phase 3 : Vérifications
 
-- [X] T010 Essais : gestion 80/80, écrans 72/72 (clavier et sans script compris), script simulé 43/43 ; notifications
-      70/70 ; répertoire 65/65, 22/22, 37/37 ; menu à gauche : colonne 1 076, téléphone 1 216, tablette 160
-- [ ] T011 Audit n° 14 (ChatGPT d'Olivier), avec le menu à gauche (eaeb17d..95faf54) dans le périmètre ; constats vérifiés
+- [X] T010 Essais de la première version : gestion 80/80, écrans 72/72 (clavier et sans script compris), script simulé
+      43/43 ; notifications 70/70 ; répertoire 65/65, 22/22, 37/37 ; menu à gauche : colonne 1 076, téléphone 1 216, tablette 160
+- [X] T011 Audit n° 14 (ChatGPT d'Olivier), avec le menu à gauche (eaeb17d..95faf54) dans le périmètre : 12 constats,
+      vérifiés dans le code (11 justes, C14-11 juste en partie) ; Olivier : « Tout corriger avant publication »
 - [ ] T012 Décisions d'Olivier : contrôles en plus (banque, achats, tâches), récapitulatif hebdomadaire dans le bloc,
-      exception R-22, case de notification, messages dans l'export d'un client
+      exception R-22, case de notification, messages dans l'export d'un client ; durée (12 mois) et responsable du
+      nettoyage des onglets ; ratification de la constitution
 
-## Phase 4 : Mise en service (après le feu vert écrit d'Olivier)
+## Phase 3 bis : Corrections de l'audit n° 14 (03/12, sur la branche, rien de publié)
 
+- [X] T022 C14-01, C14-02, C14-10 Script : retours AJOUTÉS (`appendRow`) à la fin de l'onglet « Assistant personnel
+      (retours) », jamais par numéro de ligne ; réponse sans ligne d'agent écrite quand même ; réponse déjà écrite
+      (même numéro) non recopiée ; identifiants en `Map` et `Set`
+- [X] T023 C14-05 Gestion pleine : « en attente », rien noté par le script, ligne renvoyée ; alerte dans Paramètres
+- [X] T024 C14-06 « Dernier passage complet » au bout du cycle ; alerte si une réponse attend d'être écrite depuis 3 h
+- [X] T025 C14-07 Accueil : « À discuter » en tête ; « Tous les messages » par pages de 50, les messages ouverts d'abord
+- [X] T026 C14-08 Notification revérifiée à l'envoi (assistant allumé, 7 h à 21 h), durée de vie jusqu'à 21 h, annulée à l'arrêt
+- [X] T027 C14-03 Effacement d'un client : email aussi dans un lien, téléphone sous toutes ses écritures, lien vidé ;
+      nettoyage des deux onglets par le script (clients effacés, 12 mois), vérifié après l'écriture ; page
+      Confidentialité alignée (`.sources/gen.py`, régénération)
+- [X] T028 C14-09, C14-11 Menu à gauche : pas de fondu sous le focus clavier, lien atteint hors du fondu ; 44 px au doigt
+- [X] T029 C14-12 Spécification écrite après coup du menu à gauche (`specs/011-menu-gauche`)
+- [X] T030 C14-04 Spec, plan et tâches alignés : registre des traitements avant la publication, rulebook avant l'allumage
+- [X] T031 Essais après corrections : gestion 104/104, écrans 83/83, script simulé 64/64 (la version d'avant échoue),
+      menu au clavier 42/42 (12 échecs sur la version en ligne) ; notifications 70, répertoire 65 + 22 + 37 ; menu :
+      colonne 1 076, téléphone 1 216, tablette 160
+
+## Phase 4 : Mise en service (après le feu vert écrit d'Olivier), dans cet ordre (C14-04)
+
+- [ ] T032 Registre des traitements (20/01), AVANT la publication : traitement prévu, éteint ; messages de l'assistant à
+      la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets, nettoyés par le script ;
+      responsable ; texte validé par Olivier ; Mémoire du projet (Registre)
 - [ ] T013 Publication (main = production), vérification en ligne ; dates de « Quoi de neuf » et de « Mise à jour »
       (page Confidentialité) recalées sur le jour de publication
-- [ ] T014 Onglet « Assistant personnel » dans le Journal des emails, en-têtes A à K ; Mode d'emploi du Journal
+- [ ] T017 Rulebook (Olivier seul), AVANT l'allumage : règle générale, fiche AG-01 (« Écrit » : l'onglet des agents ;
+      lit les retours ; lun, mer, ven), Outils digitaux (droit « spreadsheets » limité à un classeur), R-22 si retenu ;
+      Mémoire du projet (Registre)
+- [ ] T014 Deux onglets dans le Journal des emails : « Assistant personnel » (en-têtes A à F) et « Assistant personnel
+      (retours) » (vide : le script écrit l'en-tête) ; les deux protégés en mode « avertissement » ; Mode d'emploi du Journal
 - [ ] T015 Script de contact@ mis à jour (code et appsscript.json), propriété CLASSEUR_PERSONNEL, « installer », autorisation
-- [ ] T016 Paramètres › Réponses des clients › Assistant personnel : « Afficher » ; une ligne d'essai d'Olivier, réponse de Youngmi
-- [ ] T017 Rulebook (Olivier seul) : règle générale, fiche AG-01 (« Écrit » : l'onglet ; lun, mer, ven), Outils digitaux,
-      R-22 si retenu ; registre des traitements, avec où vit l'onglet, sa durée et son nettoyage ; Mémoire du projet (Registre)
-- [ ] T018 Ferdinand : nouvelle fréquence et lecture des réponses à chaque passage (tâche planifiée, fil à part)
+- [ ] T016 Allumage : Paramètres › Réponses des clients › Assistant personnel : « Afficher » ; une ligne d'essai
+      d'Olivier, réponse de Youngmi, retour lu dans l'onglet des retours
+- [ ] T018 Ferdinand : nouvelle fréquence et lecture des retours à chaque passage (tâche planifiée, fil à part)
 - [ ] T021 Autres veilles (banque en lecture seule, achats, tâches) : fiches d'agents et passages, selon la décision T012

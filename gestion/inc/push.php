@@ -240,6 +240,8 @@ function push_envoyer_a_la_fin(): void {
  * À chaque envoi, tout est revérifié (audit n° 12, C12-02, C12-04, C12-05) : l'interrupteur et la case de l'événement (sauf l'essai),
  * le compte de Youngmi encore actif, l'adresse d'envoi ; une ligne n'est envoyée qu'après l'avoir réservée (deux traitements en même
  * temps n'envoient pas deux fois la même) ; sa durée de vie chez Google est ce qui reste des 24 heures (le soir même pour les rappels).
+ * L'assistant personnel (audit n° 14, C14-08) : encore allumé (sinon annulée), jamais la nuit, même retentée (elle attend 7 h),
+ * et sa durée de vie chez Google s'arrête à 21 h.
  */
 function push_traiter(?int $seulement = null): array {
     $now = maintenant();
@@ -264,6 +266,12 @@ function push_traiter(?int $seulement = null): array {
             q("UPDATE push_file SET etat = 'annule', maj_le = ? WHERE id = ? AND etat = 'attente'", [$now, $fid]);
             continue;
         }
+        if ($ev === 'assistant') {
+            if (!function_exists(__NAMESPACE__ . '\\personnel_actif')) continue;   // module pas chargé ici : elle attend un autre passage
+            if (!personnel_actif()) { q("UPDATE push_file SET etat = 'annule', maj_le = ? WHERE id = ? AND etat = 'attente'", [$now, $fid]); continue; }
+            $h = (int)date('G');
+            if ($h < PERSONNEL_NOTIF_HEURES[0] || $h >= PERSONNEL_NOTIF_HEURES[1]) continue;   // la nuit : elle attend le matin (24 h au plus)
+        }
         if (!push_endpoint_valable((string)$r['endpoint'])) {
             q("DELETE FROM push_abonnements WHERE id = ?", [(int)$r['abo']]);
             evenement('notifications', 'Appareil retiré des notifications : adresse d\'envoi refusée', [], '', '', 'système');
@@ -272,6 +280,7 @@ function push_traiter(?int $seulement = null): array {
         $m = json_decode((string)$r['message'], true) ?: [];
         $ttl = PUSH_ABANDON - (time() - (int)strtotime((string)$r['cree_le']));
         if ($ev === 'rappels') $ttl = min($ttl, (int)strtotime('tomorrow') - time());   // un rappel du soir ne sert plus le lendemain
+        if ($ev === 'assistant') $ttl = min($ttl, (int)strtotime('today ' . PERSONNEL_NOTIF_HEURES[1] . ':00') - time());   // jamais remise après 21 h
         if ($ttl < 60) { q("UPDATE push_file SET etat = 'abandon', maj_le = ? WHERE id = ? AND etat = 'attente'", [$now, $fid]); $ab++; continue; }
         if (q("UPDATE push_file SET etat = 'envoi', maj_le = ? WHERE id = ? AND etat = 'attente'", [$now, $fid])->rowCount() !== 1) continue;   // un autre traitement l'a prise
         try {
@@ -315,6 +324,11 @@ function push_traiter(?int $seulement = null): array {
     }
     curl_multi_close($multi);
     return [$ok, $ko, $ab];
+}
+/** Les notifications pas encore parties d'un événement sont annulées (l'assistant personnel arrêté, audit n° 14, C14-08). */
+function push_annuler_evenement(string $ev): int {
+    try { return q("UPDATE push_file SET etat = 'annule', maj_le = ? WHERE etat = 'attente' AND evenement = ?", [maintenant(), $ev])->rowCount(); }
+    catch (\Throwable $e) { error_log('madamecho gestion notifications : ' . $e->getMessage()); return 0; }
 }
 /** À l'extinction (ou une case décochée) : les notifications pas encore parties sont annulées, rien ne repart au rallumage (C12-02). */
 function push_annuler_attente(): int {

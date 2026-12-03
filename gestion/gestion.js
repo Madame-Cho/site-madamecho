@@ -60,6 +60,15 @@
     }
     suite();
     navG.addEventListener("scroll", function () { suite(); try { sessionStorage.setItem("mc-menu", String(navG.scrollTop)); } catch (e) {} }, { passive: true });
+    // Au clavier seulement (pas au clic, qui doit rester sur son lien) : le lien atteint reste hors du fondu (audit n° 14, C14-09)
+    navG.addEventListener("focusin", function (e) {
+      var vu = false;
+      try { vu = e.target.matches(":focus-visible"); } catch (x) {}
+      if (!vu) return;
+      var r = e.target.getBoundingClientRect(), n = navG.getBoundingClientRect();
+      if (r.bottom > n.bottom - 40) navG.scrollTop += r.bottom - n.bottom + 44;
+      else if (r.top < n.top + 32) navG.scrollTop -= n.top - r.top + 36;
+    });
     window.addEventListener("resize", suite);
   }
 

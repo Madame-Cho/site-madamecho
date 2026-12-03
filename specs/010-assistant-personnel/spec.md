@@ -5,7 +5,8 @@
 **Created**: 2026-12-03
 
 **Status**: Codée sur la branche, éteinte par défaut, non publiée. Analyse de cohérence faite le 2026-12-03 et ses
-corrections appliquées. Audit n° 14 (ChatGPT d'Olivier, avec le menu à gauche) et feu vert d'Olivier attendus.
+corrections appliquées. Audit n° 14 (ChatGPT d'Olivier, avec le menu à gauche) rendu le 2026-12-03 : 12 constats,
+tous corrigés sur la branche à la demande d'Olivier, essais refaits. Décisions de T012 et feu vert d'Olivier attendus.
 
 **Input**: Fil « Ajouter l'assistant personnel à l'accueil de la gestion » du 03/12/2026. Olivier : il aime les petits
 messages de l'assistant qui lit les emails de l'entreprise et veut une section « Assistant personnel » en haut de
@@ -21,7 +22,8 @@ Ce dépôt est public : aucune donnée privée ici, les exemples sont fictifs.
 
 - Q: Comment les messages arrivent-ils dans la gestion ? → A : « Onglet Google + script de contact@ » (carte de
   décision). Les agents écrivent dans un onglet réservé du Journal des emails ; le script « Réponses des clients »,
-  déjà installé dans contact@, les porte à la gestion et rapporte les réponses de Youngmi dans le même onglet.
+  déjà installé dans contact@, les porte à la gestion et rapporte les réponses de Youngmi (depuis l'audit n° 14, dans
+  un second onglet, celui des retours : voir plus bas).
   Aucune IA n'écrit dans la gestion, aucune clé côté IA. (Depuis les sessions de Claude, madamecho.com n'est pas joignable.)
 - Q: Combien de passages par semaine pour la lecture des emails ? → A : trois (lundi, mercredi, vendredi), au lieu
   de deux (lundi et jeudi, 6 h 40). On pourra monter ensuite si la limite d'usage tient.
@@ -40,14 +42,23 @@ Ce dépôt est public : aucune donnée privée ici, les exemples sont fictifs.
 - Notification « N nouveaux messages » : case décochée au départ (comme « Paiement »), cochée si Youngmi la veut.
 - Au plus 8 messages sur l'accueil ; administrateurs seulement ; 12 mois de conservation.
 
+### Audit n° 14 (03/12, ChatGPT d'Olivier)
+
+- Q: Que faire des 12 constats ? → A : « Tout corriger avant publication » (carte de décision d'Olivier).
+- Choix de correction annoncés avec la carte : le script n'écrit plus les retours dans les lignes des agents ; il les
+  AJOUTE à la fin d'un second onglet, « Assistant personnel (retours) » (C14-01, C14-02) ; les deux onglets gardent
+  12 mois, comme la gestion, et le script y vide les textes (sans supprimer de ligne) après 12 mois et pour un client
+  effacé (C14-03) ; « trop de messages sans réponse » met en attente au lieu de refuser (C14-05). Durée et responsable
+  du nettoyage des onglets : proposition « 12 mois, par le script », à confirmer par Olivier avec le registre (T012).
+
 ## Parcours
 
 1. Le matin d'un passage, Youngmi ouvre la gestion. En haut de « Aujourd'hui », le bloc « Assistant personnel »
    montre les éléments nouveaux, chacun en une ou deux phrases, dans la langue de son écran.
 2. Sous chaque élément elle touche « Fait », « À discuter » ou « Plus tard », et peut écrire un mot.
 3. « À discuter » ouvre l'assistant de la gestion avec l'élément déjà posé : elle complète et envoie elle-même.
-4. Ses réponses repartent vers l'onglet. Au passage suivant, l'agent ne répète pas ce qui est fait, répond à ses
-   mots dans un nouvel élément, et Olivier voit le tout dans l'onglet.
+4. Ses réponses repartent vers l'onglet des retours. Au passage suivant, l'agent ne répète pas ce qui est fait,
+   répond à ses mots dans un nouvel élément, et Olivier voit le tout dans les deux onglets.
 
 ## Exigences
 
@@ -55,31 +66,48 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
 
 ### L'onglet (côté agents)
 
-- **FR-001** Un onglet réservé « Assistant personnel » du Journal des emails : une ligne par élément. A identifiant,
-  B date (AAAA-MM-JJ), C sujet (Emails, Banque, Obligations, Achats, Tâches, Divers), D texte en français, E texte en
-  coréen, F lien utile éventuel ; colonnes écrites par le script seul : G transmis le (ou « Refusé : » et la raison),
-  H réponse, I mot de Youngmi, J date de la réponse, K qui a répondu.
-- **FR-002** Seuls les agents inscrits au rulebook écrivent des lignes, et seulement les colonnes A à F ; jamais G à K
-  (une marque en G bloquerait la ligne). La fiche de chaque agent dit ce qu'il dépose (rubrique « Écrit »).
+- **FR-001** Deux onglets réservés dans le Journal des emails. « Assistant personnel », celui des agents : une ligne
+  par élément, ajoutée en bas ; A identifiant, B date (AAAA-MM-JJ), C sujet (Emails, Banque, Obligations, Achats,
+  Tâches, Divers), D texte en français, E texte en coréen, F lien utile éventuel. « Assistant personnel (retours) »,
+  celui du script seul, qui y AJOUTE une ligne à la fin pour chaque retour (audit n° 14, C14-01) : A identifiant,
+  B date, C retour (« Transmis », « Refusé : » et la raison, « Ligne en double ignorée », Fait, À discuter, Plus tard),
+  D mot de Youngmi, E qui a répondu, F numéro de la réponse.
+- **FR-002** Seuls les agents inscrits au rulebook écrivent, et seulement des lignes de l'onglet des agents (A à F) ;
+  jamais dans l'onglet des retours. La fiche de chaque agent dit ce qu'il dépose (rubrique « Écrit ») et qu'il lit les
+  retours. Personne ne trie, n'insère ni ne supprime de ligne à la main : les deux onglets sont protégés en mode
+  « avertissement » à la mise en service.
 - **FR-003** Un élément ne parle que de Madame Cho. Jamais de secret (mot de passe, code, clé), jamais de donnée de
   santé ni d'allergie d'un client nommé, jamais de ligne technique du système d'IA. Un nom de client n'y figure que s'il
   est utile à l'action, en lettres latines dans les deux langues.
 - **FR-004** Un élément ne demande jamais d'envoyer un email à la place de Youngmi et n'en envoie aucun (R-01).
 - **FR-020** Identifiant : 3 à 40 lettres, chiffres, points, tirets (forme conseillée `AG01-AAAAMMJJ-NN`), unique ;
   texte de 400 caractères au plus par langue (la gestion en garde 600 et coupe le reste avec « … ») ; un lien Gmail
-  n'est qu'une recherche (de:, objet:), jamais l'identifiant d'un mail. Une ligne marquée en G ne repart jamais :
-  pour corriger un message, l'agent en écrit un nouveau.
+  n'est qu'une recherche (de:, objet:), jamais l'identifiant d'un mail. Une ligne dite « Transmis » ou « Refusé » dans
+  les retours ne repart jamais : pour corriger un message, l'agent en écrit un nouveau, avec un nouvel identifiant.
 
 ### Le script (pont)
 
-- **FR-005** Le script de contact@ (toutes les 5 minutes) lit les lignes pas encore transmises et les envoie à la
-  gestion avec la clé déjà en place ; la gestion ne prend chaque identifiant qu'une fois. Deux lignes avec le même
-  identifiant : la première compte, l'autre est marquée « Refusé : identifiant en double ».
-- **FR-006** Le script demande à la gestion les réponses nouvelles, les écrit dans H à K de la ligne (colonne A relue
-  juste avant), puis les accuse avec leur numéro : une réponse changée entre-temps repart au passage suivant. Il n'ouvre
-  que ce classeur (propriété CLASSEUR_PERSONNEL), écrit tout comme du texte (jamais une formule), avec son propre verrou.
-- **FR-007** Le script ne passe plus : alerte dans Paramètres après 3 h, sur l'accueil des administrateurs après 24 h
-  (sauf si l'alerte des réponses des clients est déjà affichée).
+- **FR-005** Le script de contact@ (toutes les 5 minutes) lit les lignes de l'onglet des agents qui n'ont encore ni
+  « Transmis » ni « Refusé » dans les retours, et les envoie à la gestion avec la clé déjà en place ; la gestion ne prend
+  chaque identifiant qu'une fois. Deux lignes avec le même identifiant : la première compte, le double est signalé une
+  fois dans les retours. Gestion pleine (FR-021) : la gestion répond « en attente », le script ne note rien et renvoie
+  la ligne au passage suivant (audit n° 14, C14-05).
+- **FR-006** Le script demande à la gestion les réponses nouvelles, les AJOUTE à la fin de l'onglet des retours, puis
+  les accuse avec leur numéro : une réponse changée entre-temps repart au passage suivant ; une réponse déjà écrite
+  (même identifiant, même numéro) n'est pas recopiée. Aucun retour ne dépend d'un numéro de ligne : un tri ou une
+  suppression faite à la main ne peut pas envoyer une réponse sur un autre message, et une réponse dont la ligne de
+  l'agent a disparu n'est pas perdue (C14-01, C14-02). Le script n'ouvre que ce classeur (propriété CLASSEUR_PERSONNEL),
+  n'y touche que ces deux onglets, écrit tout comme du texte (jamais une formule), avec son propre verrou ; ses
+  identifiants sont rangés de façon qu'aucun nom (« constructor », « toString ») ne passe pour un doublon (C14-10).
+- **FR-007** Le script ne passe plus : « Dernier passage complet » n'est noté qu'au bout du cycle (plus rien à écrire
+  dans les onglets, ou accusé reçu) ; alerte dans Paramètres quand aucun passage complet n'a eu lieu depuis 3 h, ou
+  qu'une réponse attend d'être écrite dans les retours depuis 3 h (C14-06) ; sur l'accueil des administrateurs après
+  24 h (sauf si l'alerte des réponses des clients est déjà affichée).
+- **FR-023** Nettoyage des onglets (C14-03), seule écriture du script dans l'onglet des agents : il y vide les textes
+  (D à F ; dans les retours, le mot) des messages de plus de 12 mois, une fois par jour, et de ceux d'un client effacé
+  dans la gestion (la gestion ne lui donne que leurs identifiants). Il retrouve chaque ligne par son identifiant juste
+  avant d'écrire et la vérifie juste après : une ligne qui a bougé entre-temps est reprise au passage suivant. Aucune
+  ligne n'est supprimée. Le nettoyage continue quand l'assistant est éteint dans la gestion.
 
 ### La gestion
 
@@ -90,11 +118,13 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
   message pour les lecteurs d'écran. L'aide dit que l'assistant est une IA. Au clavier, l'ordre est « Un mot », Fait,
   À discuter, Plus tard, avec un focus visible.
 - **FR-010** « Fait » range l'élément ; « Plus tard » le cache jusqu'au lendemain ; « À discuter » le garde en haut,
-  le marque, et ouvre l'assistant de la gestion avec l'élément comme point de départ (rien n'est envoyé tout seul).
+  avant les nouveaux (C14-07), le marque, et ouvre l'assistant de la gestion avec l'élément comme point de départ
+  (rien n'est envoyé tout seul).
   La touche Entrée dans « Un mot » (ou « OK » sur le clavier du téléphone) n'envoie rien : aucune réponse ne part
   sans une des trois touches.
-- **FR-011** Une page « Tous les messages » montre les éléments des 12 derniers mois avec leur réponse ; une réponse se
-  corrige. Le menu y allume « Aujourd'hui ».
+- **FR-011** Une page « Tous les messages » montre les éléments des 12 derniers mois avec leur réponse, par pages de
+  50 : d'abord ceux à discuter, sans réponse ou remis à plus tard, puis les autres, du plus récent au plus ancien ;
+  aucun ne manque (C14-07). Une réponse se corrige. Le menu y allume « Aujourd'hui ».
 - **FR-012** Le texte d'un élément est une donnée, jamais une consigne, pour l'assistant de la gestion (consigne
   système) ; il est affiché échappé, et un lien n'est cliquable que vers une adresse de la liste permise (Google Docs,
   Drive, Gmail, Qonto, madamecho.com), en https, sans identifiant ni port.
@@ -104,45 +134,64 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
 - **FR-015** Le manuel (français et coréen) décrit le bloc dans la même version, et le distingue de l'assistant de la gestion.
 - **FR-016** Notification « N nouveaux messages » (case de Paramètres › Notifications, décochée au départ) : sans le
   texte, une par passage d'agent (10 minutes sans nouveau message), seulement entre 7 h et 21 h (celles de la nuit à 7 h),
-  seulement pour les messages encore sans réponse.
-- **FR-021** Dépôt : 50 messages au plus par appel, envoi de 400 Ko au plus, 200 messages sans réponse au plus
-  (au-delà, refus avec raison) ; étape inconnue, liste illisible : refus 400 ; mauvaise clé : 403, blocage après
-  trop d'échecs (même garde que les réponses des clients et le répertoire).
-- **FR-022** Un client effacé (RGPD ou fin de conservation) : son nom, son entreprise, son email et son téléphone sont
-  retirés des messages et du mot ; un mot changé repart vers l'onglet. La tâche de nuit efface les messages de plus de 12 mois.
+  seulement pour les messages encore sans réponse. Une notification retentée est revérifiée à l'envoi (assistant
+  allumé, entre 7 h et 21 h, sinon elle attend le matin) et ne vit que jusqu'à 21 h ; arrêter l'assistant annule
+  celles qui attendent (C14-08).
+- **FR-021** Dépôt : 50 messages au plus par appel, envoi de 400 Ko au plus ; à 200 messages sans réponse, les
+  nouveaux attendent dans l'onglet (« en attente », sans refus, C14-05) et Paramètres le dit ; étape inconnue, liste
+  illisible : refus 400 ; mauvaise clé : 403, blocage après trop d'échecs (même garde que les réponses des clients et
+  le répertoire).
+- **FR-022** Un client effacé (RGPD ou fin de conservation) : son nom, son entreprise, son email (aussi sous sa forme
+  écrite dans un lien) et son téléphone (quelle que soit son écriture : espaces, points, tirets, +33, 0033) sont
+  retirés des messages et du mot ; le lien d'un message qui le cite est vidé (une recherche Gmail peut porter son
+  adresse) (C14-03). Les identifiants de ces messages vont au script, qui vide leurs textes dans les deux onglets au
+  passage suivant (FR-023) ; Paramètres montre les effacements qui attendent. La tâche de nuit efface de la gestion les
+  messages de plus de 12 mois.
 
 ### Les agents
 
 - **FR-017** La lecture des emails passe à trois fois par semaine (lundi, mercredi, vendredi). Le récapitulatif
   hebdomadaire pour Youngmi (aujourd'hui un brouillon de mail chez Olivier, le lundi) passerait dans le bloc selon la
   règle générale : à confirmer par Olivier.
-- **FR-018** Chaque passage commence par lire les réponses de Youngmi dans l'onglet (H à K) et en tient compte ;
-  une ligne sans date en G depuis plus d'une heure veut dire que le pont ne passe plus : l'agent le dit à Olivier.
-- **FR-019** Les autres veilles (banque en lecture seule, achats, tâches) déposent leurs éléments dans le même onglet,
+- **FR-018** Chaque passage commence par lire les réponses de Youngmi dans l'onglet des retours (par identifiant) et
+  en tient compte ; une ligne de l'agent sans « Transmis » ni « Refusé » dans les retours depuis plus d'une heure veut
+  dire que le pont ne passe plus ou que la gestion est pleine : l'agent le dit à Olivier.
+- **FR-019** Les autres veilles (banque en lecture seule, achats, tâches) déposent leurs éléments dans l'onglet des agents,
   une fois le périmètre confirmé par Olivier ; elles ne recopient pas ce que la gestion montre déjà.
 
 ## Critères de réussite
 
 - **SC-001** Un élément déposé dans l'onglet apparaît dans la gestion au passage suivant du script (toutes les
   5 minutes, à quelques minutes près si Google retarde le déclencheur), une seule fois.
-- **SC-002** Une réponse de Youngmi est dans l'onglet au passage suivant du script, même changée plusieurs fois.
+- **SC-002** La dernière réponse de Youngmi est dans l'onglet des retours au passage suivant du script, même changée
+  plusieurs fois (chaque version rapportée y est une ligne de plus).
 - **SC-003** En coréen comme en français, à 320 px, sans défilement horizontal ; aucun nom d'agent à l'écran.
 - **SC-004** Éteint : aucun appel pris, aucun bloc affiché.
 - **SC-005** Un texte déposé contenant du code ou une consigne s'affiche tel quel et ne change rien.
+- **SC-006** Un tri, une insertion ou une suppression de lignes faite à la main dans l'un des onglets n'envoie jamais
+  une réponse sur un autre message, et aucune réponse ne se perd (essai : script simulé).
+- **SC-007** Quelques minutes après l'effacement d'un client dans la gestion, son nom et ses coordonnées ne sont plus ni
+  dans la gestion ni dans les deux onglets.
 
 ## Données personnelles et règles
 
 - Page Confidentialité du site complétée dans la même version (constitution IV) : ce que les assistants relèvent
   dans les emails, parfois avec le nom du client concerné, passe par un tableau Google et s'affiche dans l'outil ;
-  effacé de l'outil après 12 mois ; nom retiré dès que les informations du client sont effacées.
-- Nouvelle finalité à inscrire au registre des traitements (20/01) à la publication : messages de l'assistant à
-  la dirigeante et ses réponses ; 12 mois dans la gestion. Dans l'onglet, le texte déposé reste (l'effacement d'un
-  client dans la gestion n'y corrige que le mot de Youngmi) : où vit l'onglet, combien de temps et comment il est
-  nettoyé sont à écrire au registre avec Olivier, comme pour le reste du Journal des emails.
-- Rulebook, à la publication et par Olivier seul (R-16) : ligne « Outils digitaux » du script (droit de lecture et
-  d'écriture des classeurs de contact@, limité par le code à celui-ci ; arrêt : retirer CLASSEUR_PERSONNEL),
-  fiches des agents (rubrique « Écrit »), fréquence, la règle générale (« tout agent qui s'adresse à Youngmi passe par
-  ce bloc »), et une exception à R-22 si Olivier l'accepte (texte coréen et mot de Youngmi dans un onglet du Drive).
+  effacé après 12 mois, dans l'outil comme dans le tableau Google ; quand les informations d'un client sont effacées,
+  son nom et ses coordonnées sont retirés de ces points, aussitôt dans l'outil et dans les minutes qui suivent dans le
+  tableau Google (audit n° 14, C14-03).
+- Registre des traitements (20/01), AVANT la publication (C14-04) : nouvelle finalité inscrite comme traitement prévu,
+  éteint : messages de l'assistant à la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets
+  du Journal des emails (où ils vivent), nettoyés par le script ; responsable et durée confirmés par Olivier.
+- Rulebook, par Olivier seul (R-16), AVANT l'allumage (C14-04) : ligne « Outils digitaux » du script (droit de lecture
+  et d'écriture des classeurs de contact@, limité par le code à celui-ci et à ses deux onglets ; arrêt : retirer
+  CLASSEUR_PERSONNEL), fiches des agents (rubrique « Écrit » : l'onglet des agents ; lecture des retours), fréquence,
+  la règle générale (« tout agent qui s'adresse à Youngmi passe par ce bloc »), et une exception à R-22 si Olivier
+  l'accepte (texte coréen et mot de Youngmi dans un onglet du Drive).
+- Risque résiduel, accepté avec la correction : le nettoyage (et lui seul) écrit dans une ligne repérée par son
+  identifiant ; si quelqu'un trie l'onglet à la main dans la fraction de seconde entre la lecture et l'écriture, le
+  texte d'un autre message peut être vidé dans l'onglet (la gestion garde le sien). L'écart est vu juste après
+  l'écriture et le nettoyage voulu est repris ; la protection « avertissement » des onglets rend ce cas très improbable.
 - Cloisonnement (R-41) : rien d'autre que Madame Cho. Boîte personnelle de Youngmi jamais touchée (R-05).
 - Banque : lecture seule (R-24).
 

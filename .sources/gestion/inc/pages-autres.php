@@ -598,6 +598,7 @@ function page_reglages(): void {
                 if ($on === (parametre('personnel_actif') === '1')) { flash('ok', $on ? 'L\'assistant personnel est déjà affiché.' : 'L\'assistant personnel est déjà arrêté.'); break; }
                 parametre_ecrire('personnel_actif', $on ? '1' : '0');
                 if ($on) parametre_ecrire('personnel_actif_le', maintenant());   // l'alerte « le script ne passe plus » attend 3 h après l'allumage
+                elseif (function_exists(__NAMESPACE__ . '\\push_annuler_evenement')) push_annuler_evenement('assistant');   // arrêté : ses notifications pas encore parties sont annulées (C14-08)
                 evenement('reglage', $on ? 'Assistant personnel affiché sur l\'accueil' : 'Assistant personnel arrêté');
                 flash('ok', $on ? 'C\'est allumé : les messages arrivent en haut de « Aujourd\'hui » dès le prochain passage du script.' : 'C\'est arrêté : le bloc disparaît de l\'accueil et plus aucun message n\'est pris.');
                 break;

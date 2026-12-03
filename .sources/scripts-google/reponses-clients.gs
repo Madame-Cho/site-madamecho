@@ -26,14 +26,19 @@
  * c'est la seule écriture du script (autorisation « contacts » dans appsscript.json) ; la boîte mail reste en lecture seule.
  *
  * Assistant personnel (demande d'Olivier du 03/12/2026, spécification 010), toutes les 5 minutes : les assistants d'Olivier (IA)
- * écrivent de petits messages pour Youngmi dans l'onglet « Assistant personnel » du Journal des emails (une ligne par message :
- * A identifiant, B date, C sujet, D français, E coréen, F lien). Le script porte à la gestion les lignes pas encore transmises
- * (il note en G la date, ou « Refusé : » et la raison), puis rapporte dans l'onglet les réponses de Youngmi (H réponse, I son mot,
- * J date de la réponse, K qui a répondu). Une ligne marquée en G ne repart jamais : pour corriger un message, l'agent en écrit un nouveau.
+ * ajoutent de petits messages pour Youngmi en bas de l'onglet « Assistant personnel » du Journal des emails (une ligne par message :
+ * A identifiant, B date, C sujet, D français, E coréen, F lien). Le script porte à la gestion les lignes pas encore transmises, puis
+ * AJOUTE ses retours à la fin de l'onglet « Assistant personnel (retours) » (A identifiant, B date, C retour : Transmis, Refusé et la
+ * raison, Fait, À discuter, Plus tard ; D mot de Youngmi ; E qui a répondu ; F numéro de la réponse). Il n'écrit jamais une réponse
+ * par numéro de ligne (audit n° 14, C14-01) : un tri ou une suppression faite à la main ne peut pas l'envoyer sur un autre message.
+ * Une ligne transmise ou refusée ne repart jamais : pour corriger un message, l'agent en écrit un nouveau. Seule écriture dans
+ * l'onglet des agents, le nettoyage : le script y vide les textes (D à F ; dans les retours, le mot) des messages de plus de 12 mois,
+ * une fois par jour, et de ceux d'un client effacé dans la gestion ; il retrouve chaque ligne par son identifiant juste avant et le
+ * vérifie juste après ; aucune ligne n'est supprimée.
  * L'autorisation « spreadsheets » (appsscript.json) permettrait d'ouvrir tout classeur de contact@ : le script n'ouvre que celui
- * dont l'identifiant est dans la propriété du script CLASSEUR_PERSONNEL (sans elle, il ne fait rien), et n'y écrit que dans les
- * colonnes G à K de cet onglet. Pour l'arrêter : supprimer la propriété CLASSEUR_PERSONNEL, ou « Arrêter l'assistant personnel »
- * dans la gestion (Paramètres › Réponses des clients).
+ * dont l'identifiant est dans la propriété du script CLASSEUR_PERSONNEL (sans elle, il ne fait rien), et n'y touche que ces deux
+ * onglets. Pour l'arrêter : supprimer la propriété CLASSEUR_PERSONNEL, ou « Arrêter l'assistant personnel » dans la gestion
+ * (Paramètres › Réponses des clients) ; arrêté dans la gestion, il ne transmet plus rien et continue seulement de nettoyer.
  */
 var ADRESSE = 'https://madamecho.com/gestion/index.php?p=reponses';
 var RECHERCHE = 'subject:MC newer_than:2d -in:spam -in:trash';
@@ -48,11 +53,15 @@ var PHOTOS_PAR_ENVOI = 20;
 var ADRESSE_REPERTOIRE = 'https://madamecho.com/gestion/index.php?p=repertoire';
 var REPERTOIRE_ID = 'madamecho';   // type de l'identifiant externe qui marque les contacts écrits par ce script
 var ADRESSE_PERSONNEL = 'https://madamecho.com/gestion/index.php?p=personnel';
-var PERSONNEL_ONGLET = 'Assistant personnel';
+var PERSONNEL_ONGLET = 'Assistant personnel';              // les agents y ajoutent leurs messages (A à F)
+var PERSONNEL_RETOURS = 'Assistant personnel (retours)';   // le script seul y ajoute ses retours, toujours à la fin
+var PERSONNEL_ENTETES = ['Identifiant', 'Date', 'Retour', 'Mot de Youngmi', 'Qui', 'N° de réponse'];
 var PERSONNEL_MAX = 50;            // messages par passage
-var PERSONNEL_COLONNES = 11;       // A à K
 var PERSONNEL_TEXTE_MAX = 700;     // caractères envoyés par texte (la gestion en garde 600 et coupe le reste avec « … »)
 var PERSONNEL_ETATS = { fait: 'Fait', discuter: 'À discuter', plus_tard: 'Plus tard' };
+var PERSONNEL_DOUBLE = 'Ligne en double ignorée (même identifiant)';
+var PERSONNEL_IDENTIFIANT = /^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/;   // la même règle que la gestion (FR-020)
+var PERSONNEL_GARDE_MOIS = 12;     // textes des deux onglets vidés après 12 mois, comme les messages de la gestion
 var RETRAIT_MAX = 5;               // au-delà (et d'un cinquième de ses contacts), un retrait sans « purge » est refusé
 
 function installer() {
@@ -68,16 +77,18 @@ function installer() {
 }
 
 /**
- * L'assistant personnel : de l'onglet vers la gestion, et les réponses de Youngmi vers l'onglet (voir l'en-tête).
+ * L'assistant personnel : de l'onglet des agents vers la gestion, et les retours vers l'onglet des retours (voir l'en-tête).
+ * Prudent (audit n° 14 du ChatGPT d'Olivier, 03/12/2026) :
  * - un seul passage à la fois, avec son propre verrou : il ne bloque ni le répertoire ni les réponses des clients ;
  *   sans la propriété CLASSEUR_PERSONNEL, rien ne se passe ;
- * - une ligne n'est marquée « transmise » (colonne G) que si la gestion dit l'avoir prise ; la gestion ne prend un identifiant
- *   qu'une fois : renvoyer deux fois la même ligne ne crée pas de doublon ;
- * - avant chaque écriture, la colonne A est relue : une ligne ajoutée, triée ou supprimée pendant le passage ne reçoit pas
- *   la réponse d'une autre ;
- * - gestion éteinte pour ce bloc : rien n'est marqué, tout repartira quand elle sera allumée ;
+ * - les retours sont AJOUTÉS (appendRow, que Google fait d'un bloc) : aucun ne dépend d'un numéro de ligne, aucune réponse ne se
+ *   perd si la ligne de l'agent a disparu ; une réponse déjà écrite (même identifiant, même numéro) n'est pas recopiée ;
+ * - une réponse n'est accusée à la gestion qu'une fois écrite ; une ligne n'est « transmise » que si la gestion dit l'avoir prise,
+ *   et la gestion ne prend un identifiant qu'une fois : renvoyer deux fois la même ligne ne crée pas de doublon ;
+ * - gestion pleine (trop de messages sans réponse) : rien n'est noté, la ligne repart au passage suivant ;
+ * - gestion éteinte pour ce bloc : rien n'est transmis, tout repartira quand elle sera allumée ; le nettoyage continue ;
  * - tout ce que le script écrit est un texte (apostrophe devant, invisible), jamais une formule, une date ou un nombre ;
- * - une réponse est accusée avec son numéro (rev) : changée entre-temps dans la gestion, elle repart au passage suivant.
+ * - identifiants rangés dans des Map et des Set : « constructor » ou « toString » sont des identifiants comme les autres.
  */
 function personnel() {
   var p = PropertiesService.getScriptProperties();
@@ -85,7 +96,7 @@ function personnel() {
   if (!cle || !classeur) return;
   var verrou = LockService.getUserLock();
   if (!verrou.tryLock(1000)) { console.log('Assistant personnel : un autre passage est en cours'); return; }
-  try { personnelPasser(cle, classeur); } finally { verrou.releaseLock(); }
+  try { personnelPasser(cle, classeur, p); } finally { verrou.releaseLock(); }
 }
 
 function personnelAppel(cle, donnees) {
@@ -116,56 +127,119 @@ function personnelJour(v) {
   return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
 }
 
-/** La ligne de chaque identifiant, relue juste avant d'écrire ; quand deux lignes portent le même, la première compte. */
-function personnelLignes(f) {
-  var n = f.getLastRow(), ligneDe = {};
-  if (n < 2) return ligneDe;
-  f.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) {
-    var c = String(r[0]).trim();
-    if (c && ligneDe[c] === undefined) ligneDe[c] = i + 2;
-  });
-  return ligneDe;
+/** Les lignes d'un onglet sous l'en-tête, colonnes 1 à nc. */
+function personnelValeurs(f, nc) {
+  var n = f.getLastRow();
+  return n >= 2 ? f.getRange(2, 1, n - 1, nc).getValues() : [];
 }
 
-function personnelPasser(cle, classeur) {
-  var f = SpreadsheetApp.openById(classeur).getSheetByName(PERSONNEL_ONGLET);
-  if (!f) throw new Error('Onglet « ' + PERSONNEL_ONGLET + ' » introuvable dans le classeur');
-  var n = f.getLastRow();
-  var v = n >= 2 ? f.getRange(2, 1, n - 1, PERSONNEL_COLONNES).getValues() : [];
-  var maintenant = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss');
-  var vus = {}, aEnvoyer = [];
-  v.forEach(function (r, i) {
-    var c = String(r[0]).trim();
+/** Une ligne ajoutée à la fin de l'onglet des retours, d'un seul bloc (appendRow), en texte. */
+function personnelAjouter(r, ligne) {
+  r.appendRow(ligne.map(personnelTexte));
+}
+
+/** Ce que l'onglet des retours sait déjà : identifiants transmis ou refusés (avec leur jour), doublons signalés, réponses écrites. */
+function personnelRetours(r) {
+  var e = { clos: new Map(), doubles: new Set(), ecrites: new Set() };
+  personnelValeurs(r, 6).forEach(function (x) {
+    var c = String(x[0]).trim(), quoi = String(x[2]).trim();
     if (!c) return;
-    var transmis = String(r[6]).trim() !== '';
-    if (vus[c]) {   // deux lignes avec le même identifiant : seule la première compte (écrit tout de suite, sans attendre la gestion)
-      if (!transmis) f.getRange(i + 2, 7).setValue(personnelTexte('Refusé : identifiant en double'));
+    if (quoi === 'Transmis' || quoi.indexOf('Refusé') === 0) { if (!e.clos.has(c)) e.clos.set(c, personnelJour(x[1])); }
+    else if (quoi === PERSONNEL_DOUBLE) e.doubles.add(c);
+    else if (String(x[5]).trim() !== '') e.ecrites.add(c + '|' + String(x[5]).trim());
+  });
+  return e;
+}
+
+function personnelPasser(cle, classeur, props) {
+  var c = SpreadsheetApp.openById(classeur);
+  var f = c.getSheetByName(PERSONNEL_ONGLET), r = c.getSheetByName(PERSONNEL_RETOURS);
+  if (!f || !r) throw new Error('Onglet « ' + (f ? PERSONNEL_RETOURS : PERSONNEL_ONGLET) + ' » introuvable dans le classeur');
+  if (r.getLastRow() === 0) r.appendRow(PERSONNEL_ENTETES);
+  var maintenant = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss');
+  var etat = personnelRetours(r);
+  try { personnelPurger(f, r, etat, props); } catch (e) { console.warn('Assistant personnel, nettoyage des 12 mois : ' + e); }
+  var clore = function (k, quoi) { personnelAjouter(r, [k, maintenant, quoi]); etat.clos.set(k, maintenant.slice(0, 10)); };
+  var vus = new Set(), aEnvoyer = [];
+  personnelValeurs(f, 6).forEach(function (x) {
+    var k = String(x[0]).trim();
+    if (!k) return;
+    if (vus.has(k)) {   // deux lignes avec le même identifiant : seule la première compte ; dit une fois dans les retours
+      if (!etat.doubles.has(k)) { personnelAjouter(r, [k, maintenant, PERSONNEL_DOUBLE]); etat.doubles.add(k); }
       return;
     }
-    vus[c] = true;
-    if (transmis || String(r[3]).trim() === '' || aEnvoyer.length >= PERSONNEL_MAX) return;
-    aEnvoyer.push({ cle: c, jour: personnelJour(r[1]), sujet: personnelCouper(r[2], 40), fr: personnelCouper(r[3], PERSONNEL_TEXTE_MAX),
-                    ko: personnelCouper(r[4], PERSONNEL_TEXTE_MAX), lien: personnelCouper(String(r[5]).trim(), 600) });
+    vus.add(k);
+    if (etat.clos.has(k) || String(x[3]).trim() === '') return;
+    if (!PERSONNEL_IDENTIFIANT.test(k)) { clore(k, 'Refusé : identifiant refusé (3 à 40 lettres, chiffres, points, tirets)'); return; }
+    if (aEnvoyer.length >= PERSONNEL_MAX) return;
+    aEnvoyer.push({ cle: k, jour: personnelJour(x[1]), sujet: personnelCouper(x[2], 40), fr: personnelCouper(x[3], PERSONNEL_TEXTE_MAX),
+                    ko: personnelCouper(x[4], PERSONNEL_TEXTE_MAX), lien: personnelCouper(String(x[5]).trim(), 600) });
   });
   if (aEnvoyer.length) {
     var rep = personnelAppel(cle, { etape: 'depot', messages: JSON.stringify(aEnvoyer) });
-    if (rep.actif === false) { console.log('Assistant personnel : éteint dans la gestion, rien n\'est transmis'); return; }
-    var ligneDe = personnelLignes(f);
-    (rep.pris || []).forEach(function (c) { if (ligneDe[c]) f.getRange(ligneDe[c], 7).setValue(personnelTexte(maintenant)); });
-    Object.keys(rep.refus || {}).forEach(function (c) { if (ligneDe[c]) f.getRange(ligneDe[c], 7).setValue(personnelTexte('Refusé : ' + rep.refus[c])); });
-    SpreadsheetApp.flush();
+    if (rep.actif === false) console.log('Assistant personnel : éteint dans la gestion, rien n\'est transmis');
+    else {
+      (rep.pris || []).forEach(function (k) { if (!etat.clos.has(k)) clore(k, 'Transmis'); });
+      var refus = rep.refus || {};
+      Object.keys(refus).forEach(function (k) { if (!etat.clos.has(k)) clore(k, 'Refusé : ' + refus[k]); });
+      // rep.attente : la gestion est pleine (trop de messages sans réponse) ; rien n'est noté, ces lignes repartent au passage suivant
+      if ((rep.attente || []).length) console.log('Assistant personnel : ' + rep.attente.length + ' message(s) en attente, la gestion est pleine');
+    }
   }
-  var rr = personnelAppel(cle, { etape: 'reponses' });
-  if (rr.actif === false || !rr.reponses || !rr.reponses.length) return;
-  var lignes = personnelLignes(f), recu = [];
-  rr.reponses.forEach(function (x) {
-    var l = lignes[x.cle];
-    // ligne disparue de l'onglet : on l'accuse quand même, sinon la réponse repartirait sans fin
-    if (l) f.getRange(l, 8, 1, 4).setValues([[personnelTexte(PERSONNEL_ETATS[x.etat] || x.etat), personnelTexte(x.mot), personnelTexte(x.le), personnelTexte(x.par)]]);
+  var rr = personnelAppel(cle, { etape: 'reponses' }), recu = [];
+  (rr.reponses || []).forEach(function (x) {
+    var k = String(x.cle) + '|' + x.rev;
+    if (!etat.ecrites.has(k)) { personnelAjouter(r, [x.cle, x.le, PERSONNEL_ETATS[x.etat] || x.etat, x.mot, x.par, String(x.rev)]); etat.ecrites.add(k); }
     recu.push({ cle: x.cle, rev: x.rev });
   });
-  SpreadsheetApp.flush();   // l'onglet d'abord, l'accusé ensuite : une coupure entre les deux fait seulement réécrire la même réponse
-  personnelAppel(cle, { etape: 'rapporte', recu: JSON.stringify(recu) });
+  var nettoye = (rr.nettoyer || []).length ? personnelVider(f, r, rr.nettoyer) : [];
+  if (!recu.length && !nettoye.length) return;
+  SpreadsheetApp.flush();   // les onglets d'abord, l'accusé ensuite : une coupure entre les deux fait seulement réécrire la même chose
+  personnelAppel(cle, { etape: 'rapporte', recu: JSON.stringify(recu), nettoye: JSON.stringify(nettoye) });
+}
+
+/**
+ * Vide les textes de ces messages : D à F dans l'onglet des agents, le mot (D) dans les retours. Chaque ligne est retrouvée par
+ * son identifiant relu juste avant l'écriture, puis vérifiée juste après : si une ligne a bougé entre-temps (tri ou suppression
+ * à la main), l'identifiant n'est pas déclaré nettoyé et sera repris au passage suivant. Aucune ligne n'est supprimée.
+ * Rend les identifiants nettoyés (ceux qui n'ont plus de ligne le sont aussi : il n'y a plus rien à vider).
+ */
+function personnelVider(f, r, cles) {
+  var voulu = new Set(cles.map(function (k) { return String(k); })), touches = [], mal = new Set(), faits = [];
+  [[f, 4, 3], [r, 4, 1]].forEach(function (o) {
+    personnelValeurs(o[0], 6).forEach(function (x, i) {
+      var k = String(x[0]).trim();
+      if (!voulu.has(k) || x.slice(o[1] - 1, o[1] - 1 + o[2]).join('').trim() === '') return;
+      o[0].getRange(i + 2, o[1], 1, o[2]).setValues([new Array(o[2]).fill('')]);
+      touches.push([o[0], i + 2, k]);
+    });
+  });
+  if (touches.length) SpreadsheetApp.flush();
+  touches.forEach(function (t) { if (String(t[0].getRange(t[1], 1).getValue()).trim() !== t[2]) mal.add(t[2]); });
+  voulu.forEach(function (k) {
+    if (mal.has(k)) console.warn('Assistant personnel : une ligne de ' + k + ' a bougé pendant le nettoyage, reprise au passage suivant');
+    else faits.push(k);
+  });
+  return faits;
+}
+
+/** Une fois par jour : les textes des messages de plus de 12 mois sont vidés dans les deux onglets (les lignes restent, sans texte). */
+function personnelPurger(f, r, etat, props) {
+  var aujourdhui = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  if (props.getProperty('PERSONNEL_PURGE_LE') === aujourdhui) return;
+  var d = new Date();
+  d.setMonth(d.getMonth() - PERSONNEL_GARDE_MOIS);
+  var limite = Utilities.formatDate(d, 'Europe/Paris', 'yyyy-MM-dd'), vieux = new Set();
+  personnelValeurs(f, 6).forEach(function (x) {
+    var k = String(x[0]).trim(), jour = personnelJour(x[1]) || etat.clos.get(k) || '';
+    if (k && jour && jour < limite && (String(x[3]) + String(x[4]) + String(x[5])).trim() !== '') vieux.add(k);
+  });
+  personnelValeurs(r, 6).forEach(function (x) {
+    var k = String(x[0]).trim(), jour = personnelJour(x[1]);
+    if (k && jour && jour < limite && String(x[3]).trim() !== '') vieux.add(k);
+  });
+  var faits = vieux.size ? personnelVider(f, r, Array.from(vieux)) : [];
+  if (faits.length === vieux.size) props.setProperty('PERSONNEL_PURGE_LE', aujourdhui);
 }
 
 /**
