@@ -37,10 +37,10 @@
   });
 
   // Le menu de gauche (ordinateur, 03/12/2026) : sur un écran bas il défile. Il reprend d'une page à l'autre là où on l'avait laissé,
-  // le lien de la page ouverte reste en vue, et un fondu en bas (« suite ») montre qu'il reste des liens dessous
+  // le lien de la page ouverte reste en vue, et un fondu en bas (« suite ») ou en haut (« avant ») montre qu'il reste des liens de ce côté
   var navG = d.querySelector(".nav-haut");
   if (navG) {
-    var suite = function () { navG.classList.toggle("suite", navG.scrollHeight - navG.clientHeight - navG.scrollTop > 2); };
+    var suite = function () { navG.classList.toggle("suite", navG.scrollHeight - navG.clientHeight - navG.scrollTop > 2); navG.classList.toggle("avant", navG.scrollTop > 2); };
     if (navG.scrollHeight > navG.clientHeight) {
       try { navG.scrollTop = +(sessionStorage.getItem("mc-menu") || 0); } catch (e) {}
       var ici = navG.querySelector("a[aria-current]");

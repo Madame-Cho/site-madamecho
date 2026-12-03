@@ -28,6 +28,9 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
+    ['id' => '2026-12-menu', 'le' => '2026-12-03', 'titre' => 'Le menu à gauche sur l\'ordinateur',
+     'texte' => 'Sur l\'ordinateur et la tablette posée à l\'horizontale, le menu quitte le haut de l\'écran pour une colonne à gauche, rangée en quatre parties : Au quotidien, Atelier, Entreprise et Aide. Les listes prennent toute la largeur. Sur le téléphone, rien ne change en bas ; la page Plus est rangée avec les mêmes parties.',
+     'lien' => ['manuel', 'menu']],
     ['id' => '2026-11-notifications', 'le' => '2026-11-29', 'titre' => 'Notifications sur le téléphone et la tablette',
      'texte' => 'Une vraie notification du téléphone ou de la tablette, même gestion fermée et écran éteint : nouvelle demande du site, réponse d\'un client, paiement reçu, et à 18 h les rappels de retrait à envoyer. Touchez-la : la gestion s\'ouvre sur la bonne commande. Le texte reste discret : jamais de nom, de montant ni d\'extrait de mail. Pour l\'avoir : Paramètres › Notifications › « Recevoir les notifications sur cet appareil », puis « Autoriser » dans Chrome, sur chaque appareil.',
      'lien' => ['reglages', 'notifications']],

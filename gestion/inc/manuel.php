@@ -32,6 +32,17 @@ function manuel_sections(): array {
             ['Un <b>problème</b> (retard, réclamation, paiement) se signale dans la commande : il reste visible partout jusqu\'à « Marquer résolu ».',
              '<b>문제</b>(지연, 불만, 결제)는 주문 화면에서 신고해요. ‘해결됨으로 표시’를 누를 때까지 어디서나 보여요.'],
         ]],
+        // Le menu en sections (demande d'Olivier, 03/12/2026) : en bas sur le téléphone, à gauche sur l'ordinateur
+        ['id' => 'menu', 'titre' => ['Le menu', '메뉴'], 'textes' => [
+            ['Sur le <b>téléphone</b> et la tablette tenue debout, le menu est en bas de l\'écran : Aujourd\'hui, Agenda, Commandes, Clients, Produits, et <b>Plus</b> pour tout le reste.',
+             '<b>휴대폰</b>과 세로로 든 태블릿에서는 메뉴가 화면 아래에 있어요: 오늘, 일정, 주문, 고객, 제품, 그리고 나머지는 모두 <b>더보기</b>에 있어요.'],
+            ['Sur l\'<b>ordinateur</b> et la tablette posée à l\'horizontale, le menu est à gauche, rangé en quatre parties : <b>Au quotidien</b> (Aujourd\'hui, Agenda, Commandes, Clients), <b>Atelier</b> (Fiche de production, Produits, Ingrédients, Hygiène), <b>Entreprise</b> (Statistiques, Rapprochement Qonto, Obligations) et <b>Aide</b> (Quoi de neuf, Manuel, Assistant). Paramètres et Corbeille sont tout en bas, puis votre compte et le bouton de langue. Si l\'écran est petit, le menu de gauche défile.',
+             '<b>컴퓨터</b>와 가로로 놓은 태블릿에서는 메뉴가 왼쪽에 있고, 네 부분으로 나뉘어 있어요: <b>일상 업무</b>(오늘, 일정, 주문, 고객), <b>작업실</b>(생산 시트, 제품, 재료, 위생), <b>회사</b>(통계, Qonto 대조, 의무), <b>도움말</b>(새 소식, 설명서, 어시스턴트). 설정과 휴지통은 맨 아래에 있고, 그 아래에 내 계정과 언어 버튼이 있어요. 화면이 작으면 왼쪽 메뉴를 스크롤해요.'],
+            ['La page Plus du téléphone suit les mêmes parties. Quand ce manuel dit « Plus › Paramètres », sur l\'ordinateur c\'est « Paramètres » dans le menu de gauche.',
+             '휴대폰의 더보기 화면도 같은 부분으로 나뉘어 있어요. 이 설명서에서 ‘더보기 › 설정’이라고 하면, 컴퓨터에서는 왼쪽 메뉴의 ‘설정’이에요.'],
+            ['Le bouton <b>Nouvelle commande</b> est toujours en haut : le « + » sur le téléphone, le gros bouton en haut du menu sur l\'ordinateur.',
+             '<b>새 주문</b> 버튼은 늘 위에 있어요: 휴대폰에서는 ‘+’, 컴퓨터에서는 메뉴 맨 위의 큰 버튼이에요.'],
+        ]],
         ['id' => 'aujourdhui', 'titre' => ['Aujourd\'hui', '오늘'], 'textes' => [
             ['C\'est l\'écran d\'accueil : ce qu\'il y a à faire aujourd\'hui, en quatre chiffres puis en listes.',
              '첫 화면이에요. 오늘 할 일을 숫자 네 개와 목록으로 보여 줘요.'],

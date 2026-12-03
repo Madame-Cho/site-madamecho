@@ -1985,6 +1985,8 @@ Au prochain passage du script, les contacts des clients sont retirés de contact
 Dernier passage | 마지막 실행
 Photo du client masquée (elle ne sera plus cherchée) | 고객 사진 숨김 (더 이상 찾지 않음)
 Photo du client : de nouveau autorisée (cherchée au prochain passage du script) | 고객 사진: 다시 허용함 (다음 스크립트 실행 때 찾음)
+Le menu à gauche sur l'ordinateur | 컴퓨터에서는 메뉴가 왼쪽에
+Sur l'ordinateur et la tablette posée à l'horizontale, le menu quitte le haut de l'écran pour une colonne à gauche, rangée en quatre parties : Au quotidien, Atelier, Entreprise et Aide. Les listes prennent toute la largeur. Sur le téléphone, rien ne change en bas ; la page Plus est rangée avec les mêmes parties. | 컴퓨터와 가로로 놓은 태블릿에서는 메뉴가 화면 위에서 왼쪽 칸으로 옮겨졌어요. 일상 업무, 작업실, 회사, 도움말, 네 부분으로 나뉘어 있어요. 목록은 화면 너비를 다 써요. 휴대폰 아래쪽 메뉴는 그대로이고, 더보기 화면은 같은 부분으로 정리했어요.
 Plus lisible sur le téléphone | 휴대폰에서 더 보기 편하게
 Comment vos clients vous ont connue | 고객이 Madame Cho를 알게 된 경로
 Le formulaire du site demande maintenant au client, s'il veut bien répondre, comment il a connu Madame Cho : bouche-à-oreille, Google, Instagram, un restaurant… Sa réponse est sur la fiche de la commande ; pour une commande reçue autrement, notez-la dans « Modifier la commande ». Les Statistiques comptent ces réponses. Une demande dit aussi par quel bouton du site elle a commencé (anniversaire, Number cake, événement). | 이제 사이트 문의 양식에서 고객에게 Madame Cho를 어떻게 알게 됐는지 물어봐요(답은 선택이에요): 입소문, 구글, 인스타그램, 레스토랑… 답변은 주문 화면에 나와요. 다른 경로로 받은 주문은 « 주문 수정 »에서 적어 주세요. 통계에서 이 답변을 세요. 문의가 사이트의 어느 버튼에서 시작됐는지도 알려 줘요(생일, 넘버 케이크, 이벤트).
