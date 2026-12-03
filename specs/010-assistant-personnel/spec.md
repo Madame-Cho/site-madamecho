@@ -6,7 +6,8 @@
 
 **Status**: Codée sur la branche, éteinte par défaut, non publiée. Analyse de cohérence faite le 2026-12-03 et ses
 corrections appliquées. Audit n° 14 (ChatGPT d'Olivier, avec le menu à gauche) rendu le 2026-12-03 : 12 constats,
-tous corrigés sur la branche à la demande d'Olivier, essais refaits. Décisions de T012 et feu vert d'Olivier attendus.
+tous corrigés sur la branche à la demande d'Olivier, essais refaits. Choix d'Olivier (T012) faits le 2026-12-03 ;
+publication éteinte accordée le même jour (« publie ensuite si on est bons »).
 
 **Input**: Fil « Ajouter l'assistant personnel à l'accueil de la gestion » du 03/12/2026. Olivier : il aime les petits
 messages de l'assistant qui lit les emails de l'entreprise et veut une section « Assistant personnel » en haut de
@@ -32,11 +33,12 @@ Ce dépôt est public : aucune donnée privée ici, les exemples sont fictifs.
 - Q: Youngmi le voit-elle bien dans l'accueil de la gestion ? → A : oui, en haut de « Aujourd'hui » (confirmé par Olivier).
 - Q: Règle générale (R-11) ? → A : oui : « tout agent qui s'adresse à Youngmi passe par ce bloc », à écrire au
   rulebook à la mise en service.
-- Q: Quoi d'autre que les emails ? → A (proposé, à confirmer par Olivier) : banque en lecture seule (ce que le
-  rapprochement de la gestion ne montre pas déjà), factures d'achat manquantes, tâches ouvertes de Youngmi.
-  Les échéances des obligations sont déjà dans la gestion (écran Obligations, mail du lundi) : pas de doublon.
+- Q: Quoi d'autre que les emails ? → A : banque en lecture seule (ce que le rapprochement de la gestion ne montre
+  pas déjà), factures d'achat manquantes, tâches ouvertes de Youngmi, mais après deux semaines d'essai avec la
+  lecture des emails seule (choix d'Olivier du 03/12, voir plus bas). Les échéances des obligations sont déjà dans la
+  gestion (écran Obligations, mail du lundi) : pas de doublon.
 
-### Choix faits à la relecture (03/12, à valider par Olivier avec l'audit)
+### Choix faits à la relecture (03/12, validés par Olivier avec les choix de T012)
 
 - « Plus tard » : le message revient le lendemain (et non « au passage suivant », qui pouvait ne jamais venir).
 - Notification « N nouveaux messages » : case décochée au départ (comme « Paiement »), cochée si Youngmi la veut.
@@ -48,8 +50,17 @@ Ce dépôt est public : aucune donnée privée ici, les exemples sont fictifs.
 - Choix de correction annoncés avec la carte : le script n'écrit plus les retours dans les lignes des agents ; il les
   AJOUTE à la fin d'un second onglet, « Assistant personnel (retours) » (C14-01, C14-02) ; les deux onglets gardent
   12 mois, comme la gestion, et le script y vide les textes (sans supprimer de ligne) après 12 mois et pour un client
-  effacé (C14-03) ; « trop de messages sans réponse » met en attente au lieu de refuser (C14-05). Durée et responsable
-  du nettoyage des onglets : proposition « 12 mois, par le script », à confirmer par Olivier avec le registre (T012).
+  effacé (C14-03) ; « trop de messages sans réponse » met en attente au lieu de refuser (C14-05).
+
+### Choix d'Olivier (T012, 03/12, cartes de décision)
+
+- Contrôles en plus : la lecture des emails d'abord ; banque en lecture seule, factures d'achat manquantes et tâches
+  ouvertes de Youngmi après deux semaines d'essai (recommandation acceptée par « ok »).
+- Récapitulatif du lundi : dans le bloc, en deux ou trois messages courts ; plus de brouillon de mail à envoyer.
+- Coréen dans l'onglet : oui, exception à R-22 (texte coréen et mot de Youngmi), à écrire au rulebook avant l'allumage.
+- Notification « N nouveaux messages » : case décochée ; Youngmi choisit à l'essai réel.
+- Demande d'accès d'un client : à la main, au cas par cas (les messages restent hors de l'export automatique).
+- Onglets : 12 mois, textes vidés par le script (sans supprimer de ligne), comme dans la gestion.
 
 ## Parcours
 
@@ -132,7 +143,8 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
 - **FR-014** Tout texte fixe entre dans le dictionnaire coréen ; le texte déposé porte `translate="no"`. Le mot de
   Youngmi peut s'écrire en coréen : le bandeau « écrire en français » ne compte pas ce champ.
 - **FR-015** Le manuel (français et coréen) décrit le bloc dans la même version, et le distingue de l'assistant de la gestion.
-- **FR-016** Notification « N nouveaux messages » (case de Paramètres › Notifications, décochée au départ) : sans le
+- **FR-016** Notification « N nouveaux messages » (case de Paramètres › Notifications, décochée au départ ; Youngmi
+  choisit à l'essai réel, choix d'Olivier du 03/12) : sans le
   texte, une par passage d'agent (10 minutes sans nouveau message), seulement entre 7 h et 21 h (celles de la nuit à 7 h),
   seulement pour les messages encore sans réponse. Une notification retentée est revérifiée à l'envoi (assistant
   allumé, entre 7 h et 21 h, sinon elle attend le matin) et ne vit que jusqu'à 21 h ; arrêter l'assistant annule
@@ -151,13 +163,14 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
 ### Les agents
 
 - **FR-017** La lecture des emails passe à trois fois par semaine (lundi, mercredi, vendredi). Le récapitulatif
-  hebdomadaire pour Youngmi (aujourd'hui un brouillon de mail chez Olivier, le lundi) passerait dans le bloc selon la
-  règle générale : à confirmer par Olivier.
+  hebdomadaire pour Youngmi (aujourd'hui un brouillon de mail chez Olivier, le lundi) passe dans le bloc, en deux ou
+  trois messages courts, selon la règle générale ; plus de brouillon de mail (choix d'Olivier du 03/12).
 - **FR-018** Chaque passage commence par lire les réponses de Youngmi dans l'onglet des retours (par identifiant) et
   en tient compte ; une ligne de l'agent sans « Transmis » ni « Refusé » dans les retours depuis plus d'une heure veut
   dire que le pont ne passe plus ou que la gestion est pleine : l'agent le dit à Olivier.
-- **FR-019** Les autres veilles (banque en lecture seule, achats, tâches) déposent leurs éléments dans l'onglet des agents,
-  une fois le périmètre confirmé par Olivier ; elles ne recopient pas ce que la gestion montre déjà.
+- **FR-019** Les autres veilles (banque en lecture seule, factures d'achat manquantes, tâches ouvertes de Youngmi)
+  déposent leurs éléments dans l'onglet des agents après deux semaines d'essai avec la lecture des emails seule (choix
+  d'Olivier du 03/12) ; elles ne recopient pas ce que la gestion montre déjà.
 
 ## Critères de réussite
 
@@ -180,14 +193,14 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
   effacé après 12 mois, dans l'outil comme dans le tableau Google ; quand les informations d'un client sont effacées,
   son nom et ses coordonnées sont retirés de ces points, aussitôt dans l'outil et dans les minutes qui suivent dans le
   tableau Google (audit n° 14, C14-03).
-- Registre des traitements (20/01), AVANT la publication (C14-04) : nouvelle finalité inscrite comme traitement prévu,
-  éteint : messages de l'assistant à la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets
-  du Journal des emails (où ils vivent), nettoyés par le script ; responsable et durée confirmés par Olivier.
+- Registre des traitements (20/01), AVANT la publication (C14-04) : traitement T15 inscrit le 03/12 comme prévu,
+  éteint : messages des assistants à la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets
+  du Journal des emails (où ils vivent), nettoyés par le script (durée choisie par Olivier le 03/12).
 - Rulebook, par Olivier seul (R-16), AVANT l'allumage (C14-04) : ligne « Outils digitaux » du script (droit de lecture
   et d'écriture des classeurs de contact@, limité par le code à celui-ci et à ses deux onglets ; arrêt : retirer
   CLASSEUR_PERSONNEL), fiches des agents (rubrique « Écrit » : l'onglet des agents ; lecture des retours), fréquence,
-  la règle générale (« tout agent qui s'adresse à Youngmi passe par ce bloc »), et une exception à R-22 si Olivier
-  l'accepte (texte coréen et mot de Youngmi dans un onglet du Drive).
+  la règle générale (« tout agent qui s'adresse à Youngmi passe par ce bloc »), et l'exception à R-22 acceptée par
+  Olivier le 03/12 (texte coréen et mot de Youngmi dans un onglet du Drive).
 - Risque résiduel, accepté avec la correction : le nettoyage (et lui seul) écrit dans une ligne repérée par son
   identifiant ; si quelqu'un trie l'onglet à la main dans la fraction de seconde entre la lecture et l'écriture, le
   texte d'un autre message peut être vidé dans l'onglet (la gestion garde le sien). L'écart est vu juste après
@@ -202,5 +215,5 @@ Un « élément » de l'onglet devient un « message » dans la gestion (écrans
 - Envoi d'emails, modification de données de la gestion par un agent.
 - Messages de l'assistant personnel dans l'export des données d'un client (demande d'accès) : comme les
   conversations de l'assistant de la gestion, ils n'y sont pas ; les chercher par le nom ramènerait aussi ceux
-  d'homonymes (d'autres clients). À traiter à la main si une demande arrive (décision d'Olivier avec T012) ; les
-  noms en sont effacés avec le client.
+  d'homonymes (d'autres clients). Une demande est traitée à la main, au cas par cas, par une recherche encadrée dans
+  la gestion et les onglets (choix d'Olivier du 03/12) ; les noms en sont effacés avec le client.

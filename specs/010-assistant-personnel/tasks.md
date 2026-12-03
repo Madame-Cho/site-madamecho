@@ -30,9 +30,10 @@ quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence
       43/43 ; notifications 70/70 ; répertoire 65/65, 22/22, 37/37 ; menu à gauche : colonne 1 076, téléphone 1 216, tablette 160
 - [X] T011 Audit n° 14 (ChatGPT d'Olivier), avec le menu à gauche (eaeb17d..95faf54) dans le périmètre : 12 constats,
       vérifiés dans le code (11 justes, C14-11 juste en partie) ; Olivier : « Tout corriger avant publication »
-- [ ] T012 Décisions d'Olivier : contrôles en plus (banque, achats, tâches), récapitulatif hebdomadaire dans le bloc,
-      exception R-22, case de notification, messages dans l'export d'un client ; durée (12 mois) et responsable du
-      nettoyage des onglets ; ratification de la constitution
+- [X] T012 Décisions d'Olivier (03/12, cartes) : emails d'abord, banque, achats et tâches après deux semaines d'essai ;
+      récapitulatif du lundi dans le bloc ; exception R-22 acceptée ; case de notification décochée (Youngmi choisit à
+      l'essai) ; demande d'accès traitée à la main ; onglets 12 mois, vidés par le script. Reste à part : ratification
+      de la constitution
 
 ## Phase 3 bis : Corrections de l'audit n° 14 (03/12, sur la branche, rien de publié)
 
@@ -55,9 +56,9 @@ quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence
 
 ## Phase 4 : Mise en service (après le feu vert écrit d'Olivier), dans cet ordre (C14-04)
 
-- [ ] T032 Registre des traitements (20/01), AVANT la publication : traitement prévu, éteint ; messages de l'assistant à
-      la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets, nettoyés par le script ;
-      responsable ; texte validé par Olivier ; Mémoire du projet (Registre)
+- [X] T032 Registre des traitements (20/01), AVANT la publication : T15, traitement prévu, éteint ; messages des
+      assistants à la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets, nettoyés par le
+      script ; inscrit le 03/12 sur l'accord de publication d'Olivier ; Mémoire du projet (Registre)
 - [ ] T013 Publication (main = production), vérification en ligne ; dates de « Quoi de neuf » et de « Mise à jour »
       (page Confidentialité) recalées sur le jour de publication
 - [ ] T017 Rulebook (Olivier seul), AVANT l'allumage : règle générale, fiche AG-01 (« Écrit » : l'onglet des agents ;
@@ -68,5 +69,7 @@ quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence
 - [ ] T015 Script de contact@ mis à jour (code et appsscript.json), propriété CLASSEUR_PERSONNEL, « installer », autorisation
 - [ ] T016 Allumage : Paramètres › Réponses des clients › Assistant personnel : « Afficher » ; une ligne d'essai
       d'Olivier, réponse de Youngmi, retour lu dans l'onglet des retours
-- [ ] T018 Ferdinand : nouvelle fréquence et lecture des retours à chaque passage (tâche planifiée, fil à part)
-- [ ] T021 Autres veilles (banque en lecture seule, achats, tâches) : fiches d'agents et passages, selon la décision T012
+- [ ] T018 Ferdinand : nouvelle fréquence (lundi, mercredi, vendredi), lecture des retours à chaque passage,
+      récapitulatif du lundi dans le bloc au lieu du brouillon de mail (tâche planifiée, fil à part)
+- [ ] T021 Autres veilles (banque en lecture seule, factures d'achat manquantes, tâches) : fiches d'agents et passages,
+      après deux semaines d'essai avec les emails seuls (décision T012)
