@@ -22,8 +22,18 @@
  * Le téléphone de Youngmi les reçoit par la synchronisation des contacts du compte contact@ : le nom s'affiche à l'appel.
  * La gestion fait foi. Le script ne touche QUE les contacts qu'il a créés (identifiant « madamecho » = numéro CL-… du client) :
  * il les ajoute, les corrige, et retire ceux des clients effacés ou sans téléphone. Les autres contacts de contact@ ne sont jamais
- * modifiés. Répertoire arrêté dans la gestion : il retire tous ses contacts. C'est la seule écriture du script (autorisation
- * « contacts » dans appsscript.json) ; la boîte mail reste en lecture seule.
+ * modifiés. Répertoire arrêté dans la gestion : il retire tous ses contacts. Avec l'onglet de l'assistant personnel (plus bas),
+ * c'est la seule écriture du script (autorisation « contacts » dans appsscript.json) ; la boîte mail reste en lecture seule.
+ *
+ * Assistant personnel (demande d'Olivier du 03/12/2026, spécification 010), toutes les 5 minutes : les assistants d'Olivier (IA)
+ * écrivent de petits messages pour Youngmi dans l'onglet « Assistant personnel » du Journal des emails (une ligne par message :
+ * A identifiant, B date, C sujet, D français, E coréen, F lien). Le script porte à la gestion les lignes pas encore transmises
+ * (il note en G la date, ou « Refusé : » et la raison), puis rapporte dans l'onglet les réponses de Youngmi (H réponse, I son mot,
+ * J date de la réponse, K qui a répondu). Une ligne marquée en G ne repart jamais : pour corriger un message, l'agent en écrit un nouveau.
+ * L'autorisation « spreadsheets » (appsscript.json) permettrait d'ouvrir tout classeur de contact@ : le script n'ouvre que celui
+ * dont l'identifiant est dans la propriété du script CLASSEUR_PERSONNEL (sans elle, il ne fait rien), et n'y écrit que dans les
+ * colonnes G à K de cet onglet. Pour l'arrêter : supprimer la propriété CLASSEUR_PERSONNEL, ou « Arrêter l'assistant personnel »
+ * dans la gestion (Paramètres › Réponses des clients).
  */
 var ADRESSE = 'https://madamecho.com/gestion/index.php?p=reponses';
 var RECHERCHE = 'subject:MC newer_than:2d -in:spam -in:trash';
@@ -37,6 +47,12 @@ var PHOTOS_PAR_ENVOI = 20;
 
 var ADRESSE_REPERTOIRE = 'https://madamecho.com/gestion/index.php?p=repertoire';
 var REPERTOIRE_ID = 'madamecho';   // type de l'identifiant externe qui marque les contacts écrits par ce script
+var ADRESSE_PERSONNEL = 'https://madamecho.com/gestion/index.php?p=personnel';
+var PERSONNEL_ONGLET = 'Assistant personnel';
+var PERSONNEL_MAX = 50;            // messages par passage
+var PERSONNEL_COLONNES = 11;       // A à K
+var PERSONNEL_TEXTE_MAX = 700;     // caractères envoyés par texte (la gestion en garde 600 et coupe le reste avec « … »)
+var PERSONNEL_ETATS = { fait: 'Fait', discuter: 'À discuter', plus_tard: 'Plus tard' };
 var RETRAIT_MAX = 5;               // au-delà (et d'un cinquième de ses contacts), un retrait sans « purge » est refusé
 
 function installer() {
@@ -44,9 +60,112 @@ function installer() {
   ScriptApp.newTrigger('transmettre').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('photos').timeBased().everyDays(1).atHour(5).create();
   ScriptApp.newTrigger('repertoire').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('personnel').timeBased().everyMinutes(5).create();
   transmettre();
   try { photos(); } catch (e) { console.warn('Photos : ' + e); }   // une erreur ici n'empêche pas les réponses
   try { repertoire(); } catch (e) { console.warn('Répertoire : ' + e); }
+  try { personnel(); } catch (e) { console.warn('Assistant personnel : ' + e); }
+}
+
+/**
+ * L'assistant personnel : de l'onglet vers la gestion, et les réponses de Youngmi vers l'onglet (voir l'en-tête).
+ * - un seul passage à la fois, avec son propre verrou : il ne bloque ni le répertoire ni les réponses des clients ;
+ *   sans la propriété CLASSEUR_PERSONNEL, rien ne se passe ;
+ * - une ligne n'est marquée « transmise » (colonne G) que si la gestion dit l'avoir prise ; la gestion ne prend un identifiant
+ *   qu'une fois : renvoyer deux fois la même ligne ne crée pas de doublon ;
+ * - avant chaque écriture, la colonne A est relue : une ligne ajoutée, triée ou supprimée pendant le passage ne reçoit pas
+ *   la réponse d'une autre ;
+ * - gestion éteinte pour ce bloc : rien n'est marqué, tout repartira quand elle sera allumée ;
+ * - tout ce que le script écrit est un texte (apostrophe devant, invisible), jamais une formule, une date ou un nombre ;
+ * - une réponse est accusée avec son numéro (rev) : changée entre-temps dans la gestion, elle repart au passage suivant.
+ */
+function personnel() {
+  var p = PropertiesService.getScriptProperties();
+  var cle = p.getProperty('CLE'), classeur = p.getProperty('CLASSEUR_PERSONNEL');
+  if (!cle || !classeur) return;
+  var verrou = LockService.getUserLock();
+  if (!verrou.tryLock(1000)) { console.log('Assistant personnel : un autre passage est en cours'); return; }
+  try { personnelPasser(cle, classeur); } finally { verrou.releaseLock(); }
+}
+
+function personnelAppel(cle, donnees) {
+  donnees.cle = cle;
+  var r = UrlFetchApp.fetch(ADRESSE_PERSONNEL, { method: 'post', payload: donnees, muteHttpExceptions: true, followRedirects: false });
+  if (r.getResponseCode() !== 200) throw new Error('La gestion a répondu ' + r.getResponseCode());
+  var rep = JSON.parse(r.getContentText());
+  if (!rep || rep.ok !== true) throw new Error('Réponse de la gestion illisible');
+  return rep;
+}
+
+/** Un texte écrit dans une cellule tel quel : jamais une formule, une date ou un nombre (l'apostrophe ne s'affiche pas). */
+function personnelTexte(t) {
+  t = String(t === null || t === undefined ? '' : t);
+  return t === '' ? '' : "'" + t;
+}
+
+function personnelCouper(t, max) {
+  t = String(t === null || t === undefined ? '' : t);
+  return t.length > max ? t.slice(0, max) : t;
+}
+
+function personnelJour(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd');
+  var m = /^(\d{4}-\d{2}-\d{2})/.exec(String(v).trim());
+  if (m) return m[1];
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v).trim());
+  return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
+}
+
+/** La ligne de chaque identifiant, relue juste avant d'écrire ; quand deux lignes portent le même, la première compte. */
+function personnelLignes(f) {
+  var n = f.getLastRow(), ligneDe = {};
+  if (n < 2) return ligneDe;
+  f.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) {
+    var c = String(r[0]).trim();
+    if (c && ligneDe[c] === undefined) ligneDe[c] = i + 2;
+  });
+  return ligneDe;
+}
+
+function personnelPasser(cle, classeur) {
+  var f = SpreadsheetApp.openById(classeur).getSheetByName(PERSONNEL_ONGLET);
+  if (!f) throw new Error('Onglet « ' + PERSONNEL_ONGLET + ' » introuvable dans le classeur');
+  var n = f.getLastRow();
+  var v = n >= 2 ? f.getRange(2, 1, n - 1, PERSONNEL_COLONNES).getValues() : [];
+  var maintenant = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss');
+  var vus = {}, aEnvoyer = [];
+  v.forEach(function (r, i) {
+    var c = String(r[0]).trim();
+    if (!c) return;
+    var transmis = String(r[6]).trim() !== '';
+    if (vus[c]) {   // deux lignes avec le même identifiant : seule la première compte (écrit tout de suite, sans attendre la gestion)
+      if (!transmis) f.getRange(i + 2, 7).setValue(personnelTexte('Refusé : identifiant en double'));
+      return;
+    }
+    vus[c] = true;
+    if (transmis || String(r[3]).trim() === '' || aEnvoyer.length >= PERSONNEL_MAX) return;
+    aEnvoyer.push({ cle: c, jour: personnelJour(r[1]), sujet: personnelCouper(r[2], 40), fr: personnelCouper(r[3], PERSONNEL_TEXTE_MAX),
+                    ko: personnelCouper(r[4], PERSONNEL_TEXTE_MAX), lien: personnelCouper(String(r[5]).trim(), 600) });
+  });
+  if (aEnvoyer.length) {
+    var rep = personnelAppel(cle, { etape: 'depot', messages: JSON.stringify(aEnvoyer) });
+    if (rep.actif === false) { console.log('Assistant personnel : éteint dans la gestion, rien n\'est transmis'); return; }
+    var ligneDe = personnelLignes(f);
+    (rep.pris || []).forEach(function (c) { if (ligneDe[c]) f.getRange(ligneDe[c], 7).setValue(personnelTexte(maintenant)); });
+    Object.keys(rep.refus || {}).forEach(function (c) { if (ligneDe[c]) f.getRange(ligneDe[c], 7).setValue(personnelTexte('Refusé : ' + rep.refus[c])); });
+    SpreadsheetApp.flush();
+  }
+  var rr = personnelAppel(cle, { etape: 'reponses' });
+  if (rr.actif === false || !rr.reponses || !rr.reponses.length) return;
+  var lignes = personnelLignes(f), recu = [];
+  rr.reponses.forEach(function (x) {
+    var l = lignes[x.cle];
+    // ligne disparue de l'onglet : on l'accuse quand même, sinon la réponse repartirait sans fin
+    if (l) f.getRange(l, 8, 1, 4).setValues([[personnelTexte(PERSONNEL_ETATS[x.etat] || x.etat), personnelTexte(x.mot), personnelTexte(x.le), personnelTexte(x.par)]]);
+    recu.push({ cle: x.cle, rev: x.rev });
+  });
+  SpreadsheetApp.flush();   // l'onglet d'abord, l'accusé ensuite : une coupure entre les deux fait seulement réécrire la même réponse
+  personnelAppel(cle, { etape: 'rapporte', recu: JSON.stringify(recu) });
 }
 
 /**

@@ -591,6 +591,16 @@ function page_reglages(): void {
                 evenement('reglage', $on ? 'Répertoire du téléphone activé' : 'Répertoire du téléphone arrêté (le script retire ses contacts)');
                 flash('ok', $on ? 'Au prochain passage du script (en général dans l\'heure), les clients arrivent dans les contacts de contact@.' : 'Au prochain passage du script, les contacts des clients sont retirés de contact@.');
                 break;
+            case 'personnel':   // l'assistant personnel sur l'accueil (spécification 010) ; état voulu explicite
+                if (!$admin) break;
+                $ancre = 'personnel';
+                $on = texte('etat', 3) === 'on';
+                if ($on === (parametre('personnel_actif') === '1')) { flash('ok', $on ? 'L\'assistant personnel est déjà affiché.' : 'L\'assistant personnel est déjà arrêté.'); break; }
+                parametre_ecrire('personnel_actif', $on ? '1' : '0');
+                if ($on) parametre_ecrire('personnel_actif_le', maintenant());   // l'alerte « le script ne passe plus » attend 3 h après l'allumage
+                evenement('reglage', $on ? 'Assistant personnel affiché sur l\'accueil' : 'Assistant personnel arrêté');
+                flash('ok', $on ? 'C\'est allumé : les messages arrivent en haut de « Aujourd\'hui » dès le prochain passage du script.' : 'C\'est arrêté : le bloc disparaît de l\'accueil et plus aucun message n\'est pris.');
+                break;
             case 'matomo':
                 if (!$admin) break;
                 $ancre = 'matomo';
@@ -777,7 +787,7 @@ function page_reglages(): void {
         $der = json_decode((string)parametre('derniere_purge', ''), true);
         $nuit = parametre('derniere_nuit');
         $refs = conservation_references_emails();
-        $t = '<p>Chaque nuit : demandes sans suite effacées après 12 mois, clients inactifs après 3 ans, connexions après 6 mois.</p>'
+        $t = '<p>Chaque nuit : demandes sans suite effacées après 12 mois, clients inactifs après 3 ans, connexions après 6 mois, messages de l\'assistant personnel après 12 mois.</p>'
            . definition(['Dernier passage de nuit' => h($nuit ? date_fr($nuit, 'heure') : 'pas encore'), 'Dernier effacement' => h(is_array($der) ? date_fr($der['le'], 'heure') . ' : ' . $der['demandes'] . ' demande(s), ' . $der['clients'] . ' client(s)' : 'aucun'),
                          'À effacer maintenant' => h(count($ap['demandes']) . ' demande(s), ' . count(array_unique(array_merge(array_column($ap['clients'], 'id'), array_column($ap['orphelins'], 'id')))) . ' client(s), ' . $ap['journal'] . ' ligne(s) de journal')]);
         // Le mail du lundi de l'écran Obligations : son état, et un renvoi à la main s'il a échoué (audit n° 7, passe 3, P3-06)
@@ -832,6 +842,7 @@ function page_reglages(): void {
         if ($actif) $m .= $repOn
             ? formulaire('repertoire', '<input type="hidden" name="etat" value="off">' . bouton('Arrêter le répertoire (le script retire ses contacts)', 'discret'), ['data-confirmer' => 'Arrêter le répertoire ? Au prochain passage, les contacts des clients sont retirés de contact@ et du téléphone.'])
             : formulaire('repertoire', '<input type="hidden" name="etat" value="on">' . bouton('Mettre les clients dans le répertoire', 'discret'));
+        $m .= personnel_bloc_reglages($actif);   // l'assistant personnel sur l'accueil (spécification 010)
         if ($cle !== '') $m .= '<div class="cle-miroir"><p><b>Clé à coller dans le script Google</b> (Paramètres du projet › Propriétés du script › CLE ; elle ne sera plus jamais affichée) :</p><pre id="cle-reponses">' . h($cle) . '</pre><button type="button" class="btn" data-copier="cle-reponses">' . icone('copier') . 'Copier</button></div>';
         $m .= formulaire('reponses', bouton($actif ? 'Créer une nouvelle clé (l\'ancienne cesse de marcher)' : 'Créer la clé du script', 'discret')) . ($actif ? formulaire('reponses', '<input type="hidden" name="arreter" value="1">' . bouton('Arrêter', 'discret')) : '');
         $orph = reponses_orphelins();

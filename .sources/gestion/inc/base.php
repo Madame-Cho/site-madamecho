@@ -214,6 +214,7 @@ function gestion_schema(PDO $pdo): void {
     photos_schema($pdo);        // photos des clients (10/11/2026), même principe : marqueur à part
     plages_schema($pdo);        // réglages des plages de retrait (spécification 007), même principe : marqueur à part
     paiement_schema($pdo);      // paiement en ligne (spécification 006), même principe : marqueur à part
+    personnel_schema($pdo);     // messages de l'assistant personnel (spécification 010), même principe
     push_schema($pdo);          // notifications sur le téléphone et la tablette (spécification 008), même principe
     $v = (int)($pdo->query("SELECT valeur FROM parametres WHERE cle='schema'")->fetchColumn() ?: 0);
     if ($v >= 10) return;
@@ -424,6 +425,16 @@ CREATE INDEX IF NOT EXISTS liens_paiement_commande ON liens_paiement(commande_id
 CREATE TABLE IF NOT EXISTS retenues (commande_id INTEGER PRIMARY KEY, jour TEXT NOT NULL, plage TEXT NOT NULL, jusqua TEXT NOT NULL);
 ");
     $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_paiement', '1')");
+}
+/** Les messages de l'assistant personnel (spécification 010, inc/personnel.php) : une table à part, marqueur schema_personnel. */
+function personnel_schema(PDO $pdo): void {
+    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_personnel'")->fetchColumn() === '1') return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS messages_personnel (id INTEGER PRIMARY KEY, cle TEXT NOT NULL UNIQUE, recu_le TEXT NOT NULL, jour TEXT NOT NULL DEFAULT '',
+        sujet TEXT NOT NULL DEFAULT 'autre', texte_fr TEXT NOT NULL, texte_ko TEXT NOT NULL DEFAULT '', lien TEXT NOT NULL DEFAULT '',
+        etat TEXT NOT NULL DEFAULT 'nouveau', mot TEXT NOT NULL DEFAULT '', repondu_le TEXT NOT NULL DEFAULT '', repondu_par TEXT NOT NULL DEFAULT '',
+        rev INTEGER NOT NULL DEFAULT 0, rapporte_rev INTEGER NOT NULL DEFAULT 0)");   // rev : numéro de la réponse ; rapporte_rev : la dernière écrite dans l'onglet
+    $pdo->exec("CREATE INDEX IF NOT EXISTS messages_personnel_etat ON messages_personnel (etat, recu_le)");
+    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_personnel', '1')");
 }
 /** Les tables (marqueur schema_push) : notifications de la gestion (spécification 008), appelée par db() comme les autres schémas à part. */
 function push_schema(PDO $pdo): void {

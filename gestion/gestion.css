@@ -1096,3 +1096,26 @@ html:lang(ko) .par::after{content:" 님"}
 .notif-sous-titre{font-size:15px;margin:16px 0 4px}
 .etiq-ok{background:var(--vert-f);color:var(--vert)}
 .etiq-attente{background:var(--ambre-f);color:var(--ambre)}
+/* L'assistant personnel sur l'accueil (spécification 010, 03/12/2026) */
+.assistant-perso h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:18px;font-weight:500}
+.liste-perso{list-style:none;margin:0;padding:0}
+.msg-perso{padding:12px 0}
+.msg-perso+.msg-perso{border-top:1px solid var(--ligne)}
+.mp-tete{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 4px;font-size:13px;color:var(--doux)}
+.mp-date{margin-left:auto}
+.mp-texte{margin:0 0 6px;font-size:16px;line-height:1.5}
+.mp-lien{margin:0 0 6px}
+.mp-lien a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.mp-lien .ic{width:16px;height:16px}
+.mp-mot{margin:0 0 6px;font-size:15px}
+.mp-langue{margin:0 0 6px}
+.mp-form{display:flex;flex-direction:column;gap:8px;margin:0}
+.mp-mot-champ{display:block}
+.mp-mot-champ input{width:100%;min-height:44px;box-sizing:border-box}
+.mp-touches{display:flex;flex-wrap:wrap;gap:8px}
+.mp-touches .btn{flex:1 1 auto;min-height:44px;justify-content:center}
+.msg-perso.etat-fait .mp-texte{color:var(--doux)}
+.mp-etat{background:var(--ivoire);color:var(--chocolat)}
+.mp-bas{margin:8px 0 0;text-align:right}
+.mp-bas a{display:inline-flex;align-items:center;min-height:44px}
+@media (min-width:900px){.mp-form{max-width:720px}}   /* ordinateur : la ligne « Un mot » et les touches gardent une largeur de lecture */

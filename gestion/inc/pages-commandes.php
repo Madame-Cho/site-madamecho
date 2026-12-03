@@ -19,6 +19,7 @@ function page_accueil(): void {
          . tuile('Panier moyen, particuliers', $t['mois']['n_part'] ? euros($t['mois']['panier'][$tx]) : '—', $moisNom . ' · ' . TAXES[$tx], u('statistiques'))
          . '</div>';
     $c = titre_page('Aujourd\'hui', h(ucfirst(date_fr($auj, 'jour'))), lien_bouton(u('production'), icone('imprimer') . 'Fiche de production', 'discret'));
+    if (function_exists(__NAMESPACE__ . '\\bloc_personnel_accueil')) $c .= bloc_personnel_accueil();   // l'assistant personnel, tout en haut (spécification 010)
     $c .= bloc_depuis_visite();   // « Depuis votre dernière visite » (FR-041)
     // Hygiène (spécification 004, lot 2) : les relevés de froid du jour, en un toucher
     if (function_exists(__NAMESPACE__ . '\\hygiene_resume_jour') && obligations_acces() && ($hy = hygiene_resume_jour()) && ($hy['sans_production'] || $hy['attendus'] > 0)) {

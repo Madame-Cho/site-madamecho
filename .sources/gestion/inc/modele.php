@@ -246,17 +246,23 @@ function client_effacer(int $id, string $motif, ?string $auteur = null): void {
     photo_oublier($id);   // sa photo aussi
     foreach (lignes("SELECT id FROM commandes WHERE client_id = ?", [$id]) as $k) commande_anonymiser((int)$k['id'], $now);
     assistant_oublier_client($c);
+    if (function_exists(__NAMESPACE__ . '\\personnel_oublier_client')) personnel_oublier_client($c);   // messages de l'assistant personnel (spécification 010)
     evenement('effacement', 'Données personnelles effacées : ' . $motif, ['client' => $id], '', '', $auteur);
+}
+/** Ce qui désigne un client dans un texte libre, les plus longs d'abord : le nom complet dans les deux sens, le nom seul (4 lettres
+ *  au moins), l'entreprise, le contact, l'email, le téléphone avec et sans espaces. Pour l'effacer des textes gardés ailleurs. */
+function client_mots_effaces(array $c): array {
+    $tel = preg_replace('/\D+/', '', (string)$c['telephone']) ?? '';
+    $mots = array_values(array_filter(array_unique([trim($c['prenom'] . ' ' . $c['nom']), trim($c['nom'] . ' ' . $c['prenom']), mb_strlen(trim((string)$c['nom'])) >= 4 ? trim((string)$c['nom']) : '',
+                                                    (string)$c['societe'], (string)$c['contact'], (string)$c['email'], (string)$c['telephone'], strlen($tel) >= 6 ? $tel : '']), fn($m) => mb_strlen($m) >= 3));
+    usort($mots, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));   // les plus longs d'abord : l'email entier avant le nom qu'il contient
+    return $mots;
 }
 /** L'assistant lit les fiches des clients (noms et coordonnées) : quand un client est effacé, ce qu'il en a lu ou écrit dans les
  *  conversations gardées (6 mois) et dans les modifications préparées est effacé aussi. */
 function assistant_oublier_client(array $c): void {
     $num = (string)$c['numero'];
-    // Le nom complet dans les deux sens, le nom seul (4 lettres au moins), l'entreprise, le contact, l'email, le téléphone avec et sans espaces
-    $tel = preg_replace('/\D+/', '', (string)$c['telephone']) ?? '';
-    $mots = array_values(array_filter(array_unique([trim($c['prenom'] . ' ' . $c['nom']), trim($c['nom'] . ' ' . $c['prenom']), mb_strlen(trim((string)$c['nom'])) >= 4 ? trim((string)$c['nom']) : '',
-                                                    (string)$c['societe'], (string)$c['contact'], (string)$c['email'], (string)$c['telephone'], strlen($tel) >= 6 ? $tel : '']), fn($m) => mb_strlen($m) >= 3));
-    usort($mots, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));   // les plus longs d'abord : l'email entier avant le nom qu'il contient
+    $mots = client_mots_effaces($c);
     $tous = array_merge([$num], $mots);
     $ou = implode(' OR ', array_fill(0, count($tous), 'contenu LIKE ?'));
     $json = fn($x): string => (string)json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

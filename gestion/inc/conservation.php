@@ -18,6 +18,7 @@ require_once __DIR__ . '/qonto.php';        // le rapprochement automatique avec
 require_once __DIR__ . '/rapprochement.php';
 require_once __DIR__ . '/paiement.php';     // les liens de paiement ouverts relus, les retenues échues (spécification 006)
 require_once __DIR__ . '/push.php';         // notifications : rappels de 18 h, envois à retenter (spécification 008)
+require_once __DIR__ . '/personnel.php';    // assistant personnel : effacement après 12 mois, et d'un client effacé (spécification 010)
 
 /** Chaque appel de la tâche planifiée : le paiement en ligne ; puis la nuit, une seule fois par jour (même si la tâche tourne toutes les heures). */
 function tache_horaire(): array {
@@ -39,6 +40,9 @@ function tache_de_nuit(): array {
     $cr = conservation_executer('tâche de nuit');
     // Accusés de réception (09/11/2026) : l'empreinte d'une adresse ne sert que 24 heures (politique de confidentialité)
     q("DELETE FROM parametres WHERE cle LIKE 'accuse:%' AND CAST(valeur AS INTEGER) < ?", [time() - 86400]);
+    // Messages de l'assistant personnel : 12 mois (spécification 010) ; une erreur ici n'arrête pas la suite
+    try { $cr['assistant_personnel'] = personnel_purger(); }
+    catch (\Throwable $e) { error_log('madamecho gestion : assistant personnel : ' . $e->getMessage()); }
     noms_majuscules_reprise();   // une seule fois : majuscules oubliées dans les noms déjà enregistrés (demande d'Olivier du 08/11/2026)
     // Écran Obligations : une erreur ici ne doit pas arrêter la tâche de nuit (leçon du 08/11/2026)
     try { $cr['obligations'] = obligations_nuit(); }

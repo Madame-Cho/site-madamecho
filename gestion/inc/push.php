@@ -13,7 +13,8 @@ namespace MadameCho\Gestion;
 require_once __DIR__ . '/base.php';
 
 // Valeur par défaut de chaque case. « paiement » reste éteinte tant que le paiement en ligne n'est pas allumé (remarque d'Olivier, 29/11) ; Youngmi ou Olivier la cochent ensuite dans Paramètres.
-const PUSH_EVENEMENTS = ['demande' => 1, 'reponse' => 1, 'paiement' => 0, 'rappels' => 1];
+// « assistant » (nouveaux messages de l'assistant personnel, spécification 010) aussi : cochée à l'allumage du bloc si Youngmi la veut.
+const PUSH_EVENEMENTS = ['demande' => 1, 'reponse' => 1, 'paiement' => 0, 'rappels' => 1, 'assistant' => 0];
 const PUSH_DELAI = 5;              // secondes par envoi
 const PUSH_ABANDON = 86400;        // une notification qui n'a pas pu partir en 24 heures est abandonnée
 const PUSH_GARDE_JOURS = 7;        // la file est vidée de ses lignes de plus de 7 jours
@@ -186,6 +187,12 @@ function push_message(string $ev, ?int $commande, array $p, string $langue): arr
             $n = (int)($p['n'] ?? 0);
             $t = $ko ? '픽업 알림' : 'Rappels de retrait';
             $x = $ko ? '보낼 픽업 알림 ' . $n . '건' : ($n > 1 ? $n . ' rappels de retrait à envoyer' : '1 rappel de retrait à envoyer');
+            break;
+        case 'assistant':
+            $n = (int)($p['n'] ?? 0);
+            $t = $ko ? '개인 어시스턴트' : 'Assistant personnel';
+            $x = $ko ? '새 메시지 ' . $n . '건' : ($n > 1 ? $n . ' nouveaux messages' : '1 nouveau message');
+            $ouvrir = u('accueil') . '#assistant-personnel';
             break;
         default:   // 'essai'
             $t = $ko ? '알림 테스트' : 'Essai de notification';
@@ -471,7 +478,8 @@ function push_bloc_reglages(): string {
     if ($admin) {
         $cases = '';
         foreach (['demande' => fr_ko('Nouvelle demande ou commande du site', '사이트 새 문의·주문'), 'reponse' => fr_ko('Réponse d\'un client par mail', '고객 메일 답장'),
-                  'paiement' => fr_ko('Paiement en ligne reçu ou à vérifier', '온라인 결제 완료·확인 필요'), 'rappels' => fr_ko('Rappels de retrait à envoyer (une fois par jour)', '보낼 픽업 알림 (하루 한 번)')] as $ev => $lib)
+                  'paiement' => fr_ko('Paiement en ligne reçu ou à vérifier', '온라인 결제 완료·확인 필요'), 'rappels' => fr_ko('Rappels de retrait à envoyer (une fois par jour)', '보낼 픽업 알림 (하루 한 번)'),
+                  'assistant' => fr_ko('Nouveaux messages de l\'assistant personnel', '개인 어시스턴트의 새 메시지')] as $ev => $lib)
             $cases .= '<label class="case"><input type="checkbox" name="ev_' . $ev . '" value="1"' . (push_evenement_actif($ev) ? ' checked' : '') . '><span>' . $lib . '</span></label>';
         $heures = '';
         for ($h = 7; $h <= 22; $h++) $heures .= '<option value="' . $h . '"' . ($h === push_heure_rappels() ? ' selected' : '') . '>' . sprintf('%02d:00', $h) . '</option>';

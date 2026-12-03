@@ -952,7 +952,7 @@ Vérifier et enregistrer | 확인하고 저장
 Retirer la clé | 키 삭제
 Retirer la clé de Matomo ? Les visites du site ne s'afficheront plus dans la gestion. | Matomo 키를 삭제할까요? 관리 화면에 사이트 방문 숫자가 더 이상 보이지 않아요.
 Conservation des données (RGPD) | 데이터 보관 (GDPR)
-Chaque nuit : demandes sans suite effacées après 12 mois, clients inactifs après 3 ans, connexions après 6 mois. | 매일 밤: 진행 안 된 문의는 12개월, 활동 없는 고객은 3년, 접속 기록은 6개월 뒤 삭제돼요.
+Chaque nuit : demandes sans suite effacées après 12 mois, clients inactifs après 3 ans, connexions après 6 mois, messages de l'assistant personnel après 12 mois. | 매일 밤: 진행 안 된 문의는 12개월, 활동 없는 고객은 3년, 접속 기록은 6개월, 개인 어시스턴트 메시지는 12개월 뒤 삭제돼요.
 Dernier passage de nuit | 마지막 야간 작업
 Dernier effacement | 마지막 삭제
 À effacer maintenant | 지금 삭제할 것
@@ -1997,6 +1997,43 @@ Notifications sur le téléphone et la tablette | 휴대폰과 태블릿 알림
 Une vraie notification du téléphone ou de la tablette, même gestion fermée et écran éteint : nouvelle demande du site, réponse d'un client, paiement reçu, et à 18 h les rappels de retrait à envoyer. Touchez-la : la gestion s'ouvre sur la bonne commande. Le texte reste discret : jamais de nom, de montant ni d'extrait de mail. Pour l'avoir : Paramètres › Notifications › « Recevoir les notifications sur cet appareil », puis « Autoriser » dans Chrome, sur chaque appareil. | 관리 화면이 닫혀 있고 화면이 꺼져 있어도 휴대폰이나 태블릿에 진짜 알림이 와요: 사이트 새 문의, 고객 답장, 결제 완료, 그리고 18시에 보낼 픽업 알림. 알림을 누르면 해당 주문이 열려요. 알림 내용은 짧게: 이름, 금액, 메일 내용은 절대 나오지 않아요. 받으려면 기기마다: 설정 › 알림 › « 이 기기에서 알림 받기 », 그다음 Chrome에서 « 허용 ».
 Notifications enregistrées : elles partent vers les appareils abonnés. | 알림 설정을 저장했어요. 등록된 기기로 알림이 가요.
 Notifications enregistrées : elles restent éteintes. | 알림 설정을 저장했어요. 알림은 꺼진 채로 있어요.
+Assistant personnel | 개인 어시스턴트
+Votre assistant personnel (une IA) a relevé ces points pour vous. Touchez « Fait », « À discuter » ou « Plus tard » : votre réponse lui revient. | 개인 어시스턴트(AI)가 확인한 내용이에요. ‘완료’, ‘상의하기’, ‘나중에’를 누르면 답이 어시스턴트에게 전해져요.
+Le script de contact@ n'apporte plus rien à l'assistant personnel depuis plus de 24 h : de nouveaux messages peuvent manquer. Prévenez Olivier. | contact@의 스크립트가 24시간 넘게 개인 어시스턴트에 아무것도 가져오지 않았어요. 새 메시지가 빠졌을 수 있어요. Olivier에게 알려 주세요.
+Tous les messages | 모든 메시지
+À discuter | 상의하기
+Un mot | 한마디
+Un mot (facultatif) | 한마디 (선택)
+Votre mot : | 남긴 말:
+Ouvrir le document | 문서 열기
+Ce message n'existe qu'en français. | 이 메시지는 프랑스어로만 있어요.
+Emails | 이메일
+Banque | 은행
+Achats | 구매
+Divers | 기타
+Ce message n'existe plus. | 이 메시지는 더 이상 없어요.
+C'est noté : fait. | 알겠어요. 완료로 표시했어요.
+C'est noté : à discuter. Votre réponse repart vers l'assistant personnel. | 알겠어요. 상의하기로 표시했어요. 답이 개인 어시스턴트에게 전해져요.
+C'est noté : ce message reviendra demain. | 알겠어요. 이 메시지는 내일 다시 보여요.
+C'est noté : « À discuter ». Complétez votre question ci-dessous, puis envoyez-la. | 알겠어요. ‘상의하기’로 표시했어요. 아래에 질문을 마저 쓰고 보내세요.
+Les messages que l'assistant personnel a relevés pour vous, du plus récent au plus ancien, avec votre réponse. Une réponse se change : touchez une autre touche. Ils sont gardés 12 mois. | 개인 어시스턴트가 확인한 메시지예요. 최근 것부터 보이고 답도 함께 보여요. 답은 바꿀 수 있어요. 다른 버튼을 누르면 돼요. 12개월 동안 보관해요.
+Aucun message pour l'instant. | 아직 메시지가 없어요.
+Les assistants d'Olivier (IA) qui lisent les emails de l'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd'hui », et rapporte vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans l'onglet. Aucune IA n'écrit dans la gestion ; un message ne change aucune donnée et n'envoie aucun email. Vu par les administrateurs seulement. | 회사 이메일을 읽는 Olivier의 어시스턴트(AI)가 전용 구글 시트 탭에 짧은 메시지를 적어요. 같은 스크립트가 그 메시지를 여기 ‘오늘’ 맨 위로 가져오고, 답(‘완료’, ‘상의하기’, ‘나중에’, 남긴 말)을 탭에 적어요. AI는 관리 시스템에 아무것도 쓰지 않아요. 메시지는 어떤 데이터도 바꾸지 않고 이메일도 보내지 않아요. 관리자만 볼 수 있어요.
+Messages gardés | 보관 중인 메시지
+Sans réponse | 답하지 않은 메시지
+Réponses à rapporter | 전달할 답
+Dernier passage du script | 마지막 스크립트 실행
+Dernier message reçu | 마지막으로 받은 메시지
+Arrêter l'assistant personnel | 개인 어시스턴트 끄기
+Arrêter l'assistant personnel ? Le bloc disparaît de l'accueil et plus aucun message n'est pris. Les messages déjà reçus sont gardés. | 개인 어시스턴트를 끌까요? 첫 화면에서 사라지고 새 메시지를 받지 않아요. 이미 받은 메시지는 남아 있어요.
+Afficher l'assistant personnel sur l'accueil | 첫 화면에 개인 어시스턴트 보이기
+Créez d'abord la clé du script, plus bas. | 먼저 아래에서 스크립트 키를 만드세요.
+L'assistant personnel est déjà affiché. | 개인 어시스턴트가 이미 켜져 있어요.
+L'assistant personnel est déjà arrêté. | 개인 어시스턴트가 이미 꺼져 있어요.
+C'est allumé : les messages arrivent en haut de « Aujourd'hui » dès le prochain passage du script. | 켰어요. 다음 스크립트 실행부터 메시지가 ‘오늘’ 맨 위에 보여요.
+C'est arrêté : le bloc disparaît de l'accueil et plus aucun message n'est pris. | 껐어요. 첫 화면에서 사라지고 새 메시지를 받지 않아요.
+L'assistant personnel sur l'accueil | 첫 화면의 개인 어시스턴트
+Bientôt, en haut de « Aujourd'hui », votre assistant personnel (une IA mise en place par Olivier) vous laissera de petits messages sur ce qu'il a relevé, par exemple dans les emails de l'entreprise : une facture à regarder, un colis à retirer, une échéance. Sous chaque message, touchez « Fait », « À discuter » ou « Plus tard », et ajoutez un mot si vous voulez : votre réponse lui revient. « À discuter » ouvre aussi l'assistant de la gestion pour en parler tout de suite. Il reste éteint tant qu'il n'est pas allumé dans Paramètres › Réponses des clients › Assistant personnel. | 곧 ‘오늘’ 맨 위에 개인 어시스턴트(Olivier가 마련한 AI)가 확인한 내용을 짧은 메시지로 남겨요. 예를 들면 회사 이메일에서 본 확인할 청구서, 찾아갈 택배, 다가오는 기한이에요. 메시지마다 ‘완료’, ‘상의하기’, ‘나중에’를 누르고 원하면 한마디를 남기세요. 답이 어시스턴트에게 전해져요. ‘상의하기’를 누르면 관리 시스템의 어시스턴트가 열려서 바로 이야기할 수 있어요. 설정 › 고객 답장 › 개인 어시스턴트에서 켜기 전까지는 꺼져 있어요.
 Un son pour chaque nouvelle commande | 새 주문마다 알림음
 Quand une commande arrive par le site pendant que la gestion est ouverte, un petit carillon joyeux sonne et un bandeau l'annonce en bas de l'écran ; « Voir » ouvre la commande. Sur le téléphone, touchez une fois la page pour que le son soit permis. Pour le couper sur un appareil : Paramètres › Son des nouvelles commandes. | 관리 화면이 열려 있을 때 사이트로 주문이 들어오면 짧고 기분 좋은 소리가 나고, 화면 아래 알림 띠가 알려 줘요. « 보기 »를 누르면 주문이 열려요. 휴대폰에서는 소리가 나도록 페이지를 한 번 눌러 주세요. 기기별로 끄려면: 설정 › 새 주문 알림음.
 L'accusé de réception automatique | 자동 접수 확인 메일

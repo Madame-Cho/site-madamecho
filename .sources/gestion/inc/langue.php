@@ -67,8 +67,10 @@ function bouton_langue(): string {
 /** Rappel, en coréen, que ce qu'on remplit s'écrit en français (sur les pages qui ont une zone de texte). */
 function rappel_francais(string $corps): string {
     if (!coreen_actif()) return '';
-    if (str_contains($corps, 'data-langue-libre')) return '';   // l'assistant : on peut lui écrire en coréen
-    if (!preg_match('/<textarea\b|<input type="text" (?![^>]*\bhidden\b)/', $corps)) return '';
+    // Seules comptent les zones dont le texte part tel quel (emails, factures, historique) : pas celles marquées data-langue-libre,
+    // où l'on peut écrire en coréen (l'assistant, le mot à l'assistant personnel), même quand elles partagent la page avec les autres
+    if (!preg_match_all('/<textarea\b[^>]*>|<input type="text" [^>]*>/', $corps, $z)) return '';
+    if (!array_filter($z[0], fn($t) => !str_contains($t, 'data-langue-libre') && !preg_match('/\bhidden\b/', $t))) return '';
     return '<p class="rappel-fr" translate="no">' . icone('crayon') . '<span><b>입력은 프랑스어로 해 주세요.</b> 적은 내용은 이메일, 청구서, 기록에 그대로 쓰여요.</span></p>';
 }
 

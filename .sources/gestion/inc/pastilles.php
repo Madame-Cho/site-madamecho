@@ -28,6 +28,9 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
+    ['id' => '2026-12-assistant-personnel', 'le' => '2026-12-03', 'titre' => 'L\'assistant personnel sur l\'accueil',
+     'texte' => 'Bientôt, en haut de « Aujourd\'hui », votre assistant personnel (une IA mise en place par Olivier) vous laissera de petits messages sur ce qu\'il a relevé, par exemple dans les emails de l\'entreprise : une facture à regarder, un colis à retirer, une échéance. Sous chaque message, touchez « Fait », « À discuter » ou « Plus tard », et ajoutez un mot si vous voulez : votre réponse lui revient. « À discuter » ouvre aussi l\'assistant de la gestion pour en parler tout de suite. Il reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Réponses des clients › Assistant personnel.',
+     'lien' => ['manuel', 'aujourdhui']],
     ['id' => '2026-12-menu', 'le' => '2026-12-03', 'titre' => 'Le menu à gauche sur l\'ordinateur',
      'texte' => 'Sur l\'ordinateur et la tablette posée à l\'horizontale, le menu quitte le haut de l\'écran pour une colonne à gauche, rangée en quatre parties : Au quotidien, Atelier, Entreprise et Aide. Les listes prennent toute la largeur. Sur le téléphone, rien ne change en bas ; la page Plus est rangée avec les mêmes parties.',
      'lien' => ['manuel', 'menu']],
