@@ -77,7 +77,6 @@ function icone(string $n): string {
 
 /** Adresse d'un fichier d'habillage avec sa version (date du fichier) : le navigateur reprend le nouveau dès qu'il change. */
 function fichier_versionne(string $f): string { return $f . '?v=' . (@filemtime(dirname(__DIR__) . '/' . $f) ?: GESTION_VERSION); }
-/** Une page complète. $actif : l'onglet allumé (accueil, agenda, commandes, clients, produits, plus). */
 /** Le compte connecté, au bout de la barre du haut sur tous les écrans : nom, email, mot de passe et « Se déconnecter »
  *  (demande d'Olivier, 07/11/2026 : sur un grand écran, le menu Plus, qui portait la déconnexion, n'apparaît plus). */
 function menu_compte(array $u): string {
@@ -143,6 +142,8 @@ function menu_courant(): string {
     return MENU_PARENTS[$p] ?? $p;
 }
 
+/** Une page complète. $actif n'est plus lu depuis le menu à gauche (03/12/2026) : le lien allumé vient de menu_courant()
+ *  et de MENU_PARENTS ; l'argument reste pour ne pas changer tous les appels (audit n° 14, M2). */
 function mise_en_page(string $titre, string $corps, string $actif = '', string $classe = ''): void {
     entetes_securite();
     $u = utilisateur_courant();
