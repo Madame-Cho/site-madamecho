@@ -136,7 +136,7 @@ function menu_sections(): array {
 }
 /** Le lien du menu allumé pour l'écran ouvert : une fiche allume sa liste (une commande allume « Commandes »…). */
 const MENU_PARENTS = ['commande' => 'commandes', 'commande-edition' => 'commandes', 'client' => 'clients', 'client-edition' => 'clients', 'releve' => 'clients',
-    'produit' => 'produits', 'ingredient' => 'ingredients', 'taxe' => 'statistiques', 'aide' => 'manuel', 'olivier' => 'assistant',
+    'produit' => 'produits', 'ingredient' => 'ingredients', 'taxe' => 'statistiques', 'aide' => 'manuel', 'olivier' => 'assistant', 'messages' => 'accueil',
     'demarche' => 'obligations', 'echeance' => 'obligations', 'hygiene-fiche' => 'hygiene', 'hygiene-appareil' => 'hygiene', 'hygiene-etiquettes' => 'hygiene', 'hygiene-probleme' => 'hygiene'];
 function menu_courant(): string {
     $p = is_string($_GET['p'] ?? null) && $_GET['p'] !== '' ? $_GET['p'] : 'accueil';

@@ -36,6 +36,14 @@
     d.querySelectorAll("details.menu-compte[open]").forEach(function (m) { m.removeAttribute("open"); var s = m.querySelector("summary"); if (s) s.focus(); });
   });
 
+  // Assistant personnel (spécification 010) : Entrée dans « Un mot » n'envoie rien ; Youngmi choisit toujours elle-même
+  // « Fait », « À discuter » ou « Plus tard » (sinon le navigateur toucherait la première touche, « Fait »). Pendant la saisie
+  // en coréen, Entrée termine la syllabe : on la laisse faire.
+  d.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && t.matches && t.matches(".mp-form input[name=mot]")) e.preventDefault();
+  });
+
   // Le menu de gauche (ordinateur, 03/12/2026) : sur un écran bas il défile. Il reprend d'une page à l'autre là où on l'avait laissé,
   // le lien de la page ouverte reste en vue, et un fondu en bas (« suite ») ou en haut (« avant ») montre qu'il reste des liens de ce côté
   var navG = d.querySelector(".nav-haut");

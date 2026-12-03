@@ -190,7 +190,10 @@ function personnel_carte(array $m, string $retour): string {
     if (coreen_actif() && $lg === 'fr') $s .= '<p class="aide mp-langue">Ce message n\'existe qu\'en français.</p>';
     if ((string)$m['lien'] !== '') $s .= '<p class="mp-lien"><a href="' . h($m['lien']) . '" target="_blank" rel="noopener noreferrer"><span>Ouvrir le document</span>' . icone('suivant') . '</a></p>';
     if ($etat !== 'nouveau' && (string)$m['mot'] !== '') $s .= '<p class="mp-mot"><span class="aide">Votre mot :</span> <span translate="no">' . nl2br(h($m['mot'])) . '</span></p>';
-    $champs = '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . h($retour) . '">'
+    // Entrée dans « Un mot » n'envoie rien : le premier bouton du formulaire, caché et désactivé, bloque l'envoi implicite
+    // (sinon le navigateur toucherait « Fait » à la place de Youngmi) ; gestion.js fait de même pour les autres navigateurs
+    $champs = '<button type="submit" disabled hidden></button>'
+            . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="retour" value="' . h($retour) . '">'
             . '<label class="mp-mot-champ"><span class="sr">Un mot</span><input type="text" name="mot" maxlength="' . PERSONNEL_MAX_MOT . '" placeholder="Un mot (facultatif)" value="' . h($etat === 'nouveau' ? '' : $m['mot']) . '"' . $decrit . ' translate="no" autocomplete="off" data-langue-libre></label>'
             . '<div class="mp-touches">'
             . '<button type="submit" class="btn principal" name="etat" value="fait"' . $decrit . '>' . icone('valider') . 'Fait</button>'
