@@ -68,6 +68,8 @@ function icone(string $n): string {
         'hygiene' => '<path d="M10 4a2 2 0 0 1 4 0v10.3a4 4 0 1 1-4 0z"/><path d="M12 10v7"/><path d="M16.5 6h2M16.5 9h2M16.5 12h2"/>',
         'obligations' => '<path d="M6 4h12v17H6z"/><path d="M9 4V2.5h6V4"/><path d="M8.5 10l1.5 1.5 3-3M8.5 16l1.5 1.5 3-3M15 10.5h1M15 16.5h1"/>',
         'supprimer' => '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+        // Les ingrédients : un œuf, pour ne plus avoir la même icône que les produits juste à côté dans le menu (03/12/2026)
+        'ingredients' => '<path d="M12 3c3.6 0 6.5 5.4 6.5 9.6a6.5 6.5 0 0 1-13 0C5.5 8.4 8.4 3 12 3z"/>',
         default => '',
     };
     return '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' . $p . '</svg>';
@@ -81,12 +83,64 @@ function fichier_versionne(string $f): string { return $f . '?v=' . (@filemtime(
 function menu_compte(array $u): string {
     $nom = trim((string)($u['nom'] ?? ''));
     $initiale = mb_strtoupper(mb_substr($nom !== '' ? $nom : (string)$u['email'], 0, 1));
-    return '<details class="menu-compte"><summary aria-label="Mon compte" title="Mon compte"><span aria-hidden="true" translate="no">' . h($initiale) . '</span></summary>'
+    return '<details class="menu-compte"><summary aria-label="Mon compte" title="Mon compte"><span class="initiale" aria-hidden="true" translate="no">' . h($initiale) . '</span>'
+         . '<span class="compte-nom" aria-hidden="true" translate="no">' . h($nom !== '' ? explode(' ', $nom)[0] : (string)$u['email']) . '</span></summary>'
          . '<div class="menu-compte-liste">'
          . '<p class="menu-compte-qui" translate="no">' . ($nom !== '' ? '<b>' . h($nom) . '</b>' : '') . '<span>' . h((string)$u['email']) . '</span></p>'
          . '<a href="' . h(u('reglages')) . '#compte">' . icone('reglages') . '<span>Mon mot de passe</span></a>'
          . '<a href="' . h(u('deconnexion', ['j' => csrf()])) . '">' . icone('sortir') . '<span>Se déconnecter</span></a>'
          . '</div></details>';
+}
+
+/** Le menu, rangé en sections (demande d'Olivier, 03/12/2026 : la barre du haut avait trop de liens) : la colonne de gauche
+ *  sur ordinateur et sur tablette couchée, et les mêmes sections, dans le même ordre, sur la page Plus du téléphone.
+ *  Chaque lien : [page, nom, icône, pastille, explication de la page Plus]. La dernière section, sans titre, reste en bas. */
+function menu_sections(): array {
+    $pa = pastilles();
+    // Obligations (spécification 004) : un chiffre rouge pour ce qui est en retard ou dans son rappel, un point ambre si l'autre y a touché
+    $acces = function_exists(__NAMESPACE__ . '\\obligations_acces') && obligations_acces();
+    $nOb = $acces && function_exists(__NAMESPACE__ . '\\obligations_urgentes') ? obligations_urgentes() : 0;
+    $ob = $acces ? pastille_menu($nOb, $nOb === 0 && function_exists(__NAMESPACE__ . '\\obligations_changees') && (obligations_changees() || obligations_changees('echeance')) ? 'change' : '') : '';
+    $hygiene = $acces && function_exists(__NAMESPACE__ . '\\hygiene_pret') && hygiene_pret();
+    $rap = function_exists(__NAMESPACE__ . '\\rapprochement_a_verifier') ? rapprochement_a_verifier() : 0;
+    return [
+        // L'agenda, à côté d'Aujourd'hui (demande d'Olivier, 07/11/2026). Les pastilles (FR-041) : un chiffre rouge pour ce qui demande d'agir,
+        // un point ambre pour ce qui a changé, un point chocolat pour une nouveauté de l'outil
+        ['Au quotidien', [
+            ['accueil', 'Aujourd\'hui', 'jour', '', ''],
+            ['agenda', 'Agenda', 'mois', '', ''],
+            ['commandes', 'Commandes', 'commandes', pastille_menu($pa['action'], $pa['change_commandes'] ? 'change' : ''), ''],
+            ['clients', 'Clients', 'clients', pastille_menu(0, $pa['change_clients'] ? 'change' : ''), ''],
+        ]],
+        ['Atelier', array_values(array_filter([
+            ['production', 'Fiche de production', 'imprimer', '', 'À préparer, jour par jour'],
+            ['produits', 'Produits', 'produits', '', ''],
+            ['ingredients', 'Ingrédients', 'ingredients', '', 'Prix et allergènes'],
+            $hygiene ? ['hygiene', 'Hygiène', 'hygiene', '', 'Froid, réceptions, fournées et livraisons du jour'] : null,
+        ]))],
+        ['Entreprise', array_values(array_filter([
+            ['statistiques', 'Statistiques', 'stats', '', 'Ventes et visites du site'],
+            ['rapprochement', 'Rapprochement Qonto', 'paiement', pastille_menu($rap), 'Paiements retrouvés tout seuls dans Qonto'],
+            $acces ? ['obligations', 'Obligations', 'obligations', $ob, 'Démarches et échéances pour être en règle'] : null,
+        ]))],
+        ['Aide', [
+            ['nouveautes', 'Quoi de neuf', 'cloche', pastille_menu(0, $pa['outil'] ? 'outil' : ''), 'Ce qui est nouveau ou a changé, et les nouveautés de l\'outil'],
+            ['manuel', 'Manuel', 'livre', '', 'Mode d\'emploi, écran par écran'],
+            ['assistant', 'Assistant', 'ia', '', 'Une IA : questions, problèmes, idées'],
+        ]],
+        ['', [
+            ['reglages', 'Paramètres', 'reglages', '', 'Langue, mot de passe, emails, données'],
+            ['corbeille', 'Corbeille', 'supprimer', '', 'Commandes et fiches supprimées, 30 jours pour les restaurer'],
+        ]],
+    ];
+}
+/** Le lien du menu allumé pour l'écran ouvert : une fiche allume sa liste (une commande allume « Commandes »…). */
+const MENU_PARENTS = ['commande' => 'commandes', 'commande-edition' => 'commandes', 'client' => 'clients', 'client-edition' => 'clients', 'releve' => 'clients',
+    'produit' => 'produits', 'ingredient' => 'ingredients', 'taxe' => 'statistiques', 'aide' => 'manuel', 'olivier' => 'assistant',
+    'demarche' => 'obligations', 'echeance' => 'obligations', 'hygiene-fiche' => 'hygiene', 'hygiene-appareil' => 'hygiene', 'hygiene-etiquettes' => 'hygiene', 'hygiene-probleme' => 'hygiene'];
+function menu_courant(): string {
+    $p = is_string($_GET['p'] ?? null) && $_GET['p'] !== '' ? $_GET['p'] : 'accueil';
+    return MENU_PARENTS[$p] ?? $p;
 }
 
 function mise_en_page(string $titre, string $corps, string $actif = '', string $classe = ''): void {
@@ -96,30 +150,26 @@ function mise_en_page(string $titre, string $corps, string $actif = '', string $
     $nav = '';
     $onglets = '';
     if ($u) {
-        // L'agenda, à côté d'Aujourd'hui (demande d'Olivier, 07/11/2026)
-        $items = [['accueil', 'Aujourd\'hui', 'jour'], ['agenda', 'Agenda', 'mois'], ['commandes', 'Commandes', 'commandes'], ['clients', 'Clients', 'clients'], ['produits', 'Produits', 'produits']];
-        // Les pastilles (FR-041) : un chiffre rouge pour ce qui demande d'agir, un point ambre pour ce qui a changé, chocolat pour l'outil
-        $pa = pastilles();
-        $marques = ['commandes' => pastille_menu($pa['action'], $pa['change_commandes'] ? 'change' : ''), 'clients' => pastille_menu(0, $pa['change_clients'] ? 'change' : '')];
-        $outil = pastille_menu(0, $pa['outil'] ? 'outil' : '');
-        foreach ($items as [$p, $l, $i]) {
-            $a = $actif === $p ? ' aria-current="page"' : '';
-            $m = $marques[$p] ?? '';
-            $nav .= '<a href="' . h(u($p)) . '"' . $a . '>' . icone($i) . h($l) . $m . '</a>';   // une icône par page, aussi sur ordinateur (demande d'Olivier, 07/11/2026)
-            $onglets .= '<a href="' . h(u($p)) . '"' . $a . '>' . icone($i) . '<span>' . h($l) . '</span>' . $m . '</a>';
+        $ici = menu_courant();
+        $sections = menu_sections();
+        // Sur ordinateur : une colonne à gauche, en sections avec leur titre ; la dernière (Paramètres, Corbeille) descend tout en bas
+        foreach ($sections as [$titreSection, $liens]) {
+            if (!$liens) continue;
+            $nav .= '<div class="nav-section' . ($titreSection === '' ? ' nav-bas' : '') . '">' . ($titreSection !== '' ? '<p class="nav-titre">' . h($titreSection) . '</p>' : '');
+            foreach ($liens as [$p, $l, $i, $m]) $nav .= '<a href="' . h(u($p)) . '"' . ($ici === $p ? ' aria-current="page"' : '') . '>' . icone($i) . '<span>' . h($l) . '</span>' . $m . '</a>';
+            $nav .= '</div>';
         }
-        // Sur ordinateur : les cinq pages du menu Plus en liens directs quand l'écran est large (≥ 1200 px),
-        // un seul lien « Plus » sinon, pour que la barre reste sur une ligne
-        $dansPlus = in_array($actif, ['plus', 'statistiques', 'production', 'reglages', 'ingredients', 'manuel', 'assistant', 'nouveautes', 'obligations', 'hygiene'], true);
-        // Obligations (spécification 004) : un chiffre rouge pour ce qui est en retard ou dans son rappel, un point ambre si l'autre y a touché
-        $nOb = function_exists(__NAMESPACE__ . '\\obligations_urgentes') ? obligations_urgentes() : 0;
-        $ob = pastille_menu($nOb, $nOb === 0 && function_exists(__NAMESPACE__ . '\\obligations_changees') && (obligations_changees() || obligations_changees('echeance')) ? 'change' : '');
-        $acces = function_exists(__NAMESPACE__ . '\\obligations_acces') && obligations_acces();
-        foreach (array_merge($acces ? [['obligations', 'Obligations', 'obligations'], ['hygiene', 'Hygiène', 'hygiene']] : [], [['statistiques', 'Statistiques', 'stats'], ['production', 'Production', 'imprimer'], ['manuel', 'Manuel', 'livre'], ['assistant', 'Assistant', 'ia'], ['reglages', 'Paramètres', 'reglages']]) as [$p, $l, $i]) {
-            $nav .= '<a class="secondaire" href="' . h(u($p)) . '"' . ($actif === $p ? ' aria-current="page"' : '') . '>' . icone($i) . h($l) . ($p === 'manuel' ? $outil : ($p === 'obligations' ? $ob : '')) . '</a>';
+        // Sur téléphone : les mêmes cinq onglets qu'avant en bas de l'écran, et tout le reste dans Plus
+        $dansPlus = !in_array($ici, ['accueil', 'agenda', 'commandes', 'clients', 'produits'], true);
+        // Le repère de « Plus », comme avant : le chiffre rouge des Obligations, sinon le point d'une nouveauté de l'outil, sinon le point ambre des Obligations
+        $ob = $outil = '';
+        foreach ($sections as [, $liens]) foreach ($liens as [$p, , , $m]) { if ($p === 'obligations') $ob = $m; if ($p === 'nouveautes') $outil = $m; }
+        $plusMarque = str_contains($ob, 'pastille') ? $ob : ($outil !== '' ? $outil : $ob);
+        foreach ([['accueil', 'Aujourd\'hui', 'jour'], ['agenda', 'Agenda', 'mois'], ['commandes', 'Commandes', 'commandes'], ['clients', 'Clients', 'clients'], ['produits', 'Produits', 'produits']] as [$p, $l, $i]) {
+            $m = '';
+            foreach ($sections[0][1] as $x) if ($x[0] === $p) $m = $x[3];
+            $onglets .= '<a href="' . h(u($p)) . '"' . ($ici === $p ? ' aria-current="page"' : '') . '>' . icone($i) . '<span>' . h($l) . '</span>' . $m . '</a>';
         }
-        $plusMarque = $nOb > 0 ? pastille_menu($nOb) : ($outil !== '' ? $outil : $ob);
-        $nav .= '<a class="plus" href="' . h(u('plus')) . '"' . ($dansPlus ? ' aria-current="page"' : '') . '>' . icone('plus') . 'Plus' . $plusMarque . '</a>';
         $onglets .= '<a href="' . h(u('plus')) . '"' . ($dansPlus ? ' aria-current="page"' : '') . '>' . icone('plus') . '<span>Plus</span>' . $plusMarque . '</a>';
     }
     $f = '';
@@ -138,7 +188,8 @@ function mise_en_page(string $titre, string $corps, string $actif = '', string $
        . '<meta name="theme-color" content="#3B1D0E">'
        . '<link rel="preload" href="../assets/polices/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>'
        . '<link rel="stylesheet" href="' . h(fichier_versionne('gestion.css')) . '">'
-       . '</head><body class="' . h(trim(($u ? 'connecte ' : 'deconnecte ') . $classe)) . '"'
+       // « ecran-… » : la largeur de la page sur grand écran dépend de l'écran (listes plus larges que les formulaires)
+       . '</head><body class="' . h(trim(($u ? 'connecte ecran-' . preg_replace('/[^a-z-]/', '', menu_courant()) . ' ' : 'deconnecte ') . $classe)) . '"'
        . ($u ? ' data-pastilles="' . (int)pastilles()['action'] . '"' : '')   // l'icône de l'application sur le téléphone (gestion.js)
        // Le son des nouvelles commandes (inc/son.php) : la dernière commande du site connue à l'affichage, et où redemander
        . ($u ? ' data-son-dernier="' . son_dernier_id() . '" data-son-url="' . h(u('nouvelles')) . '" data-son-intervalle="' . SON_INTERVALLE . '"' : '')
@@ -147,10 +198,12 @@ function mise_en_page(string $titre, string $corps, string $actif = '', string $
        // Les drapeaux des boutons de dictée (gestion.js les recopie)
        . ($u ? '<template id="drapeau-fr">' . DRAPEAU_FR . '</template><template id="drapeau-ko">' . DRAPEAU_KO . '</template>' : '')
        . '<a class="aller" href="#contenu">Aller au contenu</a>'
+       // La barre du haut sur téléphone ; sur ordinateur et tablette couchée, la colonne de gauche (demande d'Olivier, 03/12/2026) :
+       // la marque, « Nouvelle commande », le menu en sections, puis la langue et le compte tout en bas
        . '<header class="barre"><a class="marque" href="' . h($u ? u('accueil') : u('connexion')) . '"><img src="../assets/logo-chocolat.svg" alt="Madame Cho" width="112" height="33"><span>' . h(GESTION_NOM) . '</span></a>'
-       . ($u ? '<nav class="nav-haut" aria-label="Menu">' . $nav . '</nav>' : '')
-       . bouton_langue()
-       . ($u ? '<a class="nouvelle" href="' . h(u('commande-edition')) . '" aria-label="Nouvelle commande" title="Nouvelle commande">' . icone('ajouter') . '<span>Nouvelle commande</span></a>' . menu_compte($u) : '')
+       . ($u ? '<a class="nouvelle" href="' . h(u('commande-edition')) . '" aria-label="Nouvelle commande" title="Nouvelle commande">' . icone('ajouter') . '<span>Nouvelle commande</span></a>'
+             . '<nav class="nav-haut" aria-label="Menu">' . $nav . '</nav>' : '')
+       . '<div class="barre-pied">' . bouton_langue() . ($u ? menu_compte($u) : '') . '</div>'
        . '</header>'
        . '<main id="contenu" class="page">' . $f . rappel_francais($corps) . $corps . '</main>'
        . ($u ? '<nav class="onglets" aria-label="Menu principal">' . $onglets . '</nav>' : '')
@@ -180,7 +233,7 @@ function page_indisponible(): void {
 
 const ICONES_PAGES = ['accueil' => 'jour', 'agenda' => 'mois', 'commandes' => 'commandes', 'commande' => 'commandes', 'commande-edition' => 'commandes',
     'clients' => 'clients', 'client' => 'clients', 'client-edition' => 'clients', 'releve' => 'imprimer', 'produits' => 'produits', 'produit' => 'produits',
-    'ingredients' => 'produits', 'ingredient' => 'produits', 'statistiques' => 'stats', 'taxe' => 'stats', 'production' => 'imprimer', 'plus' => 'plus',
+    'ingredients' => 'ingredients', 'ingredient' => 'ingredients', 'statistiques' => 'stats', 'taxe' => 'stats', 'production' => 'imprimer', 'plus' => 'plus',
     'rapprochement' => 'paiement', 'corbeille' => 'supprimer', 'manuel' => 'livre', 'aide' => 'livre', 'assistant' => 'ia', 'olivier' => 'ia', 'reglages' => 'reglages', 'nouveautes' => 'cloche',
     'obligations' => 'obligations', 'demarche' => 'obligations', 'echeance' => 'obligations',
     'hygiene' => 'hygiene', 'hygiene-fiche' => 'hygiene', 'hygiene-appareil' => 'hygiene', 'hygiene-etiquettes' => 'imprimer', 'hygiene-probleme' => 'alerte'];

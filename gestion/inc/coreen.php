@@ -66,6 +66,11 @@ Paramètres | 설정
 Plus | 더보기
 Menu | 메뉴
 Menu principal | 주 메뉴
+# Les sections du menu (colonne de gauche sur ordinateur, page Plus sur téléphone, 03/12/2026)
+Au quotidien | 일상 업무
+Atelier | 작업실
+Aide | 도움말
+Compte | 계정
 Nouvelle commande | 새 주문
 Nouvelle | 새 주문
 Nouveau | 새 고객

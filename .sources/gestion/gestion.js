@@ -36,6 +36,25 @@
     d.querySelectorAll("details.menu-compte[open]").forEach(function (m) { m.removeAttribute("open"); var s = m.querySelector("summary"); if (s) s.focus(); });
   });
 
+  // Le menu de gauche (ordinateur, 03/12/2026) : sur un écran bas il défile. Il reprend d'une page à l'autre là où on l'avait laissé,
+  // le lien de la page ouverte reste en vue, et un fondu en bas (« suite ») montre qu'il reste des liens dessous
+  var navG = d.querySelector(".nav-haut");
+  if (navG) {
+    var suite = function () { navG.classList.toggle("suite", navG.scrollHeight - navG.clientHeight - navG.scrollTop > 2); };
+    if (navG.scrollHeight > navG.clientHeight) {
+      try { navG.scrollTop = +(sessionStorage.getItem("mc-menu") || 0); } catch (e) {}
+      var ici = navG.querySelector("a[aria-current]");
+      if (ici) {
+        var r = ici.getBoundingClientRect(), n = navG.getBoundingClientRect();
+        if (r.bottom > n.bottom - 36) navG.scrollTop += r.bottom - n.bottom + 48;
+        else if (r.top < n.top) navG.scrollTop -= n.top - r.top + 12;
+      }
+    }
+    suite();
+    navG.addEventListener("scroll", function () { suite(); try { sessionStorage.setItem("mc-menu", String(navG.scrollTop)); } catch (e) {} }, { passive: true });
+    window.addEventListener("resize", suite);
+  }
+
   // Aperçu du mail au client, mis à jour pendant la saisie (phrase d'accueil, petit mot) : rien n'est enregistré
   var minuteur = null;
   d.addEventListener("input", function (e) {

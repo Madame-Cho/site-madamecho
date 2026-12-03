@@ -64,6 +64,17 @@ html:lang(ko) body{word-break:keep-all}
 .rappel-fr{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--ambre-f);color:var(--ambre);font-size:14px;line-height:1.45}
 .rappel-fr .ic{margin-top:1px}
 .nouvelle span{display:none}
+/* La langue et le compte sont rangés ensemble (en bas de la colonne de gauche sur ordinateur) ; sur téléphone ils restent dans la barre du haut */
+.barre-pied{display:contents}
+.barre .langue{order:1}
+.barre .nouvelle{order:2}
+.barre .menu-compte{order:3}
+.compte-nom{display:none}
+/* Page Plus du téléphone : les mêmes sections que la colonne de gauche de l'ordinateur (03/12/2026) */
+.menu-titre{margin:18px 4px 8px;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
+.tete+.menu-titre{margin-top:0}
+.menu-espace{height:10px}
+html:lang(ko) .menu-titre,html:lang(ko) .nav-titre{letter-spacing:.02em;text-transform:none}
 
 /* Menu du bas (téléphone) */
 .onglets{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--carte);border-top:1px solid var(--ligne);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -470,14 +481,6 @@ details.mini.plage-max[open]{flex-basis:100%;background:var(--fond)}
 @media (min-width:900px){
  body.connecte{padding-bottom:0}
  .onglets{display:none}
- .nav-haut{display:flex;gap:2px;margin-right:8px;flex-shrink:0}
- .nav-haut a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:20px;text-decoration:none;font-size:15px;color:var(--doux);white-space:nowrap}
- .nav-haut a:hover{color:var(--texte)}
- .nav-haut a[aria-current]{background:var(--ivoire);color:var(--chocolat);font-weight:500}
- .nav-haut a.secondaire{display:none}
- .marque{flex-shrink:0}
- .marque img{width:112px}
- .nouvelle{white-space:nowrap}
  .page{padding-top:28px}
  .tete h1{font-size:28px}
  .grille-2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -499,27 +502,70 @@ details.mini.plage-max[open]{flex-basis:100%;background:var(--fond)}
  .evt-plus{padding-left:6px;font-size:12px;color:var(--doux)}
  .agenda-mois{font-size:22px}
 }
-/* Barre du haut : le mot « Gestion » s'efface quand la place manque, les cinq pages du menu Plus
-   apparaissent en liens directs à partir de 1200 px */
-@media (min-width:900px) and (max-width:959px),(min-width:1200px) and (max-width:1319px){
- .marque span{display:none}
-}
-@media (min-width:1200px){
- .nav-haut a.secondaire{display:inline-flex}
- .nav-haut a.plus{display:none}
-}
-@media (min-width:1200px) and (max-width:1439px){
- .nav-haut a{padding:0 9px}
- .barre{gap:12px}
-}
 @media (max-width:599px){
  .marque span{display:none}
  .barre{gap:10px}
 }
-/* Avec l'Agenda dans le menu, le bouton « Nouvelle commande » ne garde que son + entre 900 et 1499 px : la barre reste sur une ligne */
-@media (min-width:900px) and (max-width:1499px){
- .nouvelle{width:40px;padding:0;justify-content:center}
- .nouvelle span{display:none}
+/* Ordinateur et tablette couchée (900 px et plus) : le menu quitte la barre du haut pour une colonne à gauche, rangée en sections
+   avec leur titre (demande d'Olivier, 03/12/2026 : douze liens ne tenaient plus sur une ligne). En haut la marque et « Nouvelle commande »,
+   au milieu le menu (il défile seul si l'écran est bas), en bas la langue et le compte. */
+@media (min-width:900px){
+ :root{--cote:256px}
+ html{scroll-padding-top:16px}
+ body.connecte{display:grid;grid-template-columns:var(--cote) minmax(0,1fr);align-items:start}
+ body.connecte>*{grid-column:2}
+ body.connecte>.bandeau-essai{grid-column:1/-1}
+ body.connecte>.barre{grid-column:1;position:sticky;top:0;height:100vh;height:100dvh;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:0;border-bottom:0;border-right:1px solid var(--ligne)}
+ .connecte .marque{flex-shrink:0;margin:0;padding:22px 20px 18px}
+ .connecte .marque img{width:112px}
+ .connecte .barre .nouvelle{order:0;flex-shrink:0;justify-content:center;gap:8px;min-height:44px;margin:0 14px 6px;border-radius:22px;font-size:15px;white-space:nowrap}
+ .connecte .barre .nouvelle span{display:inline}
+ .nav-haut{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 10px 10px}
+ /* Écran bas : le menu défile, et un fondu en bas montre qu'il y a encore des liens dessous (gestion.js pose « suite ») */
+ .nav-haut.suite{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}
+ .nav-section{display:flex;flex-direction:column;gap:1px}
+ .nav-titre{padding:16px 12px 5px;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
+ .nav-bas{margin-top:auto;padding-top:14px}
+ .nav-bas::before{content:"";display:block;height:1px;margin:0 2px 8px;background:var(--ligne)}
+ .nav-haut a{display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;text-decoration:none;font-size:15px;line-height:1.2;color:var(--texte)}
+ .nav-haut a>span:not(.pastille):not(.point):not(.sr){flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .nav-haut a .ic{width:20px;height:20px;color:var(--doux)}
+ .nav-haut a:hover{background:var(--fond)}
+ .nav-haut a[aria-current]{background:var(--ivoire);color:var(--chocolat);font-weight:500}
+ .nav-haut a[aria-current] .ic{color:var(--chocolat);stroke-width:2.1}
+ .connecte .barre-pied{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:10px 12px;border-top:1px solid var(--ligne)}
+ .connecte .barre-pied .langue{order:2}
+ .connecte .menu-compte{order:1;flex:1 1 auto;min-width:0}
+ .connecte .menu-compte summary{justify-content:flex-start;gap:10px;width:auto;height:44px;padding:0 10px 0 4px;border-radius:22px;background:transparent}
+ .connecte .menu-compte summary:hover{box-shadow:none;background:var(--fond)}
+ .connecte .menu-compte .initiale{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ivoire);color:var(--chocolat)}
+ .connecte .menu-compte[open] summary{background:var(--fond);color:var(--texte)}
+ .connecte .menu-compte[open] .initiale{background:var(--chocolat);color:#fff}
+ .connecte .compte-nom{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:400;color:var(--texte)}
+ .connecte .menu-compte-liste{top:auto;bottom:calc(100% + 8px);left:0;right:auto;width:260px}
+ .parcours{top:0}
+ /* La page prend la place libérée : plus large pour les listes et l'agenda, et les cartes des listes sur deux colonnes dès 1 280 px */
+ body.connecte .page{max-width:1080px;padding-left:32px;padding-right:32px}
+ body.ecran-accueil .page,body.ecran-commandes .page,body.ecran-clients .page,body.ecran-produits .page,body.ecran-ingredients .page,
+ body.ecran-statistiques .page,body.ecran-obligations .page,body.ecran-hygiene .page,body.ecran-rapprochement .page,body.ecran-agenda .page,body.ecran-production .page{max-width:1320px}
+ body.ecran-assistant .page{max-width:800px}
+}
+@media (min-width:1280px){
+ .liste:has(>.carte-cmd){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .liste>.carte-cmd{align-content:start}
+}
+/* Écran bas (portable de 13 ou 14 pouces, tablette couchée) : la colonne se resserre */
+@media (min-width:900px) and (max-height:820px){
+ .connecte .marque{padding:14px 20px 12px}
+ .connecte .barre .nouvelle{min-height:40px}
+ .nav-titre{padding-top:11px;padding-bottom:3px}
+ .nav-haut a{min-height:34px}
+ .nav-bas{padding-top:10px}
+ .connecte .barre-pied{padding-top:8px;padding-bottom:8px}
+}
+/* Au doigt (tablette), des lignes un peu plus hautes */
+@media (min-width:900px) and (pointer:coarse){
+ .nav-haut a{min-height:40px}
 }
 
 /* Impression (fiche de production) */
@@ -548,7 +594,6 @@ details.mini.plage-max[open]{flex-basis:100%;background:var(--fond)}
 .page-assistant .tete-actions form{margin:0}
 .page-assistant .tete-actions .btn{min-height:40px}
 .titre-ia .ic{width:22px;height:22px;margin-right:6px;vertical-align:-3px;color:var(--chocolat)}
-.nav-haut a .ic{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
 .chat{display:flex;flex-direction:column;gap:22px;padding:4px 0 8px}
 .msg-moi{display:flex;justify-content:flex-end}
 .bulle-moi{max-width:min(82%,560px);padding:10px 16px;border-radius:20px;background:var(--ivoire);font-size:16px;line-height:1.5;overflow-wrap:anywhere}
@@ -816,8 +861,9 @@ details.geste>form{padding:0 2px 6px}
 .point-outil{background:var(--p-outil)}
 .onglets .pastille{position:absolute;top:6px;left:calc(50% + 4px);box-shadow:0 0 0 2px var(--carte)}
 .onglets .point{position:absolute;top:9px;left:calc(50% + 8px);box-shadow:0 0 0 2px var(--carte)}
-.nav-haut .pastille,.nav-haut .point{margin-left:6px}
+.nav-haut .pastille,.nav-haut .point{flex:none;margin-left:auto}
 .ligne-menu .point{margin-left:8px;vertical-align:middle}
+.ligne-menu .pastille{margin-left:8px;vertical-align:2px}
 .etiq{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:1px 9px;border-radius:11px;font-size:12px;font-weight:500;white-space:nowrap}
 .etiq::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 .etiq-action{background:var(--p-action-f);color:var(--p-action-t)}

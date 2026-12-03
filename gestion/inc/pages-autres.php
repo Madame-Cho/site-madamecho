@@ -352,26 +352,19 @@ function page_statistiques_site(): void {
 /* ---------- Plus ---------- */
 function page_plus(): void {
     $u = utilisateur_courant();
-    $l = [[u('statistiques'), 'stats', 'Statistiques', 'Ventes et visites du site'],
-          [u('production'), 'imprimer', 'Fiche de production', 'À préparer, jour par jour'],
-          [u('ingredients'), 'produits', 'Ingrédients', 'Prix et allergènes'],
-          [u('rapprochement'), 'paiement', 'Rapprochement Qonto', 'Paiements retrouvés tout seuls dans Qonto', pastille_menu(rapprochement_a_verifier())],
-          [u('corbeille'), 'supprimer', 'Corbeille', 'Commandes et fiches supprimées, 30 jours pour les restaurer'],
-          [u('manuel'), 'livre', 'Manuel', 'Mode d\'emploi, écran par écran'],
-          [u('assistant'), 'ia', 'Assistant', 'Une IA : questions, problèmes, idées'],
-          [u('reglages'), 'reglages', 'Paramètres', 'Langue, mot de passe, emails, données']];
+    // Les mêmes sections, dans le même ordre, que la colonne de gauche de l'ordinateur (demande d'Olivier, 03/12/2026) ;
+    // les cinq pages des onglets du bas n'y sont pas répétées
     $s = '';
-    // « Quoi de neuf » en tête, avec le point chocolat d'une nouveauté de l'outil (FR-041)
-    $s = '<a class="ligne-menu" href="' . h(u('nouveautes')) . '">' . icone('cloche') . '<span><b>Quoi de neuf' . pastille_menu(0, pastilles()['outil'] ? 'outil' : '') . '</b><span class="petit">Ce qui est nouveau ou a changé, et les nouveautés de l\'outil</span></span></a>';
-    // Obligations (spécification 004), juste après « Quoi de neuf », avec son chiffre rouge ou son point ambre
-    if (function_exists(__NAMESPACE__ . '\\obligations_acces') && obligations_acces()) {
-        $nOb = obligations_urgentes();
-        $s .= '<a class="ligne-menu" href="' . h(u('obligations')) . '">' . icone('obligations') . '<span><b>Obligations' . pastille_menu($nOb, $nOb === 0 && (obligations_changees() || obligations_changees('echeance')) ? 'change' : '') . '</b><span class="petit">Démarches et échéances pour être en règle</span></span></a>';
-        if (function_exists(__NAMESPACE__ . '\\hygiene_pret') && hygiene_pret()) $s .= '<a class="ligne-menu" href="' . h(u('hygiene')) . '">' . icone('hygiene') . '<span><b>Hygiène</b><span class="petit">Froid, réceptions, fournées et livraisons du jour</span></span></a>';
+    foreach (menu_sections() as [$titre, $liens]) {
+        $l = '';
+        foreach ($liens as [$p, $nom, $ic, $m, $sous]) {
+            if (in_array($p, ['accueil', 'agenda', 'commandes', 'clients', 'produits'], true)) continue;
+            $l .= '<a class="ligne-menu" href="' . h(u($p)) . '">' . icone($ic) . '<span><b>' . h($nom) . $m . '</b><span class="petit">' . h($sous) . '</span></span></a>';
+        }
+        if ($titre === '') $l .= '<a class="ligne-menu" href="' . h(u('deconnexion', ['j' => csrf()])) . '">' . icone('sortir') . '<span><b>Se déconnecter</b><span class="petit">' . h($u['email']) . '</span></span></a>';
+        if ($l !== '') $s .= ($titre !== '' ? '<h2 class="menu-titre">' . h($titre) . '</h2>' : '<div class="menu-espace"></div>') . '<nav class="menu" aria-label="' . h($titre !== '' ? $titre : 'Compte') . '">' . $l . '</nav>';
     }
-    foreach ($l as $x) { [$href, $ic, $titre, $sous] = $x; $s .= '<a class="ligne-menu" href="' . h($href) . '">' . icone($ic) . '<span><b>' . h($titre) . ($x[4] ?? '') . '</b><span class="petit">' . h($sous) . '</span></span></a>'; }
-    $s .= '<a class="ligne-menu" href="' . h(u('deconnexion', ['j' => csrf()])) . '">' . icone('sortir') . '<span><b>Se déconnecter</b><span class="petit">' . h($u['email']) . '</span></span></a>';
-    $c = titre_page('Plus', '') . '<nav class="menu" aria-label="Plus">' . $s . '</nav><p class="aide centre">Gestion Madame Cho · version du ' . h(date_fr(GESTION_VERSION, 'longue')) . '</p>';
+    $c = titre_page('Plus', '') . $s . '<p class="aide centre">Gestion Madame Cho · version du ' . h(date_fr(GESTION_VERSION, 'longue')) . '</p>';
     mise_en_page('Plus', $c, 'plus');
 }
 
