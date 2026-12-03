@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-03-retrait-24-matin"
+VERSION = "2026-12-03-buche-exotique"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -406,6 +406,16 @@ def fiche(p):
  <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver-sans-support", prof, p["alt"], "72px")}</button>
  <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
  </div></div>'''
+    if p['id'] == 'buche-exotique':
+        vues = [("buche-exotique-coupe", "Vue de la coupe"), ("buche-exotique-entiere", "Bûche entière"), ("buche-exotique-assiette", "Part sur assiette")]
+        miniatures = "".join(f'<button type="button" aria-label="{E(a)}" aria-pressed="{str(i == 0).lower()}">{img(n, prof, a, "72px")}</button>' for i, (n, a) in enumerate(vues))
+        photo_html = f'<div class="fiche-photo charlotte-galerie">{img(p["photo"], prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
+        dl = ""
+        choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
+        choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
+        retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
+        choix = choix.replace('<div class="quantite-ligne">', retrait + '<div class="quantite-ligne">')
+    conclusion = f'<p class="phrase">{E(p["conclusion"])}</p>' if p.get("conclusion") else ""
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
 <article class="fiche" data-produit="{p['id']}">
  {photo_html}
@@ -413,6 +423,7 @@ def fiche(p):
   <div class="etiquette">La carte</div>
   <h1 class="titre">{E(p['nom'])}</h1>
   <p class="phrase">{E(p['phrase'])}</p>
+{conclusion}
   {compo}
   <form class="ajout" data-ajout novalidate>
    {choix}
@@ -429,7 +440,7 @@ def fiche(p):
     titre_seo, desc = SEO_PRODUITS[p["id"]]
     result = page(f"carte/{p['id']}/index.html", f"{titre_seo} · Madame Cho", desc, corps, prof, jsonld=ld, classe="page-fiche",
                 image="partage-" + p["id"] + ".jpg", image_alt=p["alt"], titre_partage=f"{p['nom']} · Madame Cho")
-    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits'):
+    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits', 'buche-exotique'):
         result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/charlotte-galerie.css?v=2026-11-12">\n</head>')
         result = result.replace('</body>', f'<script src="{R(prof)}assets/charlotte-galerie.js?v=2026-11-12"></script>\n</body>')
     return result
@@ -827,6 +838,7 @@ def catalogue():
         else:
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
+        if p.get("saison"): d["saison"] = p["saison"]
         prods[p["id"]] = d
     return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
             # demandes déjà commencées (ENVIES) : textes pour la page, « origine » pour l'email et la gestion ; « connu » : réponses acceptées
@@ -990,5 +1002,5 @@ if EN_LIGNE:
     lignes += ["", f"## Professionnels", "", PROS, "", "## Pages", "",
                f"- [Accueil]({SITE})", f"- [La carte et les prix]({SITE}carte/)", f"- [Retrait à Meudon]({SITE}retrait/)", f"- [Questions fréquentes]({SITE}questions/)",
                f"- [Conditions de commande]({SITE}conditions-de-commande/)", f"- [Mentions légales]({SITE}mentions-legales/)", ""]
-    ecrire("llms.txt", "\n".join(lignes))
+    ecrire("llms.txt", "\n".join(x.rstrip() for x in lignes))
 print("ok", OUT, "aperçu" if APERCU else "production")

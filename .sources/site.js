@@ -304,6 +304,18 @@
     }
     // La case « entreprise ou restaurant » repousse la date (deux semaines) : la page le dit, et dit comment faire pour soi-même
     // (30/11/2026 : une cliente qui travaille pour un hôtel l'avait cochée pour une tarte personnelle et ne comprenait pas le refus)
+    function saisonsPanier() { return lignes().map(function (l) { return CAT.produits[l.p].saison; }).filter(Boolean); }
+    function heureParis(d) { return d.toLocaleString('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    function erreurSaison(date, plage) {
+      var maintenant = new Date(), saisons = saisonsPanier();
+      for (var i = 0; i < saisons.length; i++) {
+        var s = saisons[i];
+        if (date < s.debut || date > s.fin) return 'La bûche est disponible au retrait du 7 au 24 décembre.';
+        if (date === s.fin && heureParis(maintenant).slice(0, 10) > s.cloture) return 'Les réservations pour un retrait le 24 décembre sont closes depuis le 21 décembre.';
+        if (plage && date + ' ' + plage.slice(0, 2) + ':' + plage.slice(2) + ':00' < heureParis(new Date(maintenant.getTime() + s.heures * 3600000))) return 'Pour la bûche, commandez au moins 48 h avant le début de la plage de retrait.';
+      }
+      return '';
+    }
     function retardPro() { return delaiMin(lignes()) > delaiMin(lignes(), true); }
     var TEXTE_PRO = 'pour une entreprise ou un restaurant, la commande se fait deux semaines à l’avance. Pour une commande personnelle, décochez « Je fais cette demande pour une entreprise ou un restaurant ».';
     var proAide = null;
@@ -323,10 +335,13 @@
       // le premier jour possible n'est jamais un jour fermé (dimanche et jours fermés) : on passe au suivant
       while ((CAT.fermesSemaine || [0]).indexOf(d.getDay()) >= 0 || (CAT.fermes || []).indexOf(iso(d).slice(5)) >= 0) d.setDate(d.getDate() + 1);
       dateIn.min = iso(d);
+      saisonsPanier().forEach(function (s) { if (dateIn.min < s.debut) dateIn.min = s.debut; });
       var max = new Date(); max.setMonth(max.getMonth() + 6); dateIn.max = iso(max);
+      saisonsPanier().forEach(function (s) { if (dateIn.max > s.fin) dateIn.max = s.fin; });
       dateAide.textContent = retardPro()
         ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.'
         : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.';
+      if (saisonsPanier().length) dateAide.textContent += ' Bûche : retrait du 7 au 24 décembre, commande 48 h avant ; réservez au plus tard le 21 décembre pour le 24.';
       majProAide();
     }
 
@@ -345,10 +360,11 @@
         if (!o.value) { o.textContent = sansDate ? 'Choisissez une date d’abord' : 'Choisissez une plage'; return; }
         var speciales = (CAT.plagesSpeciales || {})[form.elements.date.value.slice(5)];
         var ferme = !!(speciales && speciales.indexOf(o.value) < 0);
-        var complet = ferme || !!(etats && etats[o.value] === 'complet');
+        var horsSaison = !!erreurSaison(form.elements.date.value, o.value);
+        var complet = ferme || horsSaison || !!(etats && etats[o.value] === 'complet');
         if (complet) complets[o.value] = true;
         o.disabled = complet || sansDate;
-        o.textContent = CAT.plages[o.value] + (ferme ? ' (fermé)' : (complet ? ' (complet)' : ''));
+        o.textContent = CAT.plages[o.value] + (ferme ? ' (fermé)' : (horsSaison ? ' (indisponible)' : (complet ? ' (complet)' : '')));
       });
       if (plageSel.value && (complets[plageSel.value] || sansDate)) plageSel.value = '';
       return !!(avant && !plageSel.value && !sansDate);
@@ -374,6 +390,8 @@
         montrerIndispo(d, estDimanche(d) ? MSG_DIMANCHE : 'Pas de retrait ce jour-là\u00a0: choisissez une autre date.');
         return;
       }
+      var saisonErreur = erreurSaison(d, '');
+      if (saisonErreur) { majPlages(TOUT_COMPLET); montrerIndispo(d, saisonErreur); return; }
       if (APERCU || !window.fetch || !window.FormData || d < dateIn.min || d > dateIn.max) return;
       var fd = new FormData();
       fd.append('verifier', '1'); fd.append('date', d);
@@ -543,6 +561,7 @@
       else if ((CAT.fermes || []).indexOf(f.date.value.slice(5)) >= 0) err(f.date, 'Pas de retrait ce jour-là\u00a0: choisissez une autre date.');
       else if (estDimanche(f.date.value)) err(f.date, MSG_DIMANCHE);
       else if (f.date.value > dateIn.max) err(f.date, 'Choisissez une date dans les six prochains mois.');
+      else if (erreurSaison(f.date.value, f.plage.value)) err(f.date, erreurSaison(f.date.value, f.plage.value));
       else if (indispo.message && indispo.cle === f.date.value) err(f.date, indispo.message);
       else if (!f.plage.value) err(f.plage, 'Choisissez une plage horaire de retrait.');
       if (f.prenom && !f.prenom.value.trim()) err(f.prenom, 'Indiquez votre prénom.');

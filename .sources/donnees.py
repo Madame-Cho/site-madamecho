@@ -305,3 +305,17 @@ for produit in PRODUITS:
     if produit["id"] == "entremets-fruits":
         produit["photo"] = "entremets-hiver-sans-support"
         produit["alt"] = "Entremets aux fruits d'hiver, mangue et kiwi, crème vanille et feuilles d'or"
+
+# Bûche : photos, texte, tarifs et dates validés par Youngmi, décembre 2026.
+PRODUITS.insert(0, dict(
+ id="buche-exotique", nom="Bûche exotique façon cheesecake", photo="buche-exotique-coupe",
+ alt="Coupe de la bûche exotique façon cheesecake, cœur mangue-passion et mousse au cream cheese, sur fond sauge",
+ phrase="Pensée pour les bons vivants français, cette bûche s’inspire des différentes versions du cheesecake appréciées en Asie : un cœur fondant cuit sans farine et une mousse légère au cream cheese et au yaourt grec, façon « rare cheesecake » sans cuisson.",
+ conclusion="Une fin de repas fraîche et gourmande, tout en légèreté.",
+ court="Une bûche fraîche et légère : cheesecake fondant, mousse au cream cheese et au yaourt grec, mangue et passion.",
+ compo=["Croustillant sablé", "Biscuit madeleine", "Insert cheesecake fondant", "Gel mangue-passion et brunoise de mangue fraîche", "Mousse au cream cheese et au yaourt grec"],
+ mode="taille", tailles=[("18", "18 cm", "5–6 personnes", 4200), ("24", "24 cm", "7–8 personnes", 5400)],
+ delai=2, delai_txt="48 h avant le retrait", plaque=False, allergenes="", conservation="",
+ carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
+ saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
+SEO_PRODUITS["buche-exotique"] = ("Bûche exotique façon cheesecake à Meudon", "Bûche mangue-passion, cheesecake fondant et mousse au cream cheese et yaourt grec. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")

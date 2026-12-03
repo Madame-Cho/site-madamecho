@@ -268,6 +268,18 @@ if (!$jour || $jour->format('Y-m-d') !== $date) {
     if ($indispo !== '') $erreurs[] = $indispo;
 }
 
+// Conditions saisonnières : toujours revérifiées à l'envoi, même avec une ancienne page.
+foreach ($lignes as $ligne) {
+    $saison = $CAT['produits'][$ligne['p']]['saison'] ?? null;
+    if (!$saison) continue;
+    $maintenant = new DateTimeImmutable('now', new DateTimeZone('Europe/Paris'));
+    if ($date < $saison['debut'] || $date > $saison['fin']) $erreurs[] = 'La bûche est disponible au retrait du 7 au 24 décembre.';
+    if ($date === $saison['fin'] && $maintenant->format('Y-m-d') > $saison['cloture']) $erreurs[] = 'Les réservations pour un retrait le 24 décembre sont closes depuis le 21 décembre.';
+    if ($jour && isset($CAT['plages'][$plage])) {
+        $debutRetrait = $jour->setTime((int)substr($plage, 0, 2), (int)substr($plage, 2));
+        if ($debutRetrait < $maintenant->modify('+' . (int)$saison['heures'] . ' hours')) $erreurs[] = 'Pour la bûche, commandez au moins 48 h avant le début de la plage de retrait.';
+    }
+}
 if ($erreurs) {
     http_response_code(422);
     repondre(false, ['erreurs' => array_values(array_unique($erreurs))] + ($indispo !== '' ? ['indispo' => $indispo] : []), $enJson);
