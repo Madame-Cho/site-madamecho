@@ -320,19 +320,19 @@
     function majDate() {
       var d = new Date(); d.setHours(12, 0, 0, 0);
       var n = delaiMin(lignes()); d.setDate(d.getDate() + n);
-      // le premier jour possible n'est jamais un jour fermé (dimanche, 24 décembre) : on passe au suivant
-      while ((CAT.fermesSemaine || [0]).indexOf(d.getDay()) >= 0 || iso(d).slice(5) === '12-24') d.setDate(d.getDate() + 1);
+      // le premier jour possible n'est jamais un jour fermé (dimanche et jours fermés) : on passe au suivant
+      while ((CAT.fermesSemaine || [0]).indexOf(d.getDay()) >= 0 || (CAT.fermes || []).indexOf(iso(d).slice(5)) >= 0) d.setDate(d.getDate() + 1);
       dateIn.min = iso(d);
       var max = new Date(); max.setMonth(max.getMonth() + 6); dateIn.max = iso(max);
       dateAide.textContent = retardPro()
-        ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche ni le 24 décembre.'
-        : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche ni le 24 décembre.';
+        ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.'
+        : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.';
       majProAide();
     }
 
     // Les plages de retrait (spécification 007, 27/11/2026) : à chaque date choisie, la page demande au site l'état des six plages de ce
     // jour, « libre » ou « complet » (pleine, fermée ou indisponible : jamais un nombre ni un motif), et ne laisse choisir qu'une plage libre.
-    // Pas de retrait le dimanche ni le 24 décembre. Sans réponse, rien n'est bloqué : le serveur vérifie de nouveau à l'envoi.
+    // Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi. Sans réponse, rien n'est bloqué : le serveur vérifie de nouveau à l'envoi.
     var indispoP = $('[data-date-indispo]'), indispo = { cle: '', message: '' }, numIndispo = 0, plageSel = form.elements.plage, complets = {};
     var MSG_DIMANCHE = 'Pas de retrait le dimanche : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79 pour un cas particulier.';
     function estDimanche(d) { var x = new Date(d + 'T12:00:00'); return !isNaN(x) && (CAT.fermesSemaine || [0]).indexOf(x.getDay()) >= 0; }
@@ -343,10 +343,12 @@
       complets = {};
       $$('option', plageSel).forEach(function (o) {
         if (!o.value) { o.textContent = sansDate ? 'Choisissez une date d’abord' : 'Choisissez une plage'; return; }
-        var complet = !!(etats && etats[o.value] === 'complet');
+        var speciales = (CAT.plagesSpeciales || {})[form.elements.date.value.slice(5)];
+        var ferme = !!(speciales && speciales.indexOf(o.value) < 0);
+        var complet = ferme || !!(etats && etats[o.value] === 'complet');
         if (complet) complets[o.value] = true;
         o.disabled = complet || sansDate;
-        o.textContent = CAT.plages[o.value] + (complet ? ' (complet)' : '');
+        o.textContent = CAT.plages[o.value] + (ferme ? ' (fermé)' : (complet ? ' (complet)' : ''));
       });
       if (plageSel.value && (complets[plageSel.value] || sansDate)) plageSel.value = '';
       return !!(avant && !plageSel.value && !sansDate);
@@ -367,9 +369,9 @@
       majPlages(null);
       payerJour = null; majPayer();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-      if (estDimanche(d) || d.slice(5) === '12-24') {   // jours fermés connus : aucune plage, comme le dimanche (C10-12)
+      if (estDimanche(d) || (CAT.fermes || []).indexOf(d.slice(5)) >= 0) {   // jours fermés connus : aucune plage, comme le dimanche (C10-12)
         majPlages(TOUT_COMPLET);
-        montrerIndispo(d, estDimanche(d) ? MSG_DIMANCHE : 'Pas de retrait le 24 décembre\u00a0: choisissez une autre date.');
+        montrerIndispo(d, estDimanche(d) ? MSG_DIMANCHE : 'Pas de retrait ce jour-là\u00a0: choisissez une autre date.');
         return;
       }
       if (APERCU || !window.fetch || !window.FormData || d < dateIn.min || d > dateIn.max) return;
@@ -538,7 +540,7 @@
       manques(ls).forEach(function (m) { out.push(m); });
       if (!f.date.value) err(f.date, 'Choisissez une date de retrait.');
       else if (f.date.value < dateIn.min) err(f.date, 'La date de retrait doit être au plus tôt le ' + dateFr(dateIn.min) + (retardPro() ? '\u00a0: ' + TEXTE_PRO : '.'));
-      else if (f.date.value.slice(5) === '12-24') err(f.date, 'Pas de retrait le 24 décembre\u00a0: choisissez une autre date.');
+      else if ((CAT.fermes || []).indexOf(f.date.value.slice(5)) >= 0) err(f.date, 'Pas de retrait ce jour-là\u00a0: choisissez une autre date.');
       else if (estDimanche(f.date.value)) err(f.date, MSG_DIMANCHE);
       else if (f.date.value > dateIn.max) err(f.date, 'Choisissez une date dans les six prochains mois.');
       else if (indispo.message && indispo.cle === f.date.value) err(f.date, indispo.message);

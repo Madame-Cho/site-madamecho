@@ -874,7 +874,7 @@ function jour_ferme(string $jour): string {
     $t = strtotime($jour . ' 12:00:00');
     if ($t === false) return '';
     if (in_array((int)date('w', $t), JOURS_SEMAINE_FERMES, true)) return 'dimanche';
-    if (in_array(date('m-d', $t), (array)(catalogue()['fermes'] ?? ['12-24']), true)) return 'ferme';
+    if (in_array(date('m-d', $t), (array)(catalogue()['fermes'] ?? []), true)) return 'ferme';
     return '';
 }
 /** La plage d'une commande : celle qui contient son heure précise, quand Youngmi en a convenu une (c'est l'heure que disent les mails,
@@ -905,12 +905,13 @@ function plages_du_jour(string $jour, int $sauf = 0): array {
     foreach (lignes("SELECT * FROM plages_reglages WHERE jour = ?", [$jour]) as $x) $reglages[$x['plage']] = $x;
     $indispos = indispos_entre($jour, $jour);
     $r = [];
+    $speciales = catalogue()['plagesSpeciales'][substr($jour, 5)] ?? null;
     foreach (PLAGES_HEURES as $c => [$de, $a]) {
         $reg = $reglages[$c] ?? null;
         $indispo = null;
         foreach ($indispos as $i) if (indispo_journee($i) || ($i['heure_debut'] < $a && $i['heure_fin'] > $de)) { $indispo = $i; break; }
         $r[$c] = ['code' => (string)$c, 'debut' => $de, 'fin' => $a, 'maximum' => ($reg && $reg['maximum'] !== null) ? (int)$reg['maximum'] : $defaut,
-                  'particulier' => $reg && $reg['maximum'] !== null, 'fermee' => $reg && (int)$reg['fermee'] === 1, 'indispo' => $indispo, 'commandes' => [], 'n' => 0, 'en_paiement' => 0];
+                  'particulier' => $reg && $reg['maximum'] !== null, 'fermee' => ($speciales !== null && !in_array((string)$c, $speciales, true)) || ($reg && (int)$reg['fermee'] === 1), 'indispo' => $indispo, 'commandes' => [], 'n' => 0, 'en_paiement' => 0];
     }
     $ks = lignes("SELECT id, retrait_moment, retrait_heure, statut, mode, efface_le FROM commandes WHERE retrait_date = ? AND mode = 'retrait'
                   AND statut IN ('confirmee', 'remise') AND efface_le IS NULL AND id <> ?", [$jour, $sauf]);
@@ -937,7 +938,7 @@ function plage_avertissement(array $k): string {
     if (($k['mode'] ?? 'retrait') !== 'retrait' || empty($k['retrait_date'])) return '';
     $f = jour_ferme((string)$k['retrait_date']);
     if ($f === 'dimanche') return 'Le dimanche, Madame Cho est fermée au public : à garder seulement pour un cas particulier convenu par téléphone.';
-    if ($f === 'ferme') return 'Ce jour est fermé au public (pas de retrait le 24 décembre).';
+    if ($f === 'ferme') return 'Ce jour est fermé au public.';
     $p = plage_de_commande($k);
     if ($p === null) return '';
     $etat = plages_du_jour((string)$k['retrait_date'], (int)($k['id'] ?? 0))[$p];

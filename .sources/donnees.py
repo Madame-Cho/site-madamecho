@@ -93,7 +93,8 @@ PRODUITS = [
 PLAGES = [("0900", "De 9 h à 10 h 30"), ("1030", "De 10 h 30 à 12 h"), ("1200", "De 12 h à 14 h"),
           ("1400", "De 14 h à 16 h"), ("1600", "De 16 h à 18 h"), ("1800", "De 18 h à 19 h")]
 JOURS_SEMAINE_FERMES = [0]  # pas de retrait le dimanche (0 = dimanche, comme en JavaScript et en PHP) ; cas particuliers par téléphone
-JOURS_FERMES = ["12-24"]  # pas de retrait le 24 décembre (séance 2)
+JOURS_FERMES = []
+PLAGES_SPECIALES = {"12-24": ["0900", "1030"]}  # retrait le 24 décembre de 9 h à midi
 
 H1 = "Des gâteaux à la façon de Madame Cho, à Meudon."
 SOUS = "Sur commande, à retirer sur rendez-vous, du lundi au samedi de 9 h à 19 h."
@@ -132,7 +133,7 @@ ENVIES = {
 # Section saisonnière « Bûches de Noël sur mesure » de l'accueil (préparée le 09/11/2026, reprise le 14/11/2026).
 # actif=False : la section n'est pas sur le site. Elle reste éteinte tant que Youngmi n'a pas répondu (questions envoyées le 14/11/2026) :
 #   parfums proposés ; tailles ou nombre de personnes ; prix indicatif ; date limite de commande ; acompte (30 % pour une personnalisation) ;
-#   jours de retrait (le 24 décembre est fermé aujourd'hui). Rien d'inventé : aucun parfum, prix ni date limite ici avant ses réponses.
+#   jours de retrait (le 24 décembre : retrait de 9 h à midi). Rien d'inventé : aucun parfum, prix ni date limite ici avant ses réponses.
 # Pas de photo de bûche pour l'instant : la section est en texte seul. À éteindre de nouveau après les fêtes.
 NOEL = dict(
  actif=False,
@@ -142,7 +143,7 @@ NOEL = dict(
   "Madame Cho prépare votre bûche de Noël sur commande. Parfums, taille, décoration : faites-lui part de vos envies pour imaginer ensemble la bûche de votre table.",
   "Indiquez le nombre de personnes et le jour du retrait : Madame Cho vous répond sous 24 heures par une proposition écrite, sans engagement.",
  ],
- petit="Retrait sur rendez-vous à Meudon. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le 24 décembre.",
+ petit="Retrait sur rendez-vous à Meudon. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Le 24 décembre : retrait de 9 h à midi.",
  bouton="Demander ma bûche",
 )
 if NOEL["actif"]:
@@ -217,7 +218,7 @@ ETAPES = [
 PAIEMENT_EN_LIGNE = False
 PRATIQUE = [
  ("Retrait", "Sur rendez-vous, au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de livraison. À quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart."),
- ("Délais", "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le dimanche (sauf cas particulier convenu par téléphone) ni le 24 décembre."),
+ ("Délais", "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le dimanche (sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi."),
  ("Paiement", "Au retrait, par carte bancaire, virement ou espèces" + (", ou en ligne, par carte bancaire ou Apple Pay, quand le site ou Madame Cho vous le propose." if PAIEMENT_EN_LIGNE else ".")),
  ("Conservation", "Indiquée sur la page de chaque gâteau."),
 ]
@@ -242,7 +243,7 @@ FAQ = [
  ("Combien de temps à l'avance faut-il commander ?",
   "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Le délai de chaque gâteau est indiqué sur sa page."),
  ("Madame Cho livre-t-elle ?",
-  "Non. Chaque commande se retire sur rendez-vous au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie, à quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart. Pas de retrait le dimanche (pour un cas particulier, appelez Madame Cho) ni le 24 décembre."),
+  "Non. Chaque commande se retire sur rendez-vous au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie, à quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart. Pas de retrait le dimanche (pour un cas particulier, appelez Madame Cho). Le 24 décembre : retrait de 9 h à midi."),
  ("Pour combien de personnes sont les gâteaux ?",
   "Les entremets, la charlotte et la tarte se font de 4 à 10 personnes, à partir de 28 €. Les choux se commandent à partir de 10 pièces, les cookies et les petits gâteaux du goûter à partir de 6."),
  ("Peut-on écrire un prénom ou un message sur le gâteau ?",

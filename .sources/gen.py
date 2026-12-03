@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-11-30-delai-pro"
+VERSION = "2026-12-03-retrait-24-matin"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -624,7 +624,7 @@ def retrait():
     itineraire = "https://www.google.com/maps/dir/?api=1&destination=" + "4+avenue+du+Ch%C3%A2teau+92190+Meudon"
     corps = f'''<section class="bloc premier" aria-labelledby="t-ret"><div class="etroit texte-long">
  <h1 class="titre" id="t-ret">Retrait de vos gâteaux à Meudon</h1>
- <p>Madame Cho ne livre pas : chaque commande se retire au <b>{E(ADRESSE)}</b>, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de retrait le dimanche, sauf cas particulier convenu par téléphone, ni le 24 décembre.</p>
+ <p>Madame Cho ne livre pas : chaque commande se retire au <b>{E(ADRESSE)}</b>, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de retrait le dimanche, sauf cas particulier convenu par téléphone. Le 24 décembre : retrait de 9 h à midi.</p>
  <h2 class="sous-titre">Pour les villes voisines</h2>
  <p>Meudon est à quelques minutes de {E(liste)}. Pour un gâteau d'anniversaire, un entremets ou des choux, vous choisissez le jour et la plage horaire du retrait dans votre demande, et Madame Cho vous la confirme.</p>
  <p><a href="{E(itineraire)}" rel="noopener" target="_blank">Préparer l'itinéraire jusqu'au 4 avenue du Château</a></p>
@@ -679,7 +679,7 @@ CONDITIONS = [
    "Lorsque le site le propose, pour des gâteaux de la carte sans personnalisation au-delà de la plaque, le client peut aussi « Commander et payer » : il vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et paie en ligne. La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
  ("2. La proposition et l'acceptation", ["Madame Cho répond sous 24 heures par une proposition écrite : gâteaux, tailles, personnalisation, prix TTC total, jour et plage horaire du retrait. Le client l'accepte par écrit (réponse à l'email ou message) ; la commande est conclue quand Madame Cho la confirme par écrit."]),
  ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]),
- ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone, ni le 24 décembre). Le client vérifie sa commande au retrait."]),
+ ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi. Le client vérifie sa commande au retrait."]),
  ("5. Le paiement", ["Au retrait, par carte bancaire, virement ou espèces. Aucun acompte n'est demandé.",
    "Lorsque Madame Cho le propose, le client peut aussi payer en ligne le prix total, par carte bancaire ou Apple Pay : au moment de commander sur le site, ou avec le bouton « Payer en ligne » de l'email de confirmation. Le paiement est sécurisé par Qonto, la banque de Madame Cho, et son prestataire de paiement Mollie ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande."]),
  # Délai d'annulation fixé par Youngmi le 04/11/2026 (réponse au mail du 03/11) : 24 heures avant le retrait ; depuis les plages
@@ -828,7 +828,7 @@ def catalogue():
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
         prods[p["id"]] = d
-    return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
+    return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
             # demandes déjà commencées (ENVIES) : textes pour la page, « origine » pour l'email et la gestion ; « connu » : réponses acceptées
             "envies": {c: {k: v for k, v in e.items() if k != "evenement"} for c, e in ENVIES.items()},
             "connu": dict(CONNU)}

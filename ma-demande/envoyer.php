@@ -93,13 +93,13 @@ function nomMajuscules(string $s): string {
 }
 
 /* ---------- Les plages de retrait (agenda de la gestion, spécification 007) ---------- */
-// Pas de retrait le dimanche ni les jours fermés de la carte (24 décembre) : la phrase de la page et du serveur.
+// Pas de retrait le dimanche ni les jours fermés de la carte (catalogue) : la phrase de la page et du serveur.
 function jour_ferme_texte(string $date, array $CAT): string {
     $j = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Europe/Paris'));
     if (!$j || $j->format('Y-m-d') !== $date) return '';
     if (in_array((int)$j->format('w'), $CAT['fermesSemaine'] ?? [0], true))
         return 'Pas de retrait le dimanche : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79 pour un cas particulier.';
-    if (in_array($j->format('m-d'), $CAT['fermes'], true)) return 'Pas de retrait le 24 décembre : choisissez une autre date.';
+    if (in_array($j->format('m-d'), $CAT['fermes'], true)) return 'Pas de retrait ce jour-là : choisissez une autre date.';
     return '';
 }
 // Les plages pleines, fermées ou indisponibles d'un jour viennent de la gestion. Si elle ne répond pas (pas encore ouverte, base illisible),
@@ -127,7 +127,12 @@ function plages_libres(string $date, array $CAT): array {
     if (!$j || $j->format('Y-m-d') !== $date || $j < $auj || $j > $auj->modify('+6 month')) return $toutes;
     $ferme = jour_ferme_texte($date, $CAT);
     if ($ferme !== '') return ['plages' => array_fill_keys(array_keys($toutes['plages']), 'complet'), 'message' => $ferme];
-    return gestion_agenda(fn() => \MadameCho\Gestion\plages_pour_demande($date), $toutes);
+    $r = gestion_agenda(fn() => \MadameCho\Gestion\plages_pour_demande($date), $toutes);
+    $speciales = $CAT['plagesSpeciales'][substr($date, 5)] ?? null;
+    if ($speciales !== null) foreach ($r['plages'] as $c => $etat) {
+        if (!in_array((string)$c, $speciales, true)) $r['plages'][$c] = 'complet';
+    }
+    return $r;
 }
 // Pendant la saisie, la page demande l'état des plages du jour choisi : la date seulement, rien d'enregistré ni d'envoyé.
 if (champ('verifier', 1) === '1') {
@@ -247,8 +252,11 @@ if (!$jour || $jour->format('Y-m-d') !== $date) {
     $avant = count($erreurs);
     if ($jour < $min) $erreurs[] = 'La date de retrait doit être au plus tôt le ' . $min->format('d/m/Y')
         . ($delai > $delaiParticulier ? ' : pour une entreprise ou un restaurant, la commande se fait deux semaines à l\'avance. Pour une commande personnelle, décochez « Je fais cette demande pour une entreprise ou un restaurant ».' : '.');
-    $ferme = jour_ferme_texte($date, $CAT);   // dimanche, 24 décembre
+    $ferme = jour_ferme_texte($date, $CAT);   // dimanche et jours fermés
     if ($ferme !== '') $indispo = $ferme;
+    $speciales = $CAT['plagesSpeciales'][substr($date, 5)] ?? null;
+    if ($speciales !== null && !in_array($plage, $speciales, true))
+        $indispo = 'Le 24 décembre, les retraits sont possibles uniquement de 9 h à midi.';
     if ($jour > $auj->modify('+6 month')) $erreurs[] = 'Choisissez une date dans les six prochains mois.';
     // Une date possible, mais une plage pleine, fermée ou indisponible dans l'agenda de la gestion : refusée aussi (la page l'a dit pendant la saisie)
     // Sans réponse de l'agenda, la demande passe (une demande ne prend pas de place), mais le mail à Madame Cho le dit (C10-05)

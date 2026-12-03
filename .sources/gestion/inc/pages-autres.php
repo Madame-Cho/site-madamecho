@@ -711,7 +711,7 @@ function page_reglages(): void {
                 . liste_choix('role', 'Rôle', ['membre' => 'Membre (commandes, clients, produits)', 'admin' => 'Administratrice (aussi les accès et les données)'], 'membre') . bouton('Envoyer l\'invitation', 'secondaire')) . '</details>', '', 'comptes');
     }
     // Plages de retrait (spécification 007) : le maximum par défaut ; une plage d'un jour se règle dans l'Agenda
-    $c .= bloc('Retraits', '<p>Six plages du lundi au samedi : 9 h – 10 h 30, 10 h 30 – 12 h, 12 h – 14 h, 14 h – 16 h, 16 h – 18 h, 18 h – 19 h. Pas de retrait le dimanche ni le 24 décembre.</p>'
+    $c .= bloc('Retraits', '<p>Six plages du lundi au samedi : 9 h – 10 h 30, 10 h 30 – 12 h, 12 h – 14 h, 14 h – 16 h, 16 h – 18 h, 18 h – 19 h. Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.</p>'
         . formulaire('plage_maximum', champ('plage_maximum', 'Retraits au plus par plage', (string)plage_maximum_defaut(), ['type' => 'number', 'min' => '1', 'max' => '20', 'step' => '1', 'inputmode' => 'numeric', 'required' => true],
                 'Quand une plage atteint ce nombre de retraits confirmés, le site ne la propose plus. Une demande ou une proposition ne prend pas de place.')
             . bouton('Enregistrer', 'secondaire'))

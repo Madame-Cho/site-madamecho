@@ -74,6 +74,10 @@ function enregistrer_demande(array $d): int {
  */
 function plages_pour_demande(string $date): array {
     $libres = ['plages' => array_fill_keys(array_map('strval', array_keys(PLAGES)), 'libre'), 'message' => ''];
+    $speciales = catalogue()['plagesSpeciales'][substr($date, 5)] ?? null;
+    if ($speciales !== null) foreach ($libres['plages'] as $c => $etat) {
+        if (!in_array((string)$c, $speciales, true)) $libres['plages'][$c] = 'complet';
+    }
     if (!date_valide($date) || !gestion_base_existante()) return $libres;
     $etats = plages_du_jour($date);   // les places retenues pendant un paiement en ligne y comptent déjà (spécification 006)
     $r = ['plages' => [], 'message' => ''];
