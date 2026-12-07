@@ -54,10 +54,10 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 
 ## Phase 7 : avant et après la publication (hors code, dans l'ordre du quickstart)
 
-- [ ] T025 Oui d'Olivier sur la v0.52 du rulebook ; registre des traitements T12
+- [x] T025 Oui d'Olivier sur la v0.52 du rulebook ; registre des traitements T12 (oui du 2026-12-07, v0.52 écrite et T12 réécrit le même soir)
 - [ ] T026 Audit par le ChatGPT d'Olivier (P-26) et corrections
 - [ ] T027 Feu vert d'Olivier sur la version exacte (R-19) ; dates « mise à jour » et « Quoi de neuf » remises au jour de la publication ; publication éteinte
-- [ ] T028 Compte Stripe de Madame Cho ouvert et vérifié par Youngmi
+- [ ] T028 Compte Stripe de Madame Cho ouvert et vérifié par Youngmi (création commencée par Olivier le 2026-12-07, avec contact@)
 - [ ] T029 Clé limitée et destination des notifications créées, collées dans Paramètres ; « Paiements réussis » désactivé dans les e-mails clients de Stripe
 - [ ] T030 Allergènes et conservation de la bûche dans `donnees.py`, `PAIEMENT_EN_LIGNE = True`, régénération, publication sur feu vert
 - [ ] T031 Nombre de bûches au plus par jour réglé ; essai réel d'Olivier ; allumage décidé par Olivier
