@@ -111,6 +111,12 @@ ANNIV = [
 # Rien d'inventé : chaque aide reprend ce que le bloc de l'accueil dit déjà. « aide » absente : l'aide habituelle reste.
 # « origine » : la suite de « commencée par … » dans l'email à Madame Cho et dans l'historique de la gestion.
 ENVIES = {
+ "carre-partager": dict(
+  envie="Le Carré à partager : ",
+  aide="Pour votre Carré à partager : l’occasion, le format souhaité (de 20 × 20 cm à 30 × 30 cm), le nombre de personnes, les fruits et la crème de votre choix. À partir de 45 € ; pour plus de parts, contactez-nous pour un devis.",
+  incomplet="Précisez le format, le nombre de personnes et vos envies pour votre Carré à partager.",
+  origine="le bouton « Personnaliser mon carré »",
+  evenement="Demande commencée|Accueil|Carré à partager"),
  "anniversaire": dict(
   envie="Gâteau d'anniversaire : ",
   incomplet="Décrivez votre gâteau d'anniversaire : nombre de personnes, saveurs, décoration.",

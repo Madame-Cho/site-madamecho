@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-03-buche-exotique"
+VERSION = "2026-12-07-anniversaires"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -270,12 +270,13 @@ def accueil(prof=0):
  <div class="grille">{carte_items(prof)}</div>
  <p class="petit centre">{E(TRACES)}</p>
 </section>
-{noel}<section class="bloc" id="anniversaires" aria-labelledby="t-anniv"><div class="deux">
- <div>{img("anniversaire", prof, "Tiramisu cerclé de chocolat, saupoudré de cacao et de feuilles d'or", "(min-width: 860px) 45vw, 100vw")}</div>
- <div><h2 class="titre" id="t-anniv"><span class="etiquette">Anniversaires</span> Un gâteau à votre nom</h2>{anniv}
- <a class="bouton" {depuis("anniversaire")}>Faire ma demande</a></div>
-</div></section>
-<section class="bloc" id="number-cake" aria-labelledby="t-number-cake"><div class="deux">
+{noel}<section class="bloc anniversaires-selecteur" id="anniversaires" aria-labelledby="t-anniversaires"><div class="heading"><span class="etiquette">Anniversaires &amp; moments à partager</span><h2 id="t-anniversaires">À chaque fête, son gâteau.</h2><p>Choisissez la création qui vous ressemble.</p></div>
+<div class="choices" role="tablist" aria-label="Choisir un gâteau">
+<button id="tab-carre" class="choice" role="tab" aria-selected="true" aria-controls="panel-carre" data-cake="carre"><img src="assets/photos/carre.png" alt="Gâteau carré aux fruits et à la crème"><span class="card-text"><strong>Le Carré à partager</strong><span>Facile à découper, généreux à partager.</span><b>À partir de 45 €</b></span><span class="selected-mark" aria-hidden="true">✓</span></button>
+<button id="tab-number" class="choice" role="tab" aria-selected="false" aria-controls="number-cake" tabindex="-1" data-cake="number"><img src="assets/photos/number-cake-dessus-grand.webp" alt="Number Cake façon Saint-Honoré"><span class="card-text"><strong>Number Cake</strong><span>Le Saint-Honoré, à votre chiffre.</span><b>À partir de 40 €</b></span><span class="selected-mark" aria-hidden="true">✓</span></button>
+<button id="tab-nom" class="choice" role="tab" aria-selected="false" aria-controls="gateau-nom" tabindex="-1" data-cake="nom"><img src="assets/photos/anniversaire-grand.webp" alt="Gâteau d’anniversaire au chocolat"><span class="card-text"><strong>Un gâteau à votre nom</strong><span>Vos saveurs, votre message, votre fête.</span><b>Une création sur mesure</b></span><span class="selected-mark" aria-hidden="true">✓</span></button></div>
+<section class="detail" id="panel-carre" role="tabpanel" aria-labelledby="tab-carre" tabindex="0"><div class="gallery"><img class="main-photo" src="assets/photos/carre.png" alt="Le Carré à partager, vue de face"><div class="thumbs" aria-label="Photos du Carré"><button aria-label="Vue de face" aria-pressed="true" data-image="carre.png"><img src="assets/photos/carre.png" alt=""></button><button aria-label="Vue du dessus" aria-pressed="false" data-image="carre-dessus.png"><img src="assets/photos/carre-dessus.png" alt=""></button><button aria-label="Détail du gâteau" aria-pressed="false" data-image="carre-detail.png"><img src="assets/photos/carre-detail.png" alt=""></button></div><p class="caption">Une création aux fruits, à personnaliser selon vos envies.</p></div><div class="description"><span class="etiquette">À partager</span><h3>Le Carré à partager</h3><p class="lead">De belles parts à partager,<br>de beaux moments à savourer.</p><p>Pour un anniversaire d’enfant, une fête entre collègues ou le plaisir de se retrouver, un gâteau généreux, facile à découper et à partager.</p><p>Fruits et crèmes se choisissent selon vos envies.</p><div class="facts"><span>Formats</span><strong>De 20 × 20 cm à 30 × 30 cm</strong><span class="price">À partir de 45 €</span></div><p class="caption">Pour plus de parts, contactez-nous pour un devis.<br>Prix TTC · Création sur commande.</p><a class="bouton plein" {depuis("carre-partager")}>Personnaliser mon carré</a><p class="caption">Parlez-nous de votre occasion, de vos envies et de la date souhaitée.</p></div></section>
+<section class="birthday-panel" id="number-cake" role="tabpanel" aria-labelledby="tab-number" tabindex="0"><div class="deux">
  <figure class="number-galerie">
   {img("number-cake-dessus", prof, "Number Cake façon Saint-Honoré en deux chiffres, vu du dessus", "(min-width: 860px) 45vw, 100vw", cls="number-photo")}
   <div class="number-miniatures" role="group" aria-label="Photos du Number Cake">
@@ -285,7 +286,7 @@ def accueil(prof=0):
   </div>
   <figcaption>Le modèle présenté est composé de deux chiffres pour 8 personnes,<br>disposés sur un support de 25 × 25 cm.</figcaption>
  </figure>
- <div><h2 class="titre" id="t-number-cake"><span class="etiquette">Anniversaires</span> Number Cake façon Saint-Honoré</h2>
+ <div><h3 class="titre" id="t-number-cake"><span class="etiquette">Anniversaires</span> Number Cake façon Saint-Honoré</h3>
   <p>Le Saint-Honoré revisité en gâteau chiffre pour les anniversaires !</p>
   <p>Une pâte feuilletée croustillante, une crème à la vanille, du caramel, une chantilly à la vanille et de petits choux caramélisés.</p>
   <div class="number-tarifs">
@@ -296,6 +297,12 @@ def accueil(prof=0):
   <a class="bouton" {depuis("number-cake")}>Faire ma demande</a>
  </div>
 </div></section>
+<section class="birthday-panel" id="gateau-nom" role="tabpanel" aria-labelledby="tab-nom" tabindex="0"><div class="deux">
+ <div>{img("anniversaire", prof, "Tiramisu cerclé de chocolat, saupoudré de cacao et de feuilles d'or", "(min-width: 860px) 45vw, 100vw")}</div>
+ <div><h3 class="titre" id="t-anniv"><span class="etiquette">Anniversaires</span> Un gâteau à votre nom</h3>{anniv}
+ <a class="bouton" {depuis("anniversaire")}>Faire ma demande</a></div>
+</div></section>
+</section>
 <section class="bloc" id="evenements" aria-labelledby="t-evenements"><div class="large">
  <h2 class="titre" id="t-evenements"><span class="etiquette">Événements &amp; créations sur commande</span> Un thème, une occasion, une touche gourmande.</h2>
  <p>Anniversaire d’enfant, baptême, mariage ou toute autre occasion : Madame Cho imagine des créations gourmandes sur commande, adaptées au thème et à l’ambiance que vous souhaitez.</p>
@@ -326,6 +333,8 @@ def accueil(prof=0):
                                          "itemListElement": [produit_ld(p) for p in CARTE]})]}
     result = page("index.html", SEO_ACCUEIL[0], SEO_ACCUEIL[1], corps, prof, jsonld=ld, classe="accueil",
                 image_alt="Quatre choux craquelin de Madame Cho posés sur une pierre claire")
+    result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/anniversaires.css?v={VERSION}">\n</head>')
+    result = result.replace('</body>', f'<script src="{R(prof)}assets/anniversaires.js?v={VERSION}"></script>\n</body>')
     result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/number-cake.css?v=2026-11-12">\n</head>')
     return result.replace('</body>', f'<script src="{R(prof)}assets/number-cake.js?v=2026-11-12"></script>\n</body>')
 
@@ -910,7 +919,7 @@ ecrire("conditions-de-commande/index.html", legale("conditions-de-commande", "Co
 cat = catalogue()
 ecrire("assets/catalogue.js", "/* Carte de Madame Cho, générée par gen.py : ne pas modifier à la main. */\nwindow.MC_CATALOGUE=" + json.dumps(cat, ensure_ascii=False) + ";\n")
 ecrire("ma-demande/catalogue.php", "<?php\n// Carte de Madame Cho, générée par gen.py : ne pas modifier à la main.\nreturn " + php_val(cat) + ";\n")
-for f in ("site.css", "site.js", "number-cake.css", "number-cake.js", "charlotte-galerie.css", "charlotte-galerie.js") + (("mesure.js",) if MESURE else ()):
+for f in ("site.css", "site.js", "anniversaires.css", "anniversaires.js", "number-cake.css", "number-cake.js", "charlotte-galerie.css", "charlotte-galerie.js") + (("mesure.js",) if MESURE else ()):
     shutil.copy(os.path.join(ICI, f), os.path.join(OUT, "assets", f))
 for f in ("envoyer.php", "dkim.php", "menage.php", "cle-dkim.php"):
     shutil.copy(os.path.join(ICI, f), os.path.join(OUT, "ma-demande", f))
