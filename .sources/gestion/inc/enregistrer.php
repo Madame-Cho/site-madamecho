@@ -13,7 +13,7 @@ if (!defined('GESTION_CONTEXTE_SITE')) define('GESTION_CONTEXTE_SITE', true);
 require_once __DIR__ . '/base.php';
 require_once __DIR__ . '/modele.php';
 require_once __DIR__ . '/accuse.php';   // l'accusé de réception au client (09/11/2026)
-require_once __DIR__ . '/paiement.php'; // « Commander et payer » et les places retenues pendant un paiement (spécification 006)
+require_once __DIR__ . '/paiement.php'; // « Réserver et payer » et les places retenues pendant un paiement (spécifications 006 et 012)
 require_once __DIR__ . '/push.php';     // la notification « Nouvelle demande » au téléphone de Youngmi (spécification 008)
 
 /**
@@ -21,7 +21,7 @@ require_once __DIR__ . '/push.php';     // la notification « Nouvelle demande �
  * perso, pro (bool), societe, besoin, via (facultatif : campagne Matomo de la visite, « qr-code packaging » après un scan du QR code,
  * « instagram bio » par le lien de la page Instagram), depuis (facultatif : le bouton de l'accueil par lequel la demande a commencé, en clair),
  * connu (facultatif : la réponse à « Comment avez-vous connu Madame Cho ? », un code de CONNU_PAR), paiement (facultatif : true pour une
- * commande de la carte que le client paie en ligne tout de suite, spécification 006 : notée « paiement en ligne en cours »).
+ * réservation que le client paie en ligne tout de suite, spécifications 006 et 012 : notée « paiement en ligne en cours »).
  * Renvoie le numéro interne de la commande (0 : rien d'enregistré).
  * Ne fait rien tant que l'espace n'est pas ouvert, ni avant que l'enregistrement soit activé dans Paramètres (mise en ligne en deux temps).
  */
@@ -55,7 +55,7 @@ function enregistrer_demande(array $d): int {
         $id = commande_creer(['reference' => $d['ref'], 'client_id' => $cid, 'canal' => $canal, 'type' => $type,
                               'retrait_date' => $d['date'], 'retrait_moment' => (string)($d['plage'] ?? $d['moment'] ?? ''), 'lignes' => $lignes,
                               'perso' => (string)$d['perso'], 'besoin' => (string)$d['besoin'], 'recue_le' => $quand, 'connu' => $connu,
-                              'origine' => (!empty($d['paiement']) ? 'Commande de la carte passée sur le site, paiement en ligne en cours' : 'Demande envoyée par le formulaire du site') . ($qr ? ' après un scan du QR code' . ($support !== '' ? ' (' . $support . ')' : '') : ($insta ? ' après une arrivée par le lien de la page Instagram' : ''))
+                              'origine' => (!empty($d['paiement']) ? 'Réservée sur le site, paiement en ligne en cours' : 'Demande envoyée par le formulaire du site') . ($qr ? ' après un scan du QR code' . ($support !== '' ? ' (' . $support . ')' : '') : ($insta ? ' après une arrivée par le lien de la page Instagram' : ''))
                                          . ($depuis !== '' ? ', commencée par ' . $depuis : ''), 'auteur' => 'site']);
         $pdo->commit();
         notifier('demande', $id, ['ref' => (string)$d['ref'], 'commande' => !empty($d['paiement'])]);   // envoyée à la fin de la requête, jamais bloquante

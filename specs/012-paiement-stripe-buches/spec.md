@@ -1,0 +1,263 @@
+# Feature Specification: Stripe pour le paiement direct, bûches payées dès la réservation
+
+**Feature Branch**: `012-paiement-stripe-buches` (branche de travail `claude/project-thread-na63tp`)
+
+**Created**: 2026-12-07 · **Updated**: 2026-12-07
+
+**Status**: Spécification écrite et code sur la branche, éteint par défaut ; essais passés le
+2026-12-07 (gestion 130/130, site 32/32, écrans FR/KO 36/36) ; rien de publié. Attend
+l'audit (P-26), le feu vert de publication d'Olivier (R-19), le compte Stripe de Madame Cho et les
+réponses de Youngmi sur la bûche (allergènes, conservation, nombre par jour).
+
+**Input**: Décision d'Olivier du 2026-12-07, 19:27 (fil « Payer les bûches en ligne avec Stripe ») :
+« on part sur stripe alors uniquement pour le paiement direct, on garde Qonto sur le reste
+(facturation, tap to pay). Pour les bûches on part sur un paiement direct dès la réservation, pas
+besoin d'échange de confirmation (juste pour les bûches). Peux-tu préparer ? » Contexte : les liens
+de paiement de Qonto ne sont toujours pas ouverts le 2026-12-07 (spécification 006, publiée éteinte
+le 2026-11-28) ; objectif d'allumage le mercredi 9 ou le jeudi 10 décembre 2026.
+
+Cette spécification est un **avenant à la spécification 006** : tout ce que la 006 décrit reste vrai
+(places retenues, suivi, reçu, « à vérifier », remboursement, statistiques), sauf ce qui est écrit
+ici. Les décisions du 2026-11-27 (plus d'acompte, commande payée sur le site confirmée sans Youngmi,
+rien gardé à l'annulation, reçu automatique) restent.
+
+## Clarifications
+
+### Session 2026-12-07 (Olivier, lecture annoncée à 19:40 et pas contredite)
+
+- Q: Qonto garde-t-il un rôle dans le paiement en ligne ? → A : non. Stripe remplace les liens de
+  paiement de Qonto dans le code de la 006 ; Qonto redevient strictement en lecture seule
+  (facturation, Tap to Pay, rapprochement), sans aucune portée d'écriture.
+- Q: Qu'est-ce qui se paie dès la réservation ? → A : la bûche seulement. Un panier fait seulement
+  de bûches, quand l'interrupteur est allumé, se réserve en payant en ligne (carte, Apple Pay,
+  Google Pay) ; la commande est confirmée sans Youngmi et le reçu part tout seul.
+- Q: Un panier qui mêle une bûche et un autre gâteau ? → A : une demande classique (proposition,
+  puis confirmation par Youngmi).
+- Q: Les autres gâteaux ? → A : rien ne change pour eux. « Commander et payer » (temps 2 de la 006)
+  ne leur est plus proposé.
+- Q: Le bouton « Payer en ligne » du mail de confirmation (temps 1 de la 006) ? → A : éteint jusqu'à
+  après Noël ; une spécification suivante le reprendra avec Stripe.
+
+### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
+
+- Une bûche réservée sans paiement abouti (client qui abandonne, carte refusée) n'est pas réservée :
+  à la fin de la place retenue, la page Stripe est fermée et la commande devient une demande
+  ordinaire, comme dans la 006 (mail à Madame Cho, accusé de réception au client). Rien ne se perd,
+  Youngmi peut rappeler le client.
+- Si Stripe ne répond pas au moment de payer, rien n'est débité ni créé : la page le dit et la même
+  demande peut partir sans payer, comme demande classique.
+- Un nombre de bûches au plus par jour de retrait est obligatoire avant d'allumer (Youngmi le donne ;
+  question posée le 2026-12-07) : sans Youngmi dans la boucle, c'est la seule garde contre trop de
+  bûches un même jour.
+- La bûche ne devient payable en ligne que si sa fiche donne ses allergènes et sa conservation :
+  quand la commande se conclut en ligne, l'information obligatoire doit être lisible avant l'achat
+  (règlement INCO 1169/2011, article 14, vente à distance).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Réserver et payer une bûche sur le site (Priority: P1)
+
+Une cliente choisit une bûche de 24 cm, un jour et une plage libres. La page lui montre le
+récapitulatif (bûche, prix TTC, jour et plage, annulation), la case des conditions et un seul
+bouton, « Réserver et payer 54 € ». Elle paie sur la page de Stripe (carte ou Apple Pay), revient
+sur madamecho.com : « Commande confirmée et payée ». Le mail de confirmation, qui vaut reçu, arrive.
+Youngmi reçoit « Commande payée en ligne » et n'a rien à répondre.
+
+**Why this priority**: c'est la demande d'Olivier, pour les bûches de Noël.
+
+**Independent Test**: faux Stripe d'essai : panier d'une bûche, paiement, retour, commande
+« Confirmée · Payé · En ligne », reçu au client, mail interne.
+
+**Acceptance Scenarios**:
+
+1. **Given** l'interrupteur allumé et une bûche seule au panier, **When** la cliente coche les
+   conditions et touche « Réserver et payer », **Then** la place est retenue, la page de Stripe
+   s'ouvre dans le même onglet, et aucun mail ne part encore.
+2. **Given** le paiement réussi chez Stripe, **When** Stripe notifie la gestion ou que la cliente
+   revient sur le site, **Then** la commande est « Confirmée · Payé · En ligne », la place est
+   prise, le reçu part une seule fois et Youngmi reçoit le mail interne.
+3. **Given** une bûche et des cookies au panier, **When** la cliente regarde la page, **Then** le
+   bouton est « Envoyer ma demande » et une phrase dit que la bûche se réserve seule en payant en
+   ligne.
+4. **Given** la cliente revient de Stripe sans payer, **When** la page s'affiche, **Then** elle dit
+   que rien n'est payé, propose « Reprendre le paiement » et l'heure de fin de la place retenue.
+
+---
+
+### User Story 2 - Youngmi met Stripe en place et règle les bûches (Priority: P1)
+
+Youngmi ouvre le compte Stripe de Madame Cho, crée une clé limitée (un seul droit : Checkout
+Sessions en écriture) et une destination de notifications vers la gestion, colle la clé et le
+secret dans Paramètres › Paiement en ligne, donne le nombre de bûches au plus par jour, puis allume
+« Réserver et payer les bûches ».
+
+**Why this priority**: sans cela, rien ne s'allume.
+
+**Independent Test**: clé de test refusée en ligne, clé secrète (sk_) refusée, clé vérifiée chez
+Stripe à l'enregistrement, interrupteur qui ne s'allume pas sans clé, secret ou nombre par jour.
+
+**Acceptance Scenarios**:
+
+1. **Given** une clé « sk_live_… » collée, **When** Youngmi enregistre, **Then** elle est refusée :
+   « une clé limitée (rk_live_…) seulement ».
+2. **Given** la clé limitée et le secret enregistrés et le nombre par jour donné, **When** Youngmi
+   allume l'interrupteur, **Then** le site propose « Réserver et payer » pour un panier de bûches.
+3. **Given** « Couper le paiement en ligne », **When** elle touche, **Then** l'interrupteur
+   s'éteint ; les pages Stripe déjà ouvertes restent suivies jusqu'à leur fin.
+
+---
+
+### User Story 3 - Annuler et rembourser (Priority: P2)
+
+Une commande de bûche payée en ligne est annulée : la commande montre « À rembourser », avec les
+étapes dans Stripe ; Youngmi rembourse dans le tableau de bord de Stripe, puis touche « J'ai
+remboursé dans Stripe ».
+
+**Acceptance Scenarios**:
+
+1. **Given** une commande payée en ligne, **When** elle est annulée, **Then** « À rembourser » montre
+   le montant entier et les étapes dans Stripe ; la gestion ne rembourse jamais elle-même.
+
+### Edge Cases
+
+- La cliente paie puis ferme l'onglet avant le retour : la notification de Stripe suffit ; sinon la
+  relecture à la fin de la place retenue, sinon la tâche de chaque heure.
+- Retour dans un autre navigateur (navigateur intégré d'Instagram, application de la banque) : la
+  page n'a pas le jeton de suivi ; elle dit seulement que le mail de confirmation arrive si le
+  paiement est passé, jamais « confirmée ».
+- Paiement arrivé après la fin de la place retenue (la page de Stripe vit encore 5 minutes au plus
+  si rien ne l'a fermée à la fin de la place) :
+  accepté ; plage ou nombre de bûches dépassés : la commande est signalée à Youngmi.
+- Nombre de bûches du jour atteint : le paiement est refusé avant d'ouvrir Stripe, avec une phrase
+  sans chiffre ; la cliente choisit un autre jour.
+- Notification rejouée (Stripe relance pendant 3 jours) : constat unique (identifiant du paiement).
+- Notification d'un autre compte ou du mode test : session inconnue de la gestion ou illisible avec
+  la clé : sans effet.
+- Clé révoquée ou droit manquant : la création échoue, rien n'est débité ; la page propose
+  d'envoyer la demande sans payer ; l'erreur est montrée dans Paramètres.
+- Montant, devise ou mode (test) différents de l'attendu : jamais « payé » ; « Paiement à
+  vérifier » (comme la 006).
+- Double toucher ou deux onglets : même référence, même page de paiement (garde de la 006).
+
+## Requirements *(mandatory)*
+
+### Prestataire et sécurité
+
+- **FR-001**: Stripe Checkout (une « session » par commande) remplace les liens de paiement de Qonto
+  partout où la gestion encaisse en ligne. La gestion ne demande plus aucune portée d'écriture à
+  Qonto (ni `payment_link.*`, ni `webhook`) et ne contient plus aucun appel d'écriture vers Qonto.
+- **FR-002**: Les seules écritures chez Stripe sont : créer une session, fermer (expirer) une
+  session ; liste fermée vérifiée avant chaque appel. La clé est une clé limitée avec le seul droit
+  « Checkout Sessions : écriture » : `rk_live_…` en ligne, `rk_test_…` seulement en mode d'essai ;
+  une clé secrète (`sk_…`) est refusée. La gestion ne rembourse jamais, ne lit ni clients ni
+  versements.
+- **FR-003**: La clé et le secret des notifications sont gardés dans la base (hors du site), jamais
+  réaffichés, jamais exportés, jamais lus par l'assistant ; une erreur de Stripe n'en recopie jamais.
+- **FR-004**: Chaque appel fixe la version de l'API (`Stripe-Version: 2026-11-18.endive`) ; moyens
+  permis : `allowed_payment_method_types[]=card` (cartes, Apple Pay, Google Pay) ; jamais
+  `payment_method_types`, retiré de l'API le 2026-09-30.
+- **FR-005**: Un paiement n'est noté que sur la foi d'une relecture de la session chez Stripe :
+  `status` complete, `payment_status` paid, devise `eur`, mode réel en ligne (`livemode`), montant
+  `amount_total` égal à celui de la session gardée et de la commande ; sinon « Paiement à vérifier »
+  ou rien. Jamais sur une notification seule.
+- **FR-006**: La notification signée arrive sur `?p=stripe-notification` (sans session) : en-tête
+  `Stripe-Signature` (`t`, un ou plusieurs `v1`), HMAC-SHA256 de « t.corps » avec le secret `whsec_`,
+  écart d'heure de 5 minutes au plus, comparaison à temps constant ; format « instantané »
+  (`data.object.id`) ou « léger » (`related_object.id`) ; réponse 200 tout de suite, relecture
+  ensuite ; session inconnue : 200 sans effet.
+- **FR-007**: Les secours de la 006 restent : la page de suivi du site, l'ouverture de la commande et
+  la tâche de chaque heure relisent les sessions ouvertes.
+
+### Les bûches
+
+- **FR-008**: Une fiche de la carte peut porter « paiement direct ». Elle n'est payable en ligne que
+  si ses allergènes et sa conservation sont remplis ; sinon le générateur l'écrit en avertissement
+  et le site la traite comme les autres gâteaux.
+- **FR-009**: Interrupteur allumé, Stripe prêt et demandes du site enregistrées : un panier fait
+  seulement de fiches payables en ligne, d'un particulier, sans personnalisation ni besoin écrit, au
+  moins du montant minimum, sur une plage libre, se réserve seulement en payant : un seul bouton
+  « Réserver et payer X € », après la case des conditions.
+- **FR-010**: Un panier qui mêle une fiche payable en ligne et un autre gâteau reste une demande
+  classique ; la page dit que la bûche se réserve seule en payant en ligne.
+- **FR-011**: Les autres gâteaux gardent le parcours de demande ; « Commander et payer » ne leur est
+  plus proposé.
+- **FR-012**: Paiement constaté : commande « Confirmée · Payé · En ligne » sans Youngmi, place prise,
+  reçu automatique qui vaut confirmation (exception à R-01 du 2026-11-27), mail interne,
+  notification au téléphone (comme la 006).
+- **FR-013**: Nombre de fiches payables en ligne au plus par jour de retrait : réglage obligatoire
+  pour allumer. On compte les retraits confirmés ou remis et les places retenues en cours. Un panier
+  qui dépasserait est refusé avant Stripe ; un paiement arrivé en retard au-delà est accepté et
+  signalé sur la commande ; une confirmation à la main au-delà est signalée à Youngmi.
+- **FR-014**: Place retenue : réglage de la 006, désormais de 30 à 60 minutes (30 par défaut), car
+  une session Stripe vit au moins 30 minutes. La session expire 5 minutes après la fin de la place.
+  À la fin de la place sans paiement : session fermée chez Stripe, place libérée, commande devenue
+  demande ordinaire (mail à Madame Cho, accusé au client).
+- **FR-015**: Le client part vers Stripe dans le même onglet et revient sur
+  `madamecho.com/ma-demande/?paiement=fait` ou `?paiement=annule`. Le jeton de suivi et le
+  récapitulatif sans nom ni coordonnées restent dans l'onglet (stockage de session), jamais dans une
+  adresse ; « Reprendre le paiement » ramène à la même page de Stripe tant qu'elle est ouverte.
+- **FR-016**: Stripe injoignable ou qui refuse : rien n'est créé ni débité, la page le dit et la même
+  demande peut partir sans payer ; la dernière erreur de Stripe est montrée dans Paramètres.
+
+### Temps 1, rembourser, compter
+
+- **FR-017**: Le temps 1 de la 006 (bouton « Payer en ligne » du mail de confirmation, lien créé
+  depuis la commande) est suspendu : ni case, ni bouton, ni lien ; le code reste pour une
+  spécification suivante.
+- **FR-018**: Remboursement par Youngmi dans le tableau de bord de Stripe, jamais par la gestion ;
+  puis « J'ai remboursé dans Stripe » (comme la 006).
+- **FR-019**: Les versements de Stripe sur le compte Qonto (libellé contenant « STRIPE ») sont
+  reconnus comme versements des paiements en ligne, jamais rapprochés d'une commande ; les
+  Statistiques disent « Versé par Stripe ». Barème des frais estimés par défaut : 1,5 % + 0,25 €.
+
+### Textes, réglages, données
+
+- **FR-020**: Textes du site (bloc de paiement, suivi, conditions de commande, confidentialité,
+  pratique et questions une fois allumé) et de la gestion (Paramètres, cadre « Paiement en ligne »,
+  mode d'emploi, nouveautés, assistant), en français et en coréen : Stripe au lieu de Qonto et
+  Mollie.
+- **FR-021**: Paramètres › Paiement en ligne : étapes (clé limitée vérifiée chez Stripe à
+  l'enregistrement par une lecture seule, secret des notifications avec l'adresse à donner à
+  Stripe), interrupteur « Réserver et payer les bûches », nombre au plus par jour, minimum, place
+  retenue, barème ; « Couper le paiement en ligne » ; « Effacer les clés Stripe ».
+- **FR-022**: Mêmes tables que la 006 (aucune migration) : `liens_paiement.qonto_id` garde
+  l'identifiant de la session (`cs_…`), `paiement_qonto_id` et `commandes.qonto_ref` celui du
+  paiement (`pi_…`) ; noms de colonnes gardés (dette notée). Envoyé à Stripe : référence, gâteaux,
+  montants, email du client (pour la page de paiement) ; gardé de Stripe : date, montant, moyen,
+  identifiant du paiement ; l'email du payeur n'est pas gardé.
+
+### Key Entities
+
+- **Session de paiement** (table `liens_paiement`, ligne « origine site ») : identifiant `cs_…`,
+  adresse de la page Stripe, montant, état (open, processing, paid, expired, canceled), place
+  retenue, jeton de suivi, paiement constaté (`pi_…`, date, montant, moyen), reçu, remboursement.
+- **Fiche payable en ligne** (catalogue) : marque `payer`, posée par le générateur si « paiement
+  direct » et allergènes et conservation remplis.
+- **Réglages** (`parametres`) : `stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`,
+  `paiement_temps2`, `paiement_direct_max_jour`, et ceux de la 006 (`paiement_minimum`,
+  `paiement_retenue_minutes`, `paiement_bareme`).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Une bûche réservée et payée sur le site est confirmée, et son reçu envoyé, en moins
+  d'une minute, sans geste de Youngmi.
+- **SC-002**: Le site ne réserve jamais plus de bûches que le nombre du jour (sauf paiement en
+  retard, alors signalé).
+- **SC-003**: Plus aucun appel d'écriture vers Qonto dans le code ; chez Stripe, seulement créer et
+  fermer une session.
+- **SC-004**: Les essais passent : gestion (faux Stripe), écrans en français et en coréen, site de
+  bout en bout.
+- **SC-005**: Rien ne change pour les autres gâteaux ni pour Qonto en lecture seule.
+
+## Assumptions
+
+- Youngmi ouvre le compte Stripe de Madame Cho (représentante légale, IBAN du compte pro Qonto,
+  libellé « MADAME CHO ») ; frais 1,5 % + 0,25 € par carte européenne standard, sans abonnement ;
+  premier versement retenu 7 à 14 jours (sources lues le 2026-12-07).
+- Olivier ajoute Stripe aux Outils digitaux du rulebook (R-20), retire l'exception R-24 de Qonto,
+  inscrit celle de Stripe (créer et fermer une session) et garde celle de R-01 pour le reçu
+  (proposition v0.52 du 2026-12-07) ; registre des traitements T12 et page Confidentialité à jour
+  dans la même publication.
+- Les allergènes et la conservation de la bûche sont donnés par Youngmi avant l'allumage.
+- Les libellés du tableau de bord de Stripe cités aux étapes viennent de la documentation du
+  2026-12-07 et se vérifient à l'écran.

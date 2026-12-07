@@ -21,9 +21,9 @@
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<link rel="manifest" href="../assets/site.webmanifest?v=2026-12-07-anniversaires">
+<link rel="manifest" href="../assets/site.webmanifest?v=2026-12-07-buches-stripe">
 <link rel="preload" href="../assets/polices/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=2026-12-07-anniversaires">
+<link rel="stylesheet" href="../assets/site.css?v=2026-12-07-buches-stripe">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://madamecho.com/"}, {"@type": "ListItem", "position": 2, "name": "Ma demande", "item": "https://madamecho.com/ma-demande/"}]}</script>
 </head>
 <body class="page-demande">
@@ -83,16 +83,16 @@
   <p class="notice">Vos coordonnées servent seulement à répondre à votre demande ; elles ne sont ni vendues ni utilisées pour de la publicité. <a href="../confidentialite/">Confidentialité</a> · <a href="../conditions-de-commande/">Conditions de commande</a></p>
   <p class="erreurs" id="erreurs" data-erreurs role="alert" tabindex="-1" hidden></p>
   <p class="aide" data-sans-stockage hidden>Votre navigateur ne garde pas la demande d'une page à l'autre. Si vous voulez d'autres gâteaux, ajoutez-les depuis leur page juste avant d'envoyer, ou écrivez-les dans « Votre envie ».</p>
-  <!-- « Commander et payer » (spécification 006, temps 2) : montré seulement quand Madame Cho l'a allumé, pour des gâteaux de la carte
-       sans personnalisation, un particulier, un jour ouvert et une plage libre ; le serveur revérifie tout -->
+  <!-- « Réserver et payer » (spécifications 006 et 012) : montré seulement quand Madame Cho l'a allumé, pour un panier fait seulement de
+       bûches (fiches « payer » de la carte), sans personnalisation, d'un particulier, un jour ouvert et une plage libre ; la bûche se
+       réserve alors seulement en payant (le bouton de la demande sans engagement est caché) ; le serveur revérifie tout -->
   <div class="payer" data-payer hidden>
-   <h2 class="sous-titre">Commander et payer maintenant</h2>
-   <p class="aide">Votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
+   <h2 class="sous-titre">Réserver et payer maintenant</h2>
+   <p class="aide">La bûche se réserve en payant en ligne : votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
    <pre class="recap" data-payer-recap></pre>
    <label class="case"><input type="checkbox" name="conditions" value="1" data-conditions> <span>J'ai lu et j'accepte les <a href="../conditions-de-commande/" target="_blank" rel="noopener">conditions de commande</a>, et je m'engage à payer cette commande.</span></label>
-   <button class="bouton plein envoyer" type="button" data-commander-payer>Commander et payer</button>
-   <p class="aide">Paiement sécurisé par Qonto, par carte bancaire ou Apple Pay, dans un nouvel onglet. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
-   <p class="ou"><span>ou</span></p>
+   <button class="bouton plein envoyer" type="button" data-commander-payer>Réserver et payer</button>
+   <p class="aide">Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s'ouvre à la place de celle-ci, puis vous revenez ici. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
   </div>
   <p class="aide" data-payer-non hidden></p>
   <button class="bouton plein envoyer" type="submit" data-envoyer>Envoyer ma demande, sans engagement</button>
@@ -101,12 +101,11 @@
 
  <div class="suivi-paiement" data-suivi hidden tabindex="-1">
   <div class="etiquette">Paiement en cours</div>
-  <h2 class="titre">Terminez le paiement dans la page de Qonto</h2>
-  <p data-suivi-texte role="status">La page de paiement s'est ouverte dans un nouvel onglet. Revenez ici une fois le paiement fait : cette page le dira toute seule.</p>
-  <p><a class="bouton plein" data-suivi-lien href="#" target="_blank" rel="noopener">Ouvrir la page de paiement</a></p>
+  <h2 class="titre" data-suivi-titre>Votre paiement</h2>
+  <p data-suivi-texte role="status">Nous vérifions votre paiement auprès de Stripe : cette page le dira toute seule dans quelques secondes. Ne payez pas une deuxième fois.</p>
+  <p><a class="bouton plein" data-suivi-lien href="#" hidden>Reprendre le paiement</a></p>
   <p class="aide" data-suivi-delai></p>
   <p class="ref">Référence : <b data-suivi-ref></b></p>
-  <p><button type="button" class="lien-bouton" data-sans-payer>Finalement, envoyer ma demande sans payer</button></p>
  </div>
 
  <div class="recu" data-recu hidden tabindex="-1">
@@ -143,9 +142,9 @@
   <a href="../confidentialite/">Confidentialité</a>
  </nav>
 </footer>
-<script src="../assets/catalogue.js?v=2026-12-07-anniversaires"></script>
-<script src="../assets/site.js?v=2026-12-07-anniversaires"></script>
-<script src="../assets/mesure.js?v=2026-12-07-anniversaires" data-matomo="https://stats.madamecho.com/" data-site="1"></script>
+<script src="../assets/catalogue.js?v=2026-12-07-buches-stripe"></script>
+<script src="../assets/site.js?v=2026-12-07-buches-stripe"></script>
+<script src="../assets/mesure.js?v=2026-12-07-buches-stripe" data-matomo="https://stats.madamecho.com/" data-site="1"></script>
 <!-- test -->
 </body>
 </html>

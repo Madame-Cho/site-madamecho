@@ -2,7 +2,7 @@
 /*
  * Madame Cho : tâche de nuit de l'espace de gestion, lancée par ma-demande/menage.php (tâche planifiée OVH, chaque nuit vers 4 h).
  * Applique les durées de conservation de la politique de confidentialité ; ne crée jamais la base si l'espace n'est pas encore ouvert.
- * Paiement en ligne (spécification 006) : la même tâche, lancée toutes les heures, relit les liens de paiement ouverts (tache_horaire) ;
+ * Paiement en ligne (spécifications 006 et 012) : la même tâche, lancée toutes les heures, relit les pages de paiement ouvertes chez Stripe (tache_horaire) ;
  * la partie de nuit ne tourne qu'une fois par jour, à partir de 3 h.
  */
 declare(strict_types=1);
@@ -16,7 +16,7 @@ require_once __DIR__ . '/email.php';        // le mail interne du lundi (écran 
 require_once __DIR__ . '/obligations.php';  // démarches des échéances, conservation 10 ans, mail du lundi (spécification 004)
 require_once __DIR__ . '/qonto.php';        // le rapprochement automatique avec Qonto (13/11/2026) : une lecture fraîche chaque nuit
 require_once __DIR__ . '/rapprochement.php';
-require_once __DIR__ . '/paiement.php';     // les liens de paiement ouverts relus, les retenues échues (spécification 006)
+require_once __DIR__ . '/paiement.php';     // les pages de paiement ouvertes relues, les retenues échues (spécifications 006 et 012)
 require_once __DIR__ . '/push.php';         // notifications : rappels de 18 h, envois à retenter (spécification 008)
 require_once __DIR__ . '/personnel.php';    // assistant personnel : effacement après 12 mois, et d'un client effacé (spécification 010)
 

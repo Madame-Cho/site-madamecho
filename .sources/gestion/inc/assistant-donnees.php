@@ -242,7 +242,7 @@ function outil_commande(array $in): array {
     if (($pl = paiement_en_ligne_texte($k)) !== '') $r['paiement_en_ligne'] = $pl;
     // Rapprochement Qonto (FR-030) : retrouvé tout seul par la gestion ou noté par une personne, jamais par l'assistant ; sans le libellé de la banque
     $qr = (string)($k['qonto_ref'] ?? '');
-    $r['qonto'] = $qr !== '' && (string)$k['qonto_par'] === PAIEMENT_PAR ? 'payé en ligne, constaté par Qonto (rien à rapprocher)'
+    $r['qonto'] = $qr !== '' && (string)$k['qonto_par'] === PAIEMENT_PAR ? 'payé en ligne, constaté par Stripe (rien à rapprocher)'
                 : ($qr === RAPPROCHEMENT_HORS ? 'vérifié hors Qonto (' . $k['qonto_par'] . ', ' . substr((string)$k['qonto_le'], 0, 10) . ')'
                 : ($qr !== '' ? 'rapproché (' . ((string)$k['qonto_par'] === RAPPROCHEMENT_PAR ? 'retrouvé tout seul par la gestion' : 'noté par ' . $k['qonto_par']) . ', ' . substr((string)$k['qonto_le'], 0, 10)
                     . (($d = rapprochement_ref_clair($qr)) !== '' ? ' : ' . $d : '') . ')'
@@ -269,8 +269,8 @@ function outil_commande(array $in): array {
 /** Les liens de paiement en ligne retirés de ce que lit l'assistant (audit n° 11, C11-09) : il n'en a jamais besoin, et un lien
  *  payable ne doit pas pouvoir être recopié ailleurs. */
 function ia_sans_liens_paiement(string $t): string {
-    $t = preg_replace('#(Payer en ligne \([^)]*\), par carte bancaire ou Apple Pay : )\S+#u', '$1[lien de paiement retiré]', $t) ?? $t;
-    return preg_replace('#https?://\S*(?:pay|qonto|mollie|paiement)\S*#iu', '[lien de paiement retiré]', $t) ?? $t;
+    $t = preg_replace('#(Payer en ligne \([^)]*\), par carte bancaire(?:, Apple Pay ou Google Pay| ou Apple Pay) : )\S+#u', '$1[lien de paiement retiré]', $t) ?? $t;
+    return preg_replace('#https?://\S*(?:pay|qonto|mollie|stripe|paiement)\S*#iu', '[lien de paiement retiré]', $t) ?? $t;
 }
 function ia_echange(array $e): array {
     foreach (['texte', 'nouveau'] as $c) if (isset($e[$c])) $e[$c] = ia_sans_liens_paiement((string)$e[$c]);

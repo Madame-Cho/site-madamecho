@@ -435,7 +435,7 @@ function commande_modifier(int $id, array $d): string {
         obligations_client_pro((int)$k['client_id']);
         if ($k['statut'] === 'confirmee' && ($k2 = commande($id))) obligations_commande_pro($k2);
     }
-    // Prix changé avec un lien de paiement ouvert : le lien est annulé avant tout nouvel envoi (spécification 006, FR-006)
+    // Prix changé avec une page de paiement ouverte : elle est fermée avant tout nouvel envoi (spécification 006, FR-006)
     if (function_exists(__NAMESPACE__ . '\\paiement_commande_changee') && array_intersect(array_keys($diff), ['prix_final', 'lignes', 'acompte'])) paiement_commande_changee($id);
     return $clair;
 }

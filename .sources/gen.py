@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-07-anniversaires"
+VERSION = "2026-12-07-buches-stripe"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -404,7 +404,7 @@ def fiche(p):
  {img("framboisier", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
  <div class="charlotte-miniatures" role="group" aria-label="Photos du framboisier">
  <button type="button" aria-label="Vue de trois quarts" aria-pressed="true">{img("framboisier", prof, "Framboisier vu de trois quarts", "72px")}</button>
- <button type="button" aria-label="Vue du dessus" aria-pressed="true">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
+ <button type="button" aria-label="Vue du dessus" aria-pressed="false">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
  </div></div>'''
         dl = ""
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
@@ -560,16 +560,16 @@ def demande():
   <p class="notice">Vos coordonnées servent seulement à répondre à votre demande ; elles ne sont ni vendues ni utilisées pour de la publicité. <a href="{lien('confidentialite/', prof)}">Confidentialité</a> · <a href="{lien('conditions-de-commande/', prof)}">Conditions de commande</a></p>
   <p class="erreurs" id="erreurs" data-erreurs role="alert" tabindex="-1" hidden></p>
   <p class="aide" data-sans-stockage hidden>Votre navigateur ne garde pas la demande d'une page à l'autre. Si vous voulez d'autres gâteaux, ajoutez-les depuis leur page juste avant d'envoyer, ou écrivez-les dans « Votre envie ».</p>
-  <!-- « Commander et payer » (spécification 006, temps 2) : montré seulement quand Madame Cho l'a allumé, pour des gâteaux de la carte
-       sans personnalisation, un particulier, un jour ouvert et une plage libre ; le serveur revérifie tout -->
+  <!-- « Réserver et payer » (spécifications 006 et 012) : montré seulement quand Madame Cho l'a allumé, pour un panier fait seulement de
+       bûches (fiches « payer » de la carte), sans personnalisation, d'un particulier, un jour ouvert et une plage libre ; la bûche se
+       réserve alors seulement en payant (le bouton de la demande sans engagement est caché) ; le serveur revérifie tout -->
   <div class="payer" data-payer hidden>
-   <h2 class="sous-titre">Commander et payer maintenant</h2>
-   <p class="aide">Votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
+   <h2 class="sous-titre">Réserver et payer maintenant</h2>
+   <p class="aide">La bûche se réserve en payant en ligne : votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
    <pre class="recap" data-payer-recap></pre>
    <label class="case"><input type="checkbox" name="conditions" value="1" data-conditions> <span>J'ai lu et j'accepte les <a href="{lien('conditions-de-commande/', prof)}" target="_blank" rel="noopener">conditions de commande</a>, et je m'engage à payer cette commande.</span></label>
-   <button class="bouton plein envoyer" type="button" data-commander-payer>Commander et payer</button>
-   <p class="aide">Paiement sécurisé par Qonto, par carte bancaire ou Apple Pay, dans un nouvel onglet. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
-   <p class="ou"><span>ou</span></p>
+   <button class="bouton plein envoyer" type="button" data-commander-payer>Réserver et payer</button>
+   <p class="aide">Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s'ouvre à la place de celle-ci, puis vous revenez ici. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
   </div>
   <p class="aide" data-payer-non hidden></p>
   <button class="bouton plein envoyer" type="submit" data-envoyer>Envoyer ma demande, sans engagement</button>
@@ -578,12 +578,11 @@ def demande():
 
  <div class="suivi-paiement" data-suivi hidden tabindex="-1">
   <div class="etiquette">Paiement en cours</div>
-  <h2 class="titre">Terminez le paiement dans la page de Qonto</h2>
-  <p data-suivi-texte role="status">La page de paiement s'est ouverte dans un nouvel onglet. Revenez ici une fois le paiement fait : cette page le dira toute seule.</p>
-  <p><a class="bouton plein" data-suivi-lien href="#" target="_blank" rel="noopener">Ouvrir la page de paiement</a></p>
+  <h2 class="titre" data-suivi-titre>Votre paiement</h2>
+  <p data-suivi-texte role="status">Nous vérifions votre paiement auprès de Stripe : cette page le dira toute seule dans quelques secondes. Ne payez pas une deuxième fois.</p>
+  <p><a class="bouton plein" data-suivi-lien href="#" hidden>Reprendre le paiement</a></p>
   <p class="aide" data-suivi-delai></p>
   <p class="ref">Référence : <b data-suivi-ref></b></p>
-  <p><button type="button" class="lien-bouton" data-sans-payer>Finalement, envoyer ma demande sans payer</button></p>
  </div>
 
  <div class="recu" data-recu hidden tabindex="-1">
@@ -677,11 +676,11 @@ CONFID = [
  ("Quelles données", ["Votre nom, votre email, votre téléphone si vous le donnez, le jour et la plage horaire de retrait souhaités (puis l'heure convenue avec Madame Cho, s'il y en a une) et le contenu de votre demande, votre réponse à la question « Comment avez-vous connu Madame Cho ? » si vous y répondez, puis le suivi de votre commande (étapes, montant, paiement, notes de préparation) et les échanges à son sujet : emails, et résumé des appels ou messages notés par Madame Cho. N'écrivez pas d'information médicale dans le formulaire : les allergènes sont indiqués sur la page de chaque gâteau, et pour une allergie ou un besoin particulier, Madame Cho en parle avec vous au téléphone."]),
  ("Qui les reçoit", ["Madame Cho. Prestataires techniques : OVH (hébergement du site, envoi du formulaire et outil de suivi des commandes, en France) et Google (messagerie).",
    "Votre demande est enregistrée dans l'outil de suivi des commandes de Madame Cho, hébergé avec le site chez OVH en France et réservé à Madame Cho.",
-   "Si vous payez en ligne, le paiement est traité par Qonto, la banque de Madame Cho, et son prestataire de paiement Mollie (Pays-Bas), qui reçoivent les données de votre carte : Madame Cho ne les voit jamais. L'outil de suivi des commandes crée le lien de paiement de votre commande (sa référence, les gâteaux et le montant) et reçoit de Qonto la confirmation du paiement : date, montant et moyen de paiement, gardés avec votre commande (l'adresse email du payeur n'est pas gardée).",
+   "Si vous payez en ligne, le paiement est traité par Stripe (Stripe Payments Europe, Ltd., Irlande), le prestataire de paiement de Madame Cho, qui reçoit les données de votre carte : Madame Cho ne les voit jamais. L'outil de suivi des commandes crée chez Stripe la page de paiement de votre commande, avec sa référence, les gâteaux, le montant et votre adresse email (pour la page de paiement), et reçoit de Stripe la confirmation du paiement : date, montant et moyen de paiement, gardés avec votre commande (l'adresse email du payeur n'est pas gardée). Stripe traite aussi certaines données pour son propre compte, comme responsable de traitement, notamment pour prévenir la fraude et respecter ses obligations légales, selon sa propre politique de confidentialité (stripe.com/fr/privacy).",
    "Quand vous payez par carte ou par virement, l'outil retrouve votre paiement dans les comptes bancaires de Madame Cho (Qonto, et son compte au Crédit Mutuel relié à Qonto) : il y lit les paiements reçus (date, montant, libellé du virement avec le nom de celui qui paie) pour les rapprocher de votre commande, en lecture seule. Ce libellé n'est transmis à aucun assistant d'intelligence artificielle.",
    "Les emails de Madame Cho au sujet de votre commande partent de cet outil, depuis contact@madamecho.com, quand elle les envoie. Seule exception : dès que votre commande arrive, par ce site ou par téléphone, un email automatique vous confirme que Madame Cho l'a bien reçue. Vos réponses à ces emails (celles dont l'objet porte la référence de la commande, MC-…) sont recopiées automatiquement de sa messagerie Google vers l'outil, pour être rangées avec votre commande : expéditeur, date, objet, texte et nom des pièces jointes, sans leur contenu. L'original reste dans la messagerie. Un email qui ne correspond à aucune commande est retiré de l'outil après 30 jours.",
    "Pour classer les emails, suivre les commandes et préparer les réponses, Madame Cho se fait aider par des assistants d'intelligence artificielle : Claude (Anthropic) et ChatGPT (OpenAI). L'outil de suivi des commandes a son propre assistant (Claude), qui lit les demandes, les commandes et les échanges pour répondre aux questions de Madame Cho, lui préparer des mises à jour et corriger le français de ses messages ; quand elle lui parle à voix haute, sa voix est transcrite par le service vocal de son navigateur (Google ou Apple). Ce que ces assistants relèvent pour elle dans ses emails (une réponse à faire, une facture à vérifier, parfois avec le nom du client concerné) passe par un tableau Google et s'affiche dans l'outil de suivi des commandes, sous « Assistant personnel ». Ces assistants ne décident de rien et n'envoient aucun email : Madame Cho relit, confirme et envoie elle-même. Aucun autre destinataire.",
-   "Google, Apple, Anthropic et OpenAI peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis, avec les garanties prévues par leurs conditions (cadre de protection des données UE–États-Unis ou clauses contractuelles types de la Commission européenne)."]),
+   "Google, Apple, Anthropic, OpenAI et Stripe peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis, avec les garanties prévues par leurs conditions (cadre de protection des données UE–États-Unis ou clauses contractuelles types de la Commission européenne)."]),
  ("Photo de profil", [f"Si vous écrivez à Madame Cho depuis un compte Google qui montre une photo de profil publique, ou si votre fiche contact dans sa messagerie porte une photo, cette photo, telle que la messagerie Google de Madame Cho l'affiche déjà, est recopiée en petit format dans son outil de suivi des commandes, pour vous reconnaître d'un coup d'œil. Elle n'y est visible que de Madame Cho, n'est transmise à aucun assistant d'intelligence artificielle, est revue chaque mois et effacée avec vos informations de client. Base légale : l'intérêt légitime de Madame Cho à reconnaître ses clients. Vous pouvez vous y opposer à tout moment en écrivant à {EMAIL_HTML} : elle est alors effacée et n'est plus recopiée."]),
  ("Répertoire du téléphone", [f"Si vous avez donné un numéro de téléphone, votre nom et ce numéro, et rien d'autre (ni email, ni adresse, ni commande), sont recopiés dans les contacts de la messagerie Google de Madame Cho et donc dans le répertoire de son téléphone, pour qu'elle sache que c'est vous quand vous appelez. Ils sont corrigés quand vous changez de numéro et retirés quand vos informations de client sont effacées. Base légale : l'intérêt légitime de Madame Cho à reconnaître ses clients. Vous pouvez vous y opposer à tout moment en écrivant à {EMAIL_HTML} : ils sont alors retirés et ne sont plus recopiés."]),
  ("Sécurité du formulaire", ["Pour bloquer les envois abusifs, le site garde une empreinte pseudonymisée de votre adresse IP (calculée avec une clé secrète ; l'adresse elle-même n'est jamais enregistrée) et l'heure de vos envois. Elles sont effacées automatiquement 48 heures au plus après votre dernier envoi. Pour qu'une même adresse ne reçoive pas plusieurs emails de confirmation dans la journée, le site garde aussi une empreinte pseudonymisée de votre email, effacée après 24 heures. Base légale : l'intérêt légitime de Madame Cho à protéger son formulaire. L'hébergeur OVH tient aussi des journaux techniques de connexion, comme la loi l'y oblige."]),
@@ -696,12 +695,12 @@ CONFID = [
 CONDITIONS = [
  ("Madame Cho", [f"MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, {E(ADRESSE)}. Téléphone : <a href=\"tel:{TEL_LIEN}\">{TEL}</a>. Email : {EMAIL_HTML}."]),
  ("1. La demande", ["Le formulaire du site envoie une demande sans engagement. Elle ne vaut ni commande ni réservation d'un créneau.",
-   "Lorsque le site le propose, pour des gâteaux de la carte sans personnalisation au-delà de la plaque, le client peut aussi « Commander et payer » : il vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et paie en ligne. La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
+   "Lorsque le site le propose, certains gâteaux de la carte, comme les bûches de Noël, commandés seuls et sans personnalisation, se réservent en payant en ligne : le client vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et touche « Réserver et payer ». La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
  ("2. La proposition et l'acceptation", ["Madame Cho répond sous 24 heures par une proposition écrite : gâteaux, tailles, personnalisation, prix TTC total, jour et plage horaire du retrait. Le client l'accepte par écrit (réponse à l'email ou message) ; la commande est conclue quand Madame Cho la confirme par écrit."]),
  ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]),
  ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi. Le client vérifie sa commande au retrait."]),
  ("5. Le paiement", ["Au retrait, par carte bancaire, virement ou espèces. Aucun acompte n'est demandé.",
-   "Lorsque Madame Cho le propose, le client peut aussi payer en ligne le prix total, par carte bancaire ou Apple Pay : au moment de commander sur le site, ou avec le bouton « Payer en ligne » de l'email de confirmation. Le paiement est sécurisé par Qonto, la banque de Madame Cho, et son prestataire de paiement Mollie ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande."]),
+   "Pour les gâteaux qui se réservent en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande."]),
  # Délai d'annulation fixé par Youngmi le 04/11/2026 (réponse au mail du 03/11) : 24 heures avant le retrait ; depuis les plages
  # (audit n° 10, décision d'Olivier du 28/11/2026) : avant le début de la plage, ou avant l'heure convenue
  ("6. Annulation", ["Le client peut annuler sans frais, par écrit, une commande confirmée jusqu'à 24 heures avant le début de la plage de retrait, ou avant l'heure convenue s'il y en a une. Pour un empêchement après ce délai, le client prévient Madame Cho au plus tôt, par téléphone ou par écrit.",
@@ -838,6 +837,7 @@ def images_partage():
         im.crop((0, y, w, y + haut)).resize((1200, 630), Image.LANCZOS).save(cible, "JPEG", quality=82, optimize=True, progressive=True)
 
 # ---------- Catalogue (navigateur et serveur) ----------
+_AVERTIS = set()   # fiches « paiement_direct » déjà signalées (catalogue() sert deux fois)
 def catalogue():
     prods = {}
     for p in PRODUITS:
@@ -848,6 +848,13 @@ def catalogue():
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
         if p.get("saison"): d["saison"] = p["saison"]
+        # Paiement direct (spécification 012) : la fiche se réserve en payant en ligne seulement si ses allergènes et sa conservation
+        # sont remplis (information du consommateur avant l'achat, règlement INCO) ; sinon elle reste une demande, avec un avertissement
+        if p.get("paiement_direct"):
+            if p.get("allergenes", "").strip() and p.get("conservation", "").strip(): d["payer"] = True
+            elif p["id"] not in _AVERTIS:
+                _AVERTIS.add(p["id"])
+                print(f"Attention : « {p['id']} » porte paiement_direct, mais ses allergènes ou sa conservation sont vides : pas de paiement en ligne pour elle.", file=sys.stderr)
         prods[p["id"]] = d
     return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
             # demandes déjà commencées (ENVIES) : textes pour la page, « origine » pour l'email et la gestion ; « connu » : réponses acceptées
@@ -914,8 +921,8 @@ if not APERCU:
     ecrire(".htaccess", htaccess())
 images_partage()
 ecrire("mentions-legales/index.html", legale("mentions-legales", "Mentions légales", "Mentions légales du site de Madame Cho, pâtisserie à Meudon.", MENTIONS))
-ecrire("confidentialite/index.html", legale("confidentialite", "Confidentialité", "Comment Madame Cho utilise les données envoyées avec une demande.", CONFID, maj="3 décembre 2026"))
-ecrire("conditions-de-commande/index.html", legale("conditions-de-commande", "Conditions de commande", "Conditions de commande de Madame Cho : demande, proposition, retrait, paiement.", CONDITIONS, maj="28 novembre 2026"))
+ecrire("confidentialite/index.html", legale("confidentialite", "Confidentialité", "Comment Madame Cho utilise les données envoyées avec une demande.", CONFID, maj="8 décembre 2026"))
+ecrire("conditions-de-commande/index.html", legale("conditions-de-commande", "Conditions de commande", "Conditions de commande de Madame Cho : demande, proposition, retrait, paiement.", CONDITIONS, maj="8 décembre 2026"))
 cat = catalogue()
 ecrire("assets/catalogue.js", "/* Carte de Madame Cho, générée par gen.py : ne pas modifier à la main. */\nwindow.MC_CATALOGUE=" + json.dumps(cat, ensure_ascii=False) + ";\n")
 ecrire("ma-demande/catalogue.php", "<?php\n// Carte de Madame Cho, générée par gen.py : ne pas modifier à la main.\nreturn " + php_val(cat) + ";\n")

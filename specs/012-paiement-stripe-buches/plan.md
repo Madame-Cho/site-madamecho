@@ -1,0 +1,120 @@
+# Implementation Plan : Stripe pour le paiement direct, bûches payées dès la réservation
+
+**Branch** : `012-paiement-stripe-buches` (branche de travail `claude/project-thread-na63tp`) | **Date** : 2026-12-07 | **Spec** : [spec.md](./spec.md)
+
+**Input** : décision d'Olivier du 2026-12-07, 19:27 (« on part sur stripe alors uniquement pour le
+paiement direct […] Peux-tu préparer ? », puis « en opus max »). Avenant à la spécification 006
+(publiée éteinte le 2026-11-28, liens de Qonto jamais ouverts). Code préparé sur la branche, éteint
+par défaut ; audit par le ChatGPT d'Olivier (P-26) ; publication sur son feu vert (R-19).
+
+## Summary
+
+Stripe Checkout remplace les liens de paiement de Qonto dans le code de la 006. La gestion crée une
+session Stripe pour une commande, la relit et la ferme, avec une clé limitée au seul droit
+« Checkout Sessions : écriture » ; un paiement n'est noté qu'après relecture de la session. Sur le
+site, un panier fait seulement de bûches (fiches « paiement direct » dont les allergènes et la
+conservation sont remplis), sans personnalisation, se réserve en payant : « Réserver et payer »
+remplace l'envoi de la demande, le client part vers Stripe dans le même onglet et revient sur
+« Ma demande », la commande est confirmée sans Youngmi et le reçu part tout seul. Un nombre de
+bûches au plus par jour de retrait est obligatoire pour allumer. Bûche et autre gâteau : demande
+classique ; autres gâteaux : rien ne change. Le temps 1 (bouton du mail de confirmation) est
+suspendu. Qonto redevient strictement en lecture seule.
+
+## Technical Context
+
+**Language/Version** : PHP 8 (OVH mutualisé), JavaScript sans bibliothèque, Python 3 pour la génération.
+
+**Primary Dependencies** : aucune bibliothèque. Stripe par HTTP (cURL), version d'API fixée
+`2026-11-18.endive` ; `allowed_payment_method_types[]=card` (Apple Pay et Google Pay viennent avec la
+carte sur la page hébergée, sans enregistrement de domaine).
+
+**Storage** : SQLite, mêmes tables que la 006 (`liens_paiement`, `retenues`), nouvelles clés dans
+`parametres` (`stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`, `paiement_direct_max_jour`) ;
+aucune migration ([contracts/stripe.md](./contracts/stripe.md)).
+
+**Testing** : faux Stripe local (API, page de paiement, notifications signées) ; 130 vérifications
+de la gestion en PHP ; parcours Playwright du site de bout en bout et des écrans de la gestion en
+français et en coréen ; relevé des pages en coréen ([quickstart.md](./quickstart.md)).
+
+**Target Platform** : téléphone des clients (320 à 390 px) ; téléphone et ordinateur de Youngmi.
+
+**Project Type** : site statique généré + formulaire PHP + gestion PHP.
+
+**Performance Goals** : réponse à la notification de Stripe immédiate (Stripe attend jusqu'à 10 s
+avant de rediriger le client) ; suivi côté client toutes les 5 s ; relecture de Stripe au plus toutes
+les 15 s par session.
+
+**Constraints** : aucun secret dans le dépôt ni dans un chat ; seulement créer, relire et fermer une
+session chez Stripe (liste fermée dans `stripe_ecrire`) ; CSP inchangée (Stripe n'est jamais chargé
+dans le site, le client y part et en revient) ; tâche planifiée horaire existante.
+
+**Scale/Scope** : quelques dizaines de bûches sur trois semaines ; une personne qui règle.
+
+## Constitution Check
+
+| Principe | Vérification | État |
+| --- | --- | --- |
+| I. Dépôt public | Clé et secret gardés en base hors du dossier servi, jamais réaffichés ; essais sur données fictives et faux Stripe | OK |
+| II. Rien d'irréversible | Le code crée, relit et ferme des sessions, ne rembourse ni ne vire jamais ; confirmation et reçu automatiques = exceptions R-24 et R-01, **à inscrire au rulebook (v0.52) avant la publication** | OK sous condition |
+| III. Produits | Prix recalculés depuis la carte ; montant annoncé par Stripe comparé avant d'envoyer le client ; fiche payable seulement avec allergènes et conservation | OK |
+| IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; Confidentialité à jour ; registre des traitements T12 à mettre à jour | OK sous condition |
+| V. Simple et sobre | Stripe sans abonnement (1,5 % + 0,25 € par carte européenne) ; ligne « Outils digitaux » à ajouter (v0.52) | OK sous condition |
+| VI. Youngmi, téléphone, coréen | Textes dans `coreen.php`, mode d'emploi et « Quoi de neuf » FR/KO ; écrans vérifiés à 320 et 390 px | OK |
+| VII. Sources, régénération, preuves | Modifications dans `.sources/`, régénération, essais avant le feu vert | OK |
+| VIII. Écritures de l'IA | L'assistant lit l'état d'un paiement, ne crée ni ne ferme de session ; aucune IA n'a d'accès à Stripe | OK |
+
+## Project Structure
+
+```text
+specs/012-paiement-stripe-buches/
+├── spec.md, plan.md, tasks.md, quickstart.md
+├── contracts/stripe.md          # appels à Stripe, notification, échanges du site
+└── checklists/requirements.md
+
+.sources/
+├── donnees.py      # bûche marquée paiement_direct ; Pratique et Questions (si PAIEMENT_EN_LIGNE)
+├── gen.py          # bloc « Réserver et payer », suivi, Conditions 1 et 5, Confidentialité (Stripe) ; marque payer du catalogue
+├── site.js         # panier de bûches seules, départ vers Stripe, retour ?paiement=, suivi dans l'onglet, refus 409
+├── envoyer.php     # verifier : payer, minimum, complet ; payer=1 ; refus complet, plage, prix
+└── gestion/
+    ├── index.php   # page stripe-notification sans session
+    └── inc/
+        ├── paiement.php       # réécrit : Stripe (créer, relire, fermer), notification signée, nombre de bûches, réglages
+        ├── qonto.php          # retour à la lecture seule stricte (portées payment_link et webhook retirées)
+        ├── base.php, enregistrer.php, modele.php, email.php, conservation.php
+        ├── pages-commandes.php, pages-autres.php, vues.php   # bûches du jour, Stripe dans les textes
+        ├── rapprochement.php  # versements « STRIPE »
+        ├── assistant-donnees.php, manuel.php, pastilles.php, coreen.php
+```
+
+**Structure Decision** : on garde le fichier et les tables de la 006 (aucune migration, noms de
+colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
+
+## Phases (faites sur la branche)
+
+1. Moteur Stripe : appels, liste fermée, vérification de la clé par lecture seule, session créée
+   puis comparée (montant, devise, mode réel), relecture, fermeture.
+2. Notification signée (`Stripe-Signature`, 5 minutes de tolérance, format complet ou léger) puis
+   relecture ; constat en une transaction (reprise de la 006).
+3. Bûches : marque `payer` du catalogue, panier de bûches seules, nombre au plus par jour vérifié
+   sous verrou avant Stripe, paiement tardif accepté et signalé, avertissement à la confirmation.
+4. Site : même onglet, retour `?paiement=fait|annule`, suivi dans le stockage de l'onglet, textes.
+5. Gestion : Paramètres, cadre de la commande, Statistiques, mode d'emploi, Quoi de neuf, coréen.
+6. Essais complets ; puis audit, rulebook, publication, mise en service ([quickstart.md](./quickstart.md)).
+
+## Ce qu'il faut hors du code
+
+- **Youngmi** : ouvrir le compte Stripe de Madame Cho (représentante légale, IBAN du compte pro
+  Qonto, libellé MADAME CHO) ; donner les allergènes et la conservation de la bûche et le nombre de
+  bûches au plus par jour ; plus tard, créer la clé limitée et la destination des notifications.
+- **Olivier** : oui sur la v0.52 du rulebook (Stripe aux Outils digitaux, R-24, R-01, P-20) ;
+  registre des traitements T12 ; audit P-26 ; feu vert de publication ; essai réel ; retirer de
+  l'appli Qonto les portées `payment_link.*` et `webhook` si elles y ont été ajoutées.
+
+## Complexity Tracking
+
+| Écart | Pourquoi | Alternative plus simple écartée |
+| --- | --- | --- |
+| Commande confirmée et reçu envoyé sans Youngmi | Décision d'Olivier du 2026-12-07 (« pas besoin d'échange de confirmation ») | Liens Stripe collés à la main dans la confirmation (plus d'échanges en pleine saison) |
+| Nombre de bûches par jour obligatoire | Seule garde contre trop de bûches un même jour sans Youngmi dans la boucle | Compter seulement les plages (ne dit rien de la production) |
+| Colonnes `qonto_*` qui gardent des identifiants Stripe | Aucune migration à quelques jours de Noël | Renommer les colonnes (migration et risque) |

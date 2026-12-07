@@ -557,7 +557,7 @@ function paiements_proposes(array $k): array {
     return avec_acompte($k) ? PAIEMENTS : array_diff_key(PAIEMENTS, ['acompte_demande' => 1, 'acompte_recu' => 1]);
 }
 /** Les moyens qu'on peut choisir à la main : « En ligne » seulement s'il est déjà celui de la commande, ou si un paiement en ligne
- *  « à vérifier » est arrivé (Youngmi le note après l'avoir vu dans Mollie) : seul Qonto le constate sinon (spécification 006). */
+ *  « à vérifier » est arrivé (Youngmi le note après l'avoir vu dans Stripe) : seul Stripe le constate sinon (spécifications 006 et 012). */
 function moyens_proposes(array $k): array {
     $enLigne = ($k['moyen'] ?? '') === 'en_ligne'
         || (!empty($k['id']) && gestion_base_existante() && val("SELECT 1 FROM liens_paiement WHERE commande_id = ? AND recu_etat = 'a_verifier'", [(int)$k['id']]));
@@ -574,8 +574,8 @@ function moyens_proposes(array $k): array {
  * Aperçu dans la gestion ($apercu) : sa politique de sécurité refuse les styles en ligne, chaque style devient une classe « m-… »
  * dont les règles sont dans gestion.css (bloc « Aperçu du mail », généré par apercu_mail_css() : à refaire si un style change). */
 const MAIL_TYPES = ['recu' => 'Commande reçue', 'proposition' => 'Proposition', 'confirmation' => 'Commande confirmée', 'rappel' => 'Rappel', 'message' => 'Message', 'avis' => 'Merci', 'paiement' => 'Paiement reçu'];
-// Paiement en ligne (spécification 006) : la phrase sous le bouton « Payer en ligne » ; le paiement reste facultatif (FR-003)
-const MAIL_PAYER_PHRASE = 'Paiement sécurisé par Qonto, par carte bancaire ou Apple Pay. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
+// Paiement en ligne (spécification 006, temps 1, suspendu par la 012) : la phrase sous le bouton « Payer en ligne » ; le paiement reste facultatif (FR-003)
+const MAIL_PAYER_PHRASE = 'Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
 const MAIL_MENTIONS = 'MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, TVA FR37941761918, 4 avenue du Château, 92190 Meudon.';
 const MAIL_F = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
 function sujet_commande(array $k): string { return 'Votre commande ' . $k['reference'] . ' · Madame Cho'; }
@@ -775,7 +775,7 @@ function mail_commande(array $k, string $type, array $o = []): array {
             if ($payer !== '' && $k['paiement'] !== 'paye') {
                 $du = function_exists(__NAMESPACE__ . '\\montant_du') ? montant_du($k) : montant_commande($k);
                 $payerHtml = mail_bouton($payer, 'Payer en ligne · ' . euros($du), $S) . $p(h(MAIL_PAYER_PHRASE), 'margin-top:10px');
-                $payerTexte = "\nPayer en ligne (" . euros($du) . "), par carte bancaire ou Apple Pay : " . $payer . "\n" . MAIL_PAYER_PHRASE . "\n";
+                $payerTexte = "\nPayer en ligne (" . euros($du) . "), par carte bancaire, Apple Pay ou Google Pay : " . $payer . "\n" . MAIL_PAYER_PHRASE . "\n";
                 $regle = annulation_phrase($k);
             }
             $html .= mail_recap($k, $type, $S) . $payerHtml . ($mot !== '' ? texte_mail_html($mot, $p, 'margin-top:20px') : '') . $agenda
@@ -789,7 +789,7 @@ function mail_commande(array $k, string $type, array $o = []): array {
             // il vaut aussi confirmation. Pas une facture : la facture suit la spécification 003, sur demande du client.
             $d = (array)($o['paiement'] ?? []) + ['montant' => montant_commande($k), 'le' => maintenant(), 'moyen' => 'carte bancaire', 'ref' => '', 'confirme' => false];
             $kp = ['paiement' => 'paye'] + $k;
-            $recu = 'Paiement reçu le ' . date_fr((string)$d['le'], 'heure') . ' : ' . euros((int)$d['montant']) . ' TTC, par ' . $d['moyen'] . ', paiement en ligne sécurisé par Qonto'
+            $recu = 'Paiement reçu le ' . date_fr((string)$d['le'], 'heure') . ' : ' . euros((int)$d['montant']) . ' TTC, par ' . $d['moyen'] . ', paiement en ligne sécurisé par Stripe'
                   . ((string)$d['ref'] !== '' ? ' (référence du paiement : ' . $d['ref'] . ')' : '') . '.';
             $pas = 'Ce mail tient lieu de reçu ; ce n\'est pas une facture. Besoin d\'une facture ? Répondez simplement à ce mail.';
             $annul = 'Un empêchement ? Prévenez-nous au plus tôt, en répondant à ce mail ou au 06 61 31 17 79 : une commande payée en ligne puis annulée est remboursée en entier.';

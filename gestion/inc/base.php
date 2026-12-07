@@ -412,8 +412,9 @@ function plages_schema(PDO $pdo): void {
   maj_le TEXT NOT NULL, maj_par TEXT NOT NULL DEFAULT '', PRIMARY KEY (jour, plage))");
     $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_plages', '1')");
 }
-/** Le paiement en ligne (spécification 006, décisions d'Olivier du 21/11 et du 27/11/2026) : les liens de paiement de Qonto créés par la
- *  gestion (une ligne par lien) et les places retenues sur le site pendant un paiement (temps 2). Marqueur schema_paiement. */
+/** Le paiement en ligne (spécification 006, décisions d'Olivier du 21/11 et du 27/11/2026 ; Stripe depuis la spécification 012 du 07/12/2026) :
+ *  les pages de paiement créées par la gestion (une ligne par session Stripe ; qonto_id garde la session cs_…, paiement_qonto_id le
+ *  paiement pi_… : noms de la 006 gardés) et les places retenues sur le site pendant un paiement (temps 2). Marqueur schema_paiement. */
 function paiement_schema(PDO $pdo): void {
     if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_paiement'")->fetchColumn() === '1') return;
     $pdo->exec("

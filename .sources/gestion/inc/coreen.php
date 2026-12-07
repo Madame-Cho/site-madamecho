@@ -2120,46 +2120,42 @@ Une plage complète ou fermée n'est plus proposée sur le site ; dans la gestio
 Fermer une plage ou baisser son maximum n'annule aucun retrait déjà confirmé. | 시간대를 닫거나 최대 인원을 줄여도 이미 확정된 픽업은 취소되지 않아요.
 Plus d'acompte | 선금 없음
 Madame Cho ne demande plus d'acompte : la proposition n'a plus de case « Acompte », et le site n'en parle plus. Le client paie le prix complet. Une commande qui avait déjà un acompte le garde. | 이제 Madame Cho는 선금을 받지 않아요. 견적에 « 선금 » 칸이 없고, 사이트에도 더 이상 나오지 않아요. 고객은 전체 가격을 내요. 이미 선금이 있던 주문은 그대로 남아요.
-# Paiement en ligne (spécification 006, 28/11/2026)
+# Paiement en ligne (spécification 006, 28/11/2026 ; par Stripe, spécification 012, 07/12/2026)
 Paiement en ligne | 온라인 결제
 Paiements en ligne | 온라인 결제
-Lien de paiement | 결제 링크
-Créer le lien de paiement | 결제 링크 만들기
-Copier le lien | 링크 복사
-Annuler le lien | 링크 취소
 Renvoyer le reçu | 영수증 다시 보내기
 Envoyer le reçu | 영수증 보내기
-J'ai remboursé dans Mollie | Mollie에서 환불했어요
+J'ai remboursé dans Stripe | Stripe에서 환불했어요
 En ligne | 온라인
 Payé en ligne | 온라인 결제 완료
 Paiement reçu | 결제 받음
 Paiement non abouti | 결제 안 됨
-Lien à annuler | 취소할 링크
+Page de paiement à fermer | 닫을 결제 페이지
+Page de paiement | 결제 페이지
 Reçu pas parti | 영수증 안 나감
 Remboursement noté | 환불 기록
-Envoyé, pas encore payé | 보냄, 아직 미결제
+Ouvert, pas encore payé | 열림, 아직 미결제
 Paiement en cours | 결제 중
 Paiement à vérifier | 결제 확인 필요
 carte bancaire | 카드
-Qonto (paiement en ligne) | Qonto (온라인 결제)
+Stripe (paiement en ligne) | Stripe (온라인 결제)
 Paiements | 결제 건수
 Payé TTC | 결제 금액 (부가세 포함)
 Frais estimés | 예상 수수료
-Versé par Mollie | Mollie 입금액
-Mollie verse les paiements quelques jours plus tard, frais déduits. L'écart entre « Payé » et « Versé » n'est pas exactement les frais : il compte aussi les remboursements, les versements à cheval sur deux mois et les sommes que Mollie garde en réserve. Les frais réels sont sur les relevés de Mollie. Les versements viennent de la dernière lecture de Qonto. | Mollie는 며칠 뒤에 수수료를 빼고 결제 금액을 입금해요. « 결제 금액 »과 « Mollie 입금액 »의 차이가 정확히 수수료는 아니에요. 환불, 두 달에 걸친 입금, Mollie가 보류해 둔 금액도 들어가요. 실제 수수료는 Mollie 명세서에 있어요. 입금 내역은 마지막으로 읽은 Qonto에서 가져와요.
+Versé par Stripe | Stripe 입금액
+Stripe verse les paiements quelques jours plus tard, frais déduits. L'écart entre « Payé » et « Versé » n'est pas exactement les frais : il compte aussi les remboursements, les versements à cheval sur deux mois et le délai du premier versement. Les frais réels sont dans le tableau de bord de Stripe. Les versements viennent de la dernière lecture de Qonto. | Stripe는 며칠 뒤에 수수료를 빼고 결제 금액을 입금해요. « 결제 금액 »과 « Stripe 입금액 »의 차이가 정확히 수수료는 아니에요. 환불, 두 달에 걸친 입금, 첫 입금까지 걸리는 시간도 들어가요. 실제 수수료는 Stripe 대시보드에 있어요. 입금 내역은 마지막으로 읽은 Qonto에서 가져와요.
 (payée deux fois). | (두 번 결제됨).
 (payée en ligne puis annulée : Madame Cho ne garde rien). | (온라인 결제 후 취소됨: Madame Cho는 아무것도 받지 않아요).
-Ouvrez Mollie (my.mollie.com) avec le compte de Madame Cho › Transactions › Paiements › touchez le paiement (référence de la commande) › « Rembourser » › montant entier › confirmez. Puis revenez ici et touchez « J'ai remboursé dans Mollie ». | Madame Cho 계정으로 Mollie(my.mollie.com)를 열고 › Transactions › Paiements › 결제(주문 번호)를 누르고 › « Rembourser » › 전체 금액 › 확인하세요. 그다음 여기로 돌아와 « Mollie에서 환불했어요 »를 누르세요.
+Ouvrez Stripe (dashboard.stripe.com) avec le compte de Madame Cho › Paiements › cherchez la référence de la commande › touchez le paiement › « Rembourser » › montant entier › confirmez. Puis revenez ici et touchez « J'ai remboursé dans Stripe ». | Madame Cho 계정으로 Stripe(dashboard.stripe.com)를 열고 › Paiements(결제) › 주문 번호로 검색 › 결제를 누르고 › « Rembourser »(환불) › 전체 금액 › 확인하세요. 그다음 여기로 돌아와 « Stripe에서 환불했어요 »를 누르세요.
 Le reçu n'est pas parti (souci d'envoi). | 영수증이 나가지 않았어요 (발송 문제).
 Pas d'email pour ce client : pas de reçu automatique. | 이 고객은 이메일이 없어서 자동 영수증이 없어요.
 Reçu en cours d'envoi. | 영수증 보내는 중이에요.
-Annuler ce lien ? Le client ne pourra plus payer avec. | 이 링크를 취소할까요? 고객이 더 이상 이 링크로 결제할 수 없어요.
-Pour un client sans email : copiez le lien et envoyez-le par SMS ou WhatsApp depuis votre téléphone. | 이메일이 없는 고객: 링크를 복사해서 휴대폰으로 SMS나 WhatsApp으로 보내세요.
-Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Qonto au moment de l'envoi. | 고객은 픽업 때나 이체로도 결제할 수 있어요. 이메일에 그렇게 적혀 있어요. 링크는 보낼 때 Qonto에서 만들어져요.
-Lien de paiement créé : copiez-le dans « Paiement en ligne ». | 결제 링크를 만들었어요. « 온라인 결제 »에서 복사하세요.
-Ce lien n'est plus ouvert : rechargez la page. | 이 링크는 더 이상 열려 있지 않아요. 페이지를 새로 고치세요.
+Fermer la page de paiement | 결제 페이지 닫기
+Fermer cette page de paiement ? Le client ne pourra plus payer avec. | 이 결제 페이지를 닫을까요? 고객이 더 이상 이 페이지로 결제할 수 없어요.
+Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Stripe au moment de l'envoi. | 고객은 픽업 때나 이체로도 결제할 수 있어요. 이메일에 그렇게 적혀 있어요. 링크는 보낼 때 Stripe에서 만들어져요.
+Cette page de paiement n'est plus ouverte : rechargez la page. | 이 결제 페이지는 더 이상 열려 있지 않아요. 페이지를 새로 고치세요.
 Trop tard : le client venait de payer. Le paiement est noté. | 늦었어요. 고객이 방금 결제했어요. 결제를 기록했어요.
-Lien annulé : le client ne peut plus payer avec. | 링크를 취소했어요. 고객이 더 이상 이 링크로 결제할 수 없어요.
+Page de paiement fermée : le client ne peut plus payer avec. | 결제 페이지를 닫았어요. 고객이 더 이상 이 페이지로 결제할 수 없어요.
 Pas de paiement en ligne à reprendre : rechargez la page. | 다시 처리할 온라인 결제가 없어요. 페이지를 새로 고치세요.
 Reçu envoyé au client. Une copie arrive dans contact@madamecho.com. | 고객에게 영수증을 보냈어요. 사본이 contact@madamecho.com으로 와요.
 Le reçu n'est pas parti : réessayez dans un moment. | 영수증이 나가지 않았어요. 잠시 뒤에 다시 해 보세요.
@@ -2168,11 +2164,11 @@ Rien à rembourser sur cette commande : rechargez la page. | 이 주문은 환�
 Confirmation envoyée au client. | 고객에게 확정 이메일을 보냈어요.
 Une copie arrive dans contact@madamecho.com. | 사본이 contact@madamecho.com으로 와요.
 Confirmation envoyée au client, avec le bouton « Payer en ligne ». | 고객에게 « Payer en ligne » 버튼과 함께 확정 이메일을 보냈어요.
-Qonto n'a pas répondu : elle est partie sans le bouton « Payer en ligne » (vous pourrez créer le lien plus bas, dans « Paiement en ligne »). | Qonto가 응답하지 않아서 « Payer en ligne » 버튼 없이 보냈어요 (아래 « 온라인 결제 »에서 링크를 만들 수 있어요).
-Un lien de paiement en ligne n'a pas pu être annulé (Qonto ne répond pas) : rien n'a été supprimé, réessayez dans un moment. | 온라인 결제 링크를 취소하지 못했어요 (Qonto가 응답하지 않아요). 아무것도 삭제하지 않았어요. 잠시 뒤에 다시 해 보세요.
+Stripe n'a pas répondu : elle est partie sans le bouton « Payer en ligne ». | Stripe가 응답하지 않아서 « Payer en ligne » 버튼 없이 보냈어요.
+Une page de paiement en ligne n'a pas pu être fermée (Stripe ne répond pas) : rien n'a été supprimé, réessayez dans un moment. | 온라인 결제 페이지를 닫지 못했어요 (Stripe가 응답하지 않아요). 아무것도 삭제하지 않았어요. 잠시 뒤에 다시 해 보세요.
 Le client a payé en ligne : la commande reste pour les comptes. | 고객이 온라인으로 결제했어요. 회계를 위해 주문을 남겨 둬요.
 Annulez-la plutôt. | 대신 취소하세요.
-Plusieurs paiements en ligne : remboursez chacun d'eux dans Mollie. | 온라인 결제가 여러 건이에요. Mollie에서 하나씩 모두 환불하세요.
+Plusieurs paiements en ligne : remboursez chacun d'eux dans Stripe. | 온라인 결제가 여러 건이에요. Stripe에서 하나씩 모두 환불하세요.
 Pas de reçu tant que le paiement n'est pas vérifié. | 결제를 확인하기 전에는 영수증이 나가지 않아요.
 Le reçu est déjà en cours d'envoi. | 영수증을 이미 보내는 중이에요.
 Commande remise (payée en ligne). | 전달 완료로 기록했어요 (온라인 결제됨).
@@ -2182,51 +2178,66 @@ Pour un remboursement, voyez le cadre « Paiement en ligne ». | 환불은 « �
 Reçu du paiement en ligne pas confirmé : regardez dans les Échanges s'il est parti, sinon touchez « Envoyer le reçu » dans « Paiement en ligne ». | 온라인 결제 영수증 발송이 확인되지 않았어요. 주고받은 메일에서 나갔는지 보고, 안 나갔으면 « 온라인 결제 »에서 « 영수증 보내기 »를 누르세요.
 Rien n'a été retiré. | 아무것도 해제하지 않았어요.
 Paiement en ligne à vérifier : montant différent de celui de la commande | 온라인 결제 확인 필요: 주문 금액과 달라요
-Rien n'a été noté payé ni confirmé : regardez le paiement dans Mollie, appelez le client si besoin, puis notez le paiement à la main. | 결제 완료나 확정으로 적지 않았어요. Mollie에서 결제를 확인하고, 필요하면 고객에게 전화한 뒤 직접 결제를 적으세요.
+Paiement en ligne à vérifier : Stripe annonce un paiement dans une autre devise ou du mode test. | 온라인 결제 확인 필요: Stripe가 다른 통화나 테스트 모드의 결제를 알려 왔어요.
+Rien n'a été noté payé ni confirmé : regardez le paiement dans Stripe, appelez le client si besoin, puis notez le paiement à la main. | 결제 완료나 확정으로 적지 않았어요. Stripe에서 결제를 확인하고, 필요하면 고객에게 전화한 뒤 직접 결제를 적으세요.
 Confirmée : payée en ligne sur le site | 확정: 사이트에서 온라인 결제됨
 payée en ligne sur le site | 사이트에서 온라인 결제됨
 Plage dépassée par une commande payée en ligne | 온라인 결제 주문으로 시간대 인원 초과
 Payée en ligne sur une plage devenue complète entre-temps. | 그사이 꽉 찬 시간대에 온라인 결제가 들어왔어요.
+Bûches du jour dépassées par une commande payée en ligne | 온라인 결제 주문으로 하루 뷔슈 수 초과
+Payée en ligne au-delà du nombre de bûches du jour. | 하루 뷔슈 수를 넘어서 온라인 결제가 들어왔어요.
 Appelez le client si besoin. | 필요하면 고객에게 전화하세요.
 Reçu du paiement en ligne pas parti : à renvoyer depuis la commande | 온라인 결제 영수증이 나가지 않았어요. 주문에서 다시 보내세요
-Paiement en ligne : abonnement aux notifications de Qonto activé | 온라인 결제: Qonto 알림 구독 켬
-Paiement en ligne : droits des liens demandés à Qonto | 온라인 결제: Qonto에 링크 권한 요청
-Paiement en ligne : droits des liens plus demandés | 온라인 결제: 링크 권한 요청 안 함
-Paiement en ligne coupé (notifications retirées, interrupteurs éteints) | 온라인 결제 끔 (알림 해제, 스위치 꺼짐)
 (effacé) | (삭제됨)
-Le client peut payer sa commande en ligne, par carte bancaire ou Apple Pay, grâce aux liens de paiement de Qonto (Mollie). La gestion peut seulement créer et annuler ces liens : ni virement, ni carte, ni facture. Les deux interrupteurs restent éteints tant que vous ne les allumez pas. | 고객이 Qonto(Mollie)의 결제 링크로 주문을 카드나 Apple Pay로 온라인 결제할 수 있어요. 관리 화면은 이 링크를 만들고 취소하는 것만 해요. 이체, 카드, 청구서는 못 해요. 두 스위치는 직접 켜기 전까지 꺼져 있어요.
-Portail développeurs de Qonto, application « Gestion Madame Cho » : ajoutez les droits payment_link.read, payment_link.write et webhook, puis cochez ci-dessous. | Qonto 개발자 포털, « Gestion Madame Cho » 앱: payment_link.read, payment_link.write, webhook 권한을 추가한 뒤 아래에 체크하세요.
-Les droits sont ajoutés dans le portail | 포털에 권한을 추가했어요
-Reliez de nouveau l'espace « Madame CHO » (cadre Qonto ci-dessus) : Qonto demande d'accepter les nouveaux droits. | « Madame CHO » 공간을 다시 연결하세요 (위의 Qonto 칸). Qonto가 새 권한을 승인해 달라고 해요.
-Activez les notifications : Qonto préviendra la gestion à chaque paiement. | 알림을 켜세요. 결제가 있을 때마다 Qonto가 관리 화면에 알려 줘요.
-Activer le paiement en ligne | 온라인 결제 켜기
-Couper le paiement en ligne | 온라인 결제 끄기
-Couper le paiement en ligne ? Les deux interrupteurs s'éteignent ; les liens déjà envoyés restent payables jusqu'à leur échéance. | 온라인 결제를 끌까요? 두 스위치가 꺼지고, 이미 보낸 링크는 기한까지 결제할 수 있어요.
-Interrupteurs et réglages | 스위치와 설정
-Les interrupteurs s'allument une fois les trois étapes faites. | 스위치는 세 단계를 모두 마친 뒤에 켤 수 있어요.
-Bouton « Payer en ligne » dans la confirmation (commandes de particuliers confirmées) | 확정 이메일의 « Payer en ligne » 버튼 (확정된 개인 주문)
-« Commander et payer » sur le site (gâteaux de la carte, plage libre) | 사이트의 « Commander et payer » (메뉴 케이크, 여유 있는 시간대)
-« Commander et payer » attend aussi que les demandes du site s'enregistrent dans la gestion. | « Commander et payer »는 사이트 문의가 관리 화면에 저장되어야 작동해요.
+Les bûches se réservent en payant en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. La gestion peut seulement ouvrir une page de paiement et la fermer : ni remboursement, ni virement. Rien n'est proposé aux clients tant que l'interrupteur est éteint. | 뷔슈는 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 하면서 예약해요. 관리 화면은 결제 페이지를 열고 닫는 것만 할 수 있어요. 환불도 이체도 하지 않아요. 스위치가 꺼져 있는 동안에는 고객에게 아무것도 보이지 않아요.
+Clé limitée de Stripe | Stripe 제한 키
+Remplacer la clé limitée | 제한 키 바꾸기
+Gardée hors du site, jamais réaffichée. | 사이트 밖에 보관되고 다시 보이지 않아요.
+Vérifier et enregistrer | 확인하고 저장
+Clé secrète de signature | 서명 비밀 키
+Remplacer la clé secrète de signature | 서명 비밀 키 바꾸기
+Interrupteur et réglages | 스위치와 설정
+L'interrupteur s'allume une fois la clé et la clé secrète de signature enregistrées, et le nombre de bûches par jour donné. | 키와 서명 비밀 키를 저장하고 하루 뷔슈 수를 적으면 스위치를 켤 수 있어요.
+« Réserver et payer » sur le site, pour un panier de bûches seulement | 사이트의 « Réserver et payer » (뷔슈만 담은 장바구니)
+« Réserver et payer » attend aussi que les demandes du site s'enregistrent dans la gestion. | « Réserver et payer »는 사이트 문의가 관리 화면에 저장되어야 작동해요.
+Bûches au plus par jour de retrait | 픽업 날 하루 최대 뷔슈 수
 Montant minimum (€) | 최소 금액 (€)
 Place retenue pendant le paiement (minutes) | 결제하는 동안 자리 잡아 두는 시간 (분)
 Frais estimés : pourcentage | 예상 수수료: 퍼센트
 Frais estimés : fixe par paiement (€) | 예상 수수료: 결제당 고정 (€)
-Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont sur les relevés de Mollie. | 이 요율은 결제마다 수수료를 어림하는 데만 써요. 실제 수수료는 Mollie 명세서에 있어요.
-Noté. Reliez maintenant de nouveau l'espace « Madame CHO » dans le cadre Qonto : Qonto demandera d'accepter les nouveaux droits. | 기록했어요. 이제 Qonto 칸에서 « Madame CHO » 공간을 다시 연결하세요. Qonto가 새 권한을 승인해 달라고 할 거예요.
-Noté : la gestion ne demandera plus les droits des liens. | 기록했어요. 관리 화면이 더 이상 링크 권한을 요청하지 않아요.
-Paiement en ligne activé chez Qonto. Allumez maintenant le ou les interrupteurs. | Qonto에서 온라인 결제를 켰어요. 이제 스위치를 켜세요.
-Paiement en ligne coupé. Les liens déjà envoyés restent payables jusqu'à leur échéance ; la gestion les relit chaque heure et envoie encore leurs reçus. | 온라인 결제를 껐어요. 이미 보낸 링크는 기한까지 결제할 수 있고, 관리 화면이 매시간 다시 확인하고 영수증도 계속 보내요.
+Le nombre de bûches compte les retraits confirmés et les paiements en cours ; au-delà, le site ne propose plus de payer pour ce jour-là. Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont dans le tableau de bord de Stripe. | 뷔슈 수에는 확정된 픽업과 결제 중인 주문이 들어가요. 그 수를 넘으면 그날은 사이트에서 결제를 받지 않아요. 요율은 결제마다 수수료를 어림하는 데만 써요. 실제 수수료는 Stripe 대시보드에 있어요.
+Couper le paiement en ligne | 온라인 결제 끄기
+Couper le paiement en ligne ? Le site ne propose plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu'à leur fin. | 온라인 결제를 끌까요? 사이트에서 더 이상 결제를 받지 않아요. 이미 열린 결제 페이지는 끝날 때까지 계속 확인해요.
+Effacer les clés de Stripe | Stripe 키 지우기
+Effacer la clé et la clé secrète de Stripe de la gestion ? Le paiement en ligne s'éteint. | 관리 화면에서 Stripe 키와 서명 비밀 키를 지울까요? 온라인 결제가 꺼져요.
+Clé enregistrée, mais elle a plus de droits que nécessaire : dans Stripe, ne laissez que « Checkout Sessions » sur « Écriture », puis collez-la de nouveau. | 키를 저장했지만 필요한 것보다 권한이 많아요. Stripe에서 « Checkout Sessions »만 « Écriture »(쓰기)로 두고 다시 붙여 넣으세요.
+Clé de Stripe vérifiée et enregistrée. | Stripe 키를 확인하고 저장했어요.
+Clé secrète de signature enregistrée : Stripe peut prévenir la gestion à chaque paiement. | 서명 비밀 키를 저장했어요. 이제 결제가 있을 때마다 Stripe가 관리 화면에 알려 줘요.
+Des pages de paiement sont encore ouvertes : touchez d'abord « Couper le paiement en ligne », puis revenez dans une heure. Rien n'a été effacé. | 아직 열린 결제 페이지가 있어요. 먼저 « 온라인 결제 끄기 »를 누르고 한 시간 뒤에 다시 오세요. 아무것도 지우지 않았어요.
+Clés de Stripe effacées. Supprimez aussi la clé dans Stripe (dashboard.stripe.com/apikeys). | Stripe 키를 지웠어요. Stripe(dashboard.stripe.com/apikeys)에서도 키를 삭제하세요.
+Paiement en ligne coupé. Les pages de paiement déjà ouvertes restent suivies jusqu'à leur fin, et leurs reçus partent. | 온라인 결제를 껐어요. 이미 열린 결제 페이지는 끝날 때까지 계속 확인하고, 영수증도 나가요.
 Paiement en ligne coupé. | 온라인 결제를 껐어요.
-Les liens déjà envoyés restent payables jusqu'à leur échéance ; la gestion les relit chaque heure et envoie encore leurs reçus. | 이미 보낸 링크는 기한까지 결제할 수 있고, 관리 화면이 매시간 다시 확인하고 영수증도 계속 보내요.
-Qonto n'a pas confirmé le retrait des notifications : retirez-les aussi dans le portail développeurs de Qonto. | Qonto가 알림 해제를 확인해 주지 않았어요. Qonto 개발자 포털에서도 해제하세요.
+Rien n'a été changé : bûches par jour entre 1 et 500, place retenue entre 30 et 60 minutes, minimum entre 1 et 1 000 €, pourcentage entre 0 et 10, fixe entre 0 et 5 €. | 바뀐 것은 없어요. 하루 뷔슈 수는 1~500, 자리 잡아 두는 시간은 30~60분, 최소 금액은 1~1 000 €, 퍼센트는 0~10, 고정 수수료는 0~5 €예요.
+L'interrupteur reste éteint : donnez d'abord le nombre de bûches au plus par jour. | 스위치는 꺼진 채로 있어요. 먼저 하루 최대 뷔슈 수를 적으세요.
+L'interrupteur reste éteint tant que la clé et la clé secrète de Stripe ne sont pas enregistrées. | Stripe 키와 서명 비밀 키를 저장할 때까지 스위치는 꺼진 채로 있어요.
+Paiement en ligne : clé limitée de Stripe enregistrée | 온라인 결제: Stripe 제한 키 저장
+Paiement en ligne : clé limitée de Stripe enregistrée (avec plus de droits que nécessaire) | 온라인 결제: Stripe 제한 키 저장 (필요한 것보다 권한이 많음)
+Paiement en ligne : clé secrète des notifications de Stripe enregistrée | 온라인 결제: Stripe 알림 서명 비밀 키 저장
+Paiement en ligne : clés de Stripe effacées, interrupteur éteint | 온라인 결제: Stripe 키 삭제, 스위치 꺼짐
+Paiement en ligne coupé (interrupteur éteint) | 온라인 결제 끔 (스위치 꺼짐)
+Paiement en ligne : « Réserver et payer » allumé | 온라인 결제: « Réserver et payer » 켬
+Paiement en ligne : « Réserver et payer » éteint | 온라인 결제: « Réserver et payer » 끔
+Les bûches payées en ligne | 온라인으로 결제하는 뷔슈
+Les bûches de Noël pourront se réserver en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Une bûche payée arrive déjà confirmée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Vous choisissez le nombre de bûches au plus par jour. Les autres gâteaux restent des demandes. Le paiement en ligne reste éteint tant qu'il n'est pas allumé dans Paramètres › Paiement en ligne. | 이제 크리스마스 뷔슈는 사이트에서 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 하면서 예약할 수 있어요. 결제된 뷔슈는 시간대와 함께 이미 확정된 상태로 들어오고, 고객은 영수증이 되는 확정 이메일을 자동으로 받아요. 답장할 것은 없어요. 하루 최대 뷔슈 수는 직접 정해요. 다른 케이크는 계속 문의로 들어와요. 온라인 결제는 설정 › 온라인 결제에서 켜기 전까지 꺼져 있어요.
+# Historique de la spécification 006 (liens de paiement de Qonto, jamais allumés) : textes gardés pour les événements déjà écrits
+Paiement en ligne : abonnement aux notifications de Qonto activé | 온라인 결제: Qonto 알림 구독 켬
+Paiement en ligne : droits des liens demandés à Qonto | 온라인 결제: Qonto에 링크 권한 요청
+Paiement en ligne : droits des liens plus demandés | 온라인 결제: 링크 권한 요청 안 함
+Paiement en ligne coupé (notifications retirées, interrupteurs éteints) | 온라인 결제 끔 (알림 해제, 스위치 꺼짐)
 Paiement en ligne : Qonto n'a pas confirmé le retrait de l'abonnement aux notifications (à retirer dans le portail développeurs de Qonto) | 온라인 결제: Qonto가 알림 구독 해제를 확인해 주지 않았어요 (Qonto 개발자 포털에서 해제하세요)
-Rien n'a été changé : minimum entre 1 et 1 000 €, retenue entre 10 et 60 minutes, pourcentage entre 0 et 10, fixe entre 0 et 5 €. | 바뀐 것은 없어요. 최소 금액은 1~1 000 €, 자리 잡아 두는 시간은 10~60분, 퍼센트는 0~10, 고정 수수료는 0~5 €예요.
-Les interrupteurs restent éteints tant que les trois étapes ne sont pas faites. | 세 단계를 마칠 때까지 스위치는 꺼진 채로 있어요.
-Le paiement en ligne | 온라인 결제
-Vos clients pourront payer en ligne, par carte bancaire ou Apple Pay, grâce aux liens de paiement de Qonto : avec le bouton « Payer en ligne » du mail de confirmation, ou en commandant des gâteaux de la carte directement sur le site. Une commande payée sur le site arrive déjà confirmée. Le paiement en ligne reste éteint tant qu'il n'est pas allumé dans Paramètres › Paiement en ligne. | 고객이 Qonto 결제 링크로 카드나 Apple Pay로 온라인 결제를 할 수 있게 돼요. 확정 이메일의 « Payer en ligne » 버튼으로, 또는 사이트에서 메뉴 케이크를 바로 주문하면서요. 사이트에서 결제된 주문은 이미 확정된 상태로 들어와요. 온라인 결제는 설정 › 온라인 결제에서 켜기 전까지 꺼져 있어요.
 # Qonto (Paramètres), textes de la mise en place
 Portail développeurs de Qonto, compte de Youngmi : application « Gestion Madame Cho », cas d'usage « Automate your business operations », accès OAuth 2.0. | Qonto 개발자 포털, Youngmi 계정: « Gestion Madame Cho » 앱, 사용 사례 « Automate your business operations », OAuth 2.0 접근.
-Droits : organization.read, client_invoices.read et offline_access ; pour le paiement en ligne, aussi payment_link.read, payment_link.write et webhook ; rien d'autre. | 권한: organization.read, client_invoices.read, offline_access. 온라인 결제에는 payment_link.read, payment_link.write, webhook도 필요해요. 그 밖에는 없어요.
+Droits : organization.read, client_invoices.read et offline_access ; rien d'autre. | 권한: organization.read, client_invoices.read, offline_access. 그 밖에는 없어요.
 Adresse de retour (Redirect URI) : | 돌아올 주소 (Redirect URI):
 Collez ici le Client ID et le Client Secret de Production. Le secret est gardé hors du site et jamais réaffiché. | 여기에 Production의 Client ID와 Client Secret을 붙여 넣으세요. 비밀 키는 사이트 밖에 보관되고 다시 보이지 않아요.
 Aucun compte bancaire (facturation seulement) | 은행 계좌 없음 (청구서만)
@@ -2237,11 +2248,11 @@ TXT;
 /* ---------- Dates, heures, durées ---------- */
 /** « 06/11/2026 à 21 h 09 », « 02/09/2026 », « dimanche 1 novembre », « 6 novembre 2026 », « dim. 1 nov. » → coréen. */
 /* ---------- Paiement en ligne (spécification 006, 28/11/2026) ---------- */
-/** Les moyens nommés dans l'historique du paiement en ligne (Qonto, et MOYENS en minuscules pour « Payée deux fois »). */
+/** Les moyens nommés dans l'historique du paiement en ligne (carte bancaire chez Stripe, et MOYENS en minuscules pour « Payée deux fois »). */
 const KO_PAIEMENT_MOYENS = ['carte bancaire' => '카드', 'Apple Pay' => 'Apple Pay', 'PayPal' => 'PayPal', 'iDEAL' => 'iDEAL', 'virement' => '계좌 이체',
                             'carte (tap to pay)' => '카드 (Tap to Pay)', 'espèces' => '현금', 'autre' => '기타', 'autrement' => '다른 방법',
                             'en ligne' => '온라인', 'moyen non noté' => '결제 수단 미기록'];
-/** Pourquoi un lien est annulé, un paiement n'aboutit pas, ou un lien ne peut pas être créé (paiement.php). */
+/** Pourquoi une page de paiement est fermée, un paiement n'aboutit pas, ou un lien ne peut pas être créé (paiement.php). */
 const KO_PAIEMENT_RAISONS = ['commande annulée' => '주문 취소', 'commande remise' => '전달 완료된 주문', 'commande sans suite' => '진행 안 된 주문',
                              'commande payée autrement' => '다른 방법으로 결제됨', 'prix changé' => '가격 변경', 'délai de paiement dépassé' => '결제 시간 초과',
                              'le client a choisi d\'envoyer sa demande sans payer' => '고객이 결제 없이 문의를 보내기로 함', 'commande supprimée' => '주문 삭제',
@@ -2249,7 +2260,29 @@ const KO_PAIEMENT_RAISONS = ['commande annulée' => '주문 취소', 'commande r
                              'lien expiré chez Qonto' => 'Qonto에서 링크 만료', 'lien annulé' => '링크 취소됨', 'commande effacée' => '삭제된 주문',
                              'les professionnels paient sur facture' => '업체는 청구서로 결제해요', 'déjà payée' => '이미 결제됨', 'un paiement en ligne est déjà arrivé' => '온라인 결제가 이미 들어왔어요',
                              'la commande n\'est pas confirmée' => '주문이 확정되지 않았어요', 'pas encore de prix final' => '아직 최종 가격이 없어요',
-                             'le client est en train de payer avec le lien déjà envoyé : attendez quelques minutes' => '고객이 이미 보낸 링크로 결제하는 중이에요. 몇 분 기다리세요'];
+                             'le client est en train de payer avec le lien déjà envoyé : attendez quelques minutes' => '고객이 이미 보낸 링크로 결제하는 중이에요. 몇 분 기다리세요',
+                             'page de paiement expirée chez Stripe' => 'Stripe에서 결제 페이지 만료', 'le paiement en ligne depuis la commande est suspendu' => '주문에서 하는 온라인 결제는 잠시 멈췄어요'];
+/** Les erreurs de Stripe et les refus de clé (paiement.php : stripe_erreur, stripe_cle_refus, stripe_secret_refus), en clair. */
+const KO_STRIPE_ERREURS = ['clé refusée par Stripe (supprimée, expirée ou mal copiée)' => 'Stripe가 키를 거부했어요 (삭제됐거나, 만료됐거나, 잘못 복사됐어요)',
+                           'la clé n\'a pas le droit « Checkout Sessions : écriture » chez Stripe' => '이 키에는 Stripe의 « Checkout Sessions: 쓰기 » 권한이 없어요',
+                           'inconnu chez Stripe (autre compte, ou mode test)' => 'Stripe에 없어요 (다른 계정이거나 테스트 모드예요)',
+                           'trop de demandes à Stripe, réessayez dans une minute' => 'Stripe에 요청이 너무 많아요. 1분 뒤에 다시 해 보세요',
+                           'Stripe a un souci de son côté, réessayez plus tard' => 'Stripe 쪽에 문제가 있어요. 나중에 다시 해 보세요',
+                           'impossible de joindre Stripe' => 'Stripe에 연결할 수 없어요', 'clé de Stripe absente' => 'Stripe 키가 없어요', 'cURL manque sur ce serveur' => '이 서버에 cURL이 없어요',
+                           'réponse inattendue de Stripe (session)' => 'Stripe의 예상하지 못한 응답 (세션)', 'réponse inattendue de Stripe (état de la session)' => 'Stripe의 예상하지 못한 응답 (세션 상태)',
+                           'identifiant de session illisible' => '세션 번호를 읽을 수 없어요',
+                           'c\'est une clé secrète, qui peut tout faire dans Stripe : créez une clé limitée (elle commence par rk_live_), avec le seul droit « Checkout Sessions : écriture »'
+                               => 'Stripe에서 모든 것을 할 수 있는 비밀 키예요. « Checkout Sessions: 쓰기 » 권한만 있는 제한 키(rk_live_로 시작)를 만드세요',
+                           'c\'est la clé publiable : il faut une clé limitée (elle commence par rk_live_)' => '공개 키예요. 제한 키(rk_live_로 시작)가 필요해요',
+                           'ce n\'est pas une clé limitée de Stripe (elle commence par rk_live_, sans espace)' => 'Stripe 제한 키가 아니에요 (rk_live_로 시작하고 띄어쓰기가 없어요)',
+                           'en essai, seulement une clé de test (rk_test_)' => '테스트에서는 테스트 키(rk_test_)만 써요',
+                           'c\'est une clé du mode test : il faut celle du mode réel (rk_live_)' => '테스트 모드 키예요. 실제 모드 키(rk_live_)가 필요해요',
+                           'collez la clé secrète de signature telle que Stripe l\'affiche : elle commence par whsec_, sans espace' => 'Stripe에 보이는 그대로 서명 비밀 키를 붙여 넣으세요. whsec_로 시작하고 띄어쓰기가 없어요'];
+function coreen_stripe_erreur(string $s): ?string {
+    if (isset(KO_STRIPE_ERREURS[$s])) return KO_STRIPE_ERREURS[$s];
+    if (preg_match('/^réponse inattendue de Stripe \(code (\d+)((?:, [A-Za-z0-9_\[\]]+)*)\)$/u', $s, $m)) return 'Stripe의 예상하지 못한 응답 (코드 ' . $m[1] . $m[2] . ')';
+    return null;
+}
 /** « 40 € par carte bancaire, le 28/11/2026 à 01 h 50 » → « 40 € (카드), 2026. 11. 28. 01:50 » ; null si un morceau est inconnu. */
 function coreen_paiement_detail(string $s): ?string {
     if (!preg_match('/^([−-]?\d[\d ]*(?:,\d{1,2})? €)(?: par (.+?))?, le (.+)$/u', $s, $m) || ($d = coreen_date($m[3])) === null) return null;
@@ -2258,6 +2291,7 @@ function coreen_paiement_detail(string $s): ?string {
 function coreen_paiement_raison(string $s): ?string {
     if (isset(KO_PAIEMENT_RAISONS[$s])) return KO_PAIEMENT_RAISONS[$s];
     if (preg_match('/^annulé par (.+)$/u', $s, $m)) return $m[1] . ' 취소';
+    if (preg_match('/^fermée par (.+)$/u', $s, $m)) return $m[1] . ' 닫음';
     if (preg_match('/^montant sous le minimum du paiement en ligne \((.+)\)$/u', $s, $m)) return '온라인 결제 최소 금액(' . $m[1] . ')보다 적어요';
     return null;
 }
@@ -2286,8 +2320,9 @@ function coreen_date(string $s): ?string {
 function coreen_encaissements(string $s): ?string {
     $l = [];
     foreach (explode(' + ', $s) as $x) {
-        if (!preg_match('~^(Tap to Pay|[Rr]emise de chèques|[Vv]irement|[Vv]ersement des paiements en ligne \(Mollie\)) du (\d{2}/\d{2}/\d{4}) \((.+)\)$~u', trim($x), $m) || ($d = coreen_date($m[2])) === null) return null;
+        if (!preg_match('~^(Tap to Pay|[Rr]emise de chèques|[Vv]irement|[Vv]ersement des paiements en ligne \((?:Stripe|Mollie)\)) du (\d{2}/\d{2}/\d{4}) \((.+)\)$~u', trim($x), $m) || ($d = coreen_date($m[2])) === null) return null;
         $l[] = match (mb_strtolower($m[1])) { 'tap to pay' => $d . ' Tap to Pay 입금', 'remise de chèques' => $d . ' 수표 입금',
+                                              'versement des paiements en ligne (stripe)' => $d . ' 온라인 결제 입금 (Stripe)',
                                               'versement des paiements en ligne (mollie)' => $d . ' 온라인 결제 입금 (Mollie)', default => $d . ' 이체' } . ' (' . $m[3] . ')';
     }
     return implode(' + ', $l);
@@ -2427,62 +2462,72 @@ function coreen_motifs(): array {
             ? '지금은 할 수 없어요: ' . KO_PROPOSITION_RAISONS[$m[1]] . '. 어시스턴트에게 다시 부탁하세요.' : null],
         // Une indispo seule, écrite en toutes lettres (carte de l'assistant)
         ['/^.+, (?:toute la journée|\d{1,2} h(?: \d{2})? – \d{1,2} h(?: \d{2})?)(?: \(.*\))?$/us', fn($m) => $indispo($m[0])],
-        // Paiement en ligne (spécification 006, 28/11/2026)
-        ['/^Lien de paiement en ligne créé : (' . $E . ')$/u', fn($m) => '온라인 결제 링크 만듦: ' . $m[1]],
-        ['/^Lien de paiement en ligne annulé \((.+)\)$/u', fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '온라인 결제 링크 취소 (' . $r . ')' : null],
-        ['/^Lien de paiement en ligne à annuler \((.+)\) : Qonto n\'a pas répondu, réessayez depuis la commande$/u',
-            fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '취소할 온라인 결제 링크 (' . $r . '): Qonto가 응답하지 않았어요. 주문에서 다시 해 보세요' : null],
+        // Paiement en ligne (spécification 006, 28/11/2026 ; par Stripe, spécification 012, 07/12/2026)
+        ['/^Page de paiement en ligne fermée \((.+)\)$/u', fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '온라인 결제 페이지 닫음 (' . $r . ')' : null],
+        ['/^Page de paiement en ligne à fermer \((.+)\) : Stripe n\'a pas répondu, réessayez depuis la commande$/u',
+            fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '닫아야 할 온라인 결제 페이지 (' . $r . '): Stripe가 응답하지 않았어요. 주문에서 다시 해 보세요' : null],
         ['/^Paiement en ligne non abouti \((.+)\) : demande à traiter comme les autres$/u',
             fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '온라인 결제 안 됨 (' . $r . '): 다른 문의처럼 처리하세요' : null],
         ['/^Paiement en ligne reçu : (.+)$/u', fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '온라인 결제 받음: ' . $x : null],
         ['/^Payé en ligne : (.+)$/u', fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '온라인 결제 완료: ' . $x : null],
-        ['/^Paiement en ligne remboursé dans Mollie : (' . $E . ')$/u', fn($m) => 'Mollie에서 온라인 결제 환불: ' . $m[1]],
+        ['/^Paiement en ligne remboursé dans (Stripe|Mollie) : (' . $E . ')$/u', fn($m) => $m[1] . '에서 온라인 결제 환불: ' . $m[2]],
         ['/^Le client a accepté les conditions de commande et paie en ligne sur le site \((' . $E . ')\) : place retenue jusqu\'à (\d{2}:\d{2})$/u',
             fn($m) => '고객이 주문 조건에 동의하고 사이트에서 온라인 결제 중 (' . $m[1] . '): ' . $m[2] . '까지 자리를 잡아 둠'],
-        ['/^Paiement en ligne à vérifier : (' . $E . ') reçus avec un lien créé avant un changement de prix ; la commande vaut maintenant (' . $E . ')\.$/u',
-            fn($m) => '온라인 결제 확인 필요: 가격이 바뀌기 전에 만든 링크로 ' . $m[1] . '을 받았어요. 지금 주문 금액은 ' . $m[2] . '이에요.'],
+        ['/^Paiement en ligne à vérifier : (' . $E . ') reçus avec une page de paiement créée avant un changement de prix ; la commande vaut maintenant (' . $E . ')\.$/u',
+            fn($m) => '온라인 결제 확인 필요: 가격이 바뀌기 전에 연 결제 페이지로 ' . $m[1] . '을 받았어요. 지금 주문 금액은 ' . $m[2] . '이에요.'],
         ['/^Elle est partie sans le bouton « Payer en ligne » : (.+)\.$/u',
             fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '« Payer en ligne » 버튼 없이 보냈어요: ' . $r . '.' : null],
         ['/^Pas de nouveau lien : (.+)\.$/u', fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '새 링크를 만들지 않았어요: ' . $r . '.' : null],
-        ['/^Cet espace sert au paiement en ligne : touchez d\'abord « Couper le paiement en ligne » \(Paramètres › Paiement en ligne\)(?:, puis annulez les (\d+) lien\(s\) encore ouvert\(s\), depuis le cadre « Paiement en ligne » de chaque commande)?\.$/u',
-            fn($m) => '이 공간은 온라인 결제에 쓰여요. 먼저 « 온라인 결제 끄기 »를 누르세요 (설정 › 온라인 결제)' . (($m[1] ?? '') !== '' ? '. 그다음 각 주문의 « 온라인 결제 » 칸에서 아직 열려 있는 링크 ' . $m[1] . '개를 취소하세요' : '') . '.'],
         ['/^Le client est en train de payer en ligne sur le site \(place retenue jusqu\'à (\d{2}:\d{2})\) : attendez avant de lui répondre\.$/u',
             fn($m) => '고객이 지금 사이트에서 온라인 결제 중이에요 (' . $m[1] . '까지 자리를 잡아 둠). 답하기 전에 기다리세요.'],
         ['/^Reçu du paiement en ligne (envoyé automatiquement|renvoyé) à (\S+) : « (.+) »$/u',
             fn($m) => $m[2] . '에게 온라인 결제 영수증 ' . ($m[1] === 'renvoyé' ? '다시 보냄' : '자동 발송') . ': « ' . $m[3] . ' »'],
-        ['/^Payée deux fois : en ligne \((.+)\) et (.+) : (' . $E . ') à rembourser au client dans Mollie\.$/u',
-            fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '두 번 결제됨: 온라인 (' . $x . '), ' . (KO_PAIEMENT_MOYENS[$m[2]] ?? $m[2]) . '. Mollie에서 고객에게 ' . $m[3] . '을 환불하세요.' : null],
-        ['/^Payée en ligne après son annulation \((.+)\) : à rembourser en entier dans Mollie\.$/u',
-            fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '취소 뒤에 온라인으로 결제됨 (' . $x . '). Mollie에서 전액 환불하세요.' : null],
-        ['/^Paiement en ligne à vérifier : Qonto annonce (un montant illisible|' . $E . ') au lieu de (' . $E . ')\.$/u',
-            fn($m) => '온라인 결제 확인 필요: Qonto가 ' . $m[2] . ' 대신 ' . ($m[1] === 'un montant illisible' ? '읽을 수 없는 금액' : $m[1]) . '을 알려 왔어요.'],
+        ['/^Payée deux fois : en ligne \((.+)\) et (.+) : (' . $E . ') à rembourser au client dans Stripe\.$/u',
+            fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '두 번 결제됨: 온라인 (' . $x . '), ' . (KO_PAIEMENT_MOYENS[$m[2]] ?? $m[2]) . '. Stripe에서 고객에게 ' . $m[3] . '을 환불하세요.' : null],
+        ['/^Payée en ligne après son annulation \((.+)\) : à rembourser en entier dans Stripe\.$/u',
+            fn($m) => ($x = coreen_paiement_detail($m[1])) !== null ? '취소 뒤에 온라인으로 결제됨 (' . $x . '). Stripe에서 전액 환불하세요.' : null],
+        ['/^Paiement en ligne à vérifier : Stripe annonce (un montant illisible|' . $E . ') au lieu de (' . $E . ')\.$/u',
+            fn($m) => '온라인 결제 확인 필요: Stripe가 ' . $m[2] . ' 대신 ' . ($m[1] === 'un montant illisible' ? '읽을 수 없는 금액' : $m[1]) . '을 알려 왔어요.'],
+        // Le nombre de bûches du jour (spécification 012, FR-013) : cadre Retrait de la commande, problème signalé
+        ['/^Bûches du (.+) : (\d+) avec cette commande, pour (\d+) au plus par jour\.$/u',
+            fn($m) => ($d = coreen_date($m[1])) !== null ? $d . ' 뷔슈: 이 주문까지 ' . $m[2] . '개, 하루 최대 ' . $m[3] . '개예요.' : null],
+        ['/^Paiement en ligne : bûches au plus par jour : (\d+|pas de nombre)$/u',
+            fn($m) => '온라인 결제: 하루 최대 뷔슈 수: ' . ($m[1] === 'pas de nombre' ? '숫자 없음' : $m[1] . '개')],
         ['/^Paiement en ligne : bouton de la confirmation (allumé|éteint), « Commander et payer » (allumé|éteint)$/u',
             fn($m) => '온라인 결제: 확정 이메일 버튼 ' . ($m[1] === 'allumé' ? '켬' : '끔') . ', « Commander et payer » ' . ($m[2] === 'allumé' ? '켬' : '끔')],
-        ['/^Frais estimés : (' . $E . ') \(barème des Paramètres ; les frais réels sont retenus sur les versements de Mollie\)$/u',
-            fn($m) => '예상 수수료: ' . $m[1] . ' (설정의 요율 기준. 실제 수수료는 Mollie 입금에서 빠져요)'],
-        ['/^Remboursé dans Mollie, noté le (.+) par (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? 'Mollie에서 환불함 · ' . $d . ' 기록 (' . $m[2] . ')' : null],
+        ['/^Frais estimés : (' . $E . ') \(barème des Paramètres ; les frais réels sont retenus sur les versements de Stripe\)$/u',
+            fn($m) => '예상 수수료: ' . $m[1] . ' (설정의 요율 기준. 실제 수수료는 Stripe 입금에서 빠져요)'],
+        ['/^Remboursé dans Stripe, noté le (.+) par (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? 'Stripe에서 환불함 · ' . $d . ' 기록 (' . $m[2] . ')' : null],
         ['/^Reçu envoyé le (.+)\.$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 영수증 보냄.' : null],
         ['/^Payé le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 결제됨' : null],
         ['/^lien créé le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 링크 만듦' : null],
         ['/^commandé sur le site le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 사이트에서 주문' : null],
         ['/^Envoyer le reçu à (\S+) \?$/u', fn($m) => $m[1] . '로 영수증을 보낼까요?'],
         ['/^À rembourser : (' . $E . ')$/u', fn($m) => '환불할 금액: ' . $m[1]],
-        ['/^Le remboursement de (' . $E . ') est bien fait dans Mollie \?$/u', fn($m) => 'Mollie에서 ' . $m[1] . ' 환불을 마쳤나요?'],
+        ['/^Le remboursement de (' . $E . ') est bien fait dans Stripe \?$/u', fn($m) => 'Stripe에서 ' . $m[1] . ' 환불을 마쳤나요?'],
         ['/^Le bouton « Payer en ligne » \((' . $E . ')\) part avec la confirmation\. Pour un client sans email, créez le lien et copiez-le\.$/u',
             fn($m) => '« Payer en ligne » 버튼(' . $m[1] . ')이 확정 이메일과 함께 나가요. 이메일이 없는 고객은 링크를 만들어 복사하세요.'],
         ['/^Pas de paiement en ligne pour cette commande : (.+)\.$/u', fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '이 주문은 온라인 결제를 할 수 없어요: ' . $r . '.' : null],
         ['/^Pas de lien pour cette commande(?: : (.+))?\.$/u',
             fn($m) => ($r = ($m[1] ?? '') === '' ? '' : coreen_paiement_raison($m[1])) !== null ? '이 주문은 결제 링크를 만들 수 없어요' . ($r !== '' ? ': ' . $r : '') . '.' : null],
         ['/^Avec le bouton « Payer en ligne » \((' . $E . ')\)$/u', fn($m) => '« Payer en ligne » 버튼 포함 (' . $m[1] . ')'],
-        ['/^Elle a été payée en ligne : remboursez (' . $E . ') en entier dans Mollie \(cadre « Paiement en ligne »\)\.$/u',
-            fn($m) => '온라인으로 결제된 주문이에요. Mollie에서 ' . $m[1] . ' 전액을 환불하세요 (‘온라인 결제’ 칸).'],
-        ['/^Qonto n\'a pas répondu \((.+)\) : rien n\'a changé, réessayez dans un moment\.$/u', fn($m) => 'Qonto가 응답하지 않았어요 (' . $m[1] . '). 바뀐 것은 없어요. 잠시 뒤에 다시 해 보세요.'],
-        ['/^Qonto n\'a pas accepté \((.+)\) : rien n\'a changé\.$/u', fn($m) => 'Qonto가 받아들이지 않았어요 (' . $m[1] . '). 바뀐 것은 없어요.'],
-        ['/^Espace relié avec ces droits : (.+)\.$/u', fn($m) => '이 권한으로 연결된 공간: ' . $m[1] . '.'],
-        ['/^Notifications de Qonto actives depuis le (.+)\.$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . '부터 Qonto 알림이 켜져 있어요.' : null],
+        ['/^Elle a été payée en ligne : remboursez (' . $E . ') en entier dans Stripe \(cadre « Paiement en ligne »\)\.$/u',
+            fn($m) => '온라인으로 결제된 주문이에요. Stripe에서 ' . $m[1] . ' 전액을 환불하세요 (‘온라인 결제’ 칸).'],
+        ['/^Stripe n\'a pas répondu \((.+)\) : rien n\'a changé, réessayez dans un moment\.$/u',
+            fn($m) => 'Stripe가 응답하지 않았어요 (' . (coreen_stripe_erreur($m[1]) ?? $m[1]) . '). 바뀐 것은 없어요. 잠시 뒤에 다시 해 보세요.'],
+        ['/^Clé non enregistrée : (.+)\.$/u', fn($m) => ($r = coreen_stripe_erreur($m[1])) !== null ? '키를 저장하지 않았어요: ' . $r . '.' : null],
+        ['/^Clé secrète non enregistrée : (.+)\.$/u', fn($m) => ($r = coreen_stripe_erreur($m[1])) !== null ? '서명 비밀 키를 저장하지 않았어요: ' . $r . '.' : null],
+        ['/^Dernière erreur de Stripe, le (.+?) : (.+)\.$/u',
+            fn($m) => ($d = coreen_date($m[1])) !== null && ($r = coreen_stripe_erreur($m[2])) !== null ? $d . ' Stripe 마지막 오류: ' . $r . '.' : null],
+        ['/^Réservée sur le site, paiement en ligne en cours(.*)$/u',
+            fn($m) => ($x = coreen_motif('Demande envoyée par le formulaire du site' . $m[1])) !== null && str_starts_with($x, '사이트 문의 양식으로 접수')
+                ? '사이트에서 예약, 온라인 결제 중' . substr($x, strlen('사이트 문의 양식으로 접수')) : null],
+        // Historique de la spécification 006 (liens de Qonto, jamais allumés) : événements déjà écrits
         ['/^Commande de la carte passée sur le site, paiement en ligne en cours(.*)$/u',
             fn($m) => ($x = coreen_motif('Demande envoyée par le formulaire du site' . $m[1])) !== null && str_starts_with($x, '사이트 문의 양식으로 접수')
                 ? '사이트에서 메뉴 케이크 주문, 온라인 결제 중' . substr($x, strlen('사이트 문의 양식으로 접수')) : null],
+        ['/^Lien de paiement en ligne créé : (' . $E . ')$/u', fn($m) => '온라인 결제 링크 만듦: ' . $m[1]],
+        ['/^Lien de paiement en ligne annulé \((.+)\)$/u', fn($m) => ($r = coreen_paiement_raison($m[1])) !== null ? '온라인 결제 링크 취소 (' . $r . ')' : null],
         // Qonto (Paramètres) : l'espace relié
         ['/^Relié le (.+?) par (.+?)(?: · dernière lecture (.+))?$/u', function ($m) {
             $d = coreen_date($m[1]);

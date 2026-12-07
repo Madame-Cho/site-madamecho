@@ -196,13 +196,13 @@ function page_commande(): void {
             case 'envoyer_confirmation':
                 if (!apercu_a_jour($k, 'confirmation')) break;
                 if ($k['statut'] !== 'confirmee' || !email_valide((string)$k['client_email'])) { flash('erreur', 'Pas d\'email pour ce client, ou la commande n\'est pas confirmée.'); break; }
-                // Le bouton « Payer en ligne » (spécification 006, temps 1) : le lien est créé ou repris au toucher d'« Envoyer » ; si Qonto ne répond
-                // pas, la confirmation part sans bouton et le bandeau le dit
+                // Le bouton « Payer en ligne » (spécification 006, temps 1) : suspendu par la spécification 012 (paiement_propose() est faux) ;
+                // s'il revient, le lien est créé au toucher d'« Envoyer », et si Stripe ne répond pas, la confirmation part sans bouton
                 $payerUrl = ''; $sansBouton = '';
                 if (!empty($_POST['payer']) && paiement_propose($k)) {
                     try { $payerUrl = (string)lien_pour_commande($k)['url']; }
                     catch (\DomainException $e) { $sansBouton = ' Elle est partie sans le bouton « Payer en ligne » : ' . $e->getMessage() . '.'; }
-                    catch (\Throwable $e) { error_log('madamecho gestion paiement : lien pour la confirmation : ' . $e->getMessage()); $sansBouton = ' Qonto n\'a pas répondu : elle est partie sans le bouton « Payer en ligne » (vous pourrez créer le lien plus bas, dans « Paiement en ligne »).'; }
+                    catch (\Throwable $e) { error_log('madamecho gestion paiement : lien pour la confirmation : ' . $e->getMessage()); $sansBouton = ' Stripe n\'a pas répondu : elle est partie sans le bouton « Payer en ligne ».'; }
                 }
                 if (envoyer_mail_commande($k, 'confirmation', ['accueil' => texte('accueil', 1500), 'mot' => texte('mot', 1000), 'paiement_url' => $payerUrl])) {
                     flash_envoi('Confirmation envoyée au client' . ($payerUrl !== '' ? ', avec le bouton « Payer en ligne »' : '') . '. Une copie arrive dans contact@madamecho.com.' . $sansBouton);
@@ -254,8 +254,8 @@ function page_commande(): void {
                 if (texte('confirmation', 12) !== 'SUPPRIMER') { flash('erreur', 'Pour supprimer, tapez SUPPRIMER en majuscules.'); break; }
                 if (!commande_supprimable($k)) { flash('erreur', 'Cette commande a une facture, un paiement rapproché ou un paiement reçu : elle reste pour les comptes. Annulez-la plutôt.'); break; }
                 $ouverts = lignes("SELECT * FROM liens_paiement WHERE commande_id = ? AND etat IN ('open', 'processing') AND paiement_qonto_id IS NULL", [$id]);
-                try { foreach ($ouverts as $o) lien_desactiver($o, 'commande supprimée'); }   // tout lien ouvert est annulé d'abord (spécification 006, FR-005)
-                catch (\Throwable $e) { flash('erreur', 'Un lien de paiement en ligne n\'a pas pu être annulé (Qonto ne répond pas) : rien n\'a été supprimé, réessayez dans un moment.'); break; }
+                try { foreach ($ouverts as $o) lien_desactiver($o, 'commande supprimée'); }   // toute page de paiement ouverte est fermée d'abord (spécification 006, FR-005)
+                catch (\Throwable $e) { flash('erreur', 'Une page de paiement en ligne n\'a pas pu être fermée (Stripe ne répond pas) : rien n\'a été supprimé, réessayez dans un moment.'); break; }
                 if (lien_paye($id)) { flash('erreur', 'Le client a payé en ligne : la commande reste pour les comptes. Annulez-la plutôt.'); break; }
                 q("DELETE FROM retenues WHERE commande_id = ?", [$id]);
                 commande_supprimer($id, une_ligne(texte('motif', 200)) ?: 'essai');
@@ -284,10 +284,10 @@ function page_commande(): void {
                 if ($sort === 'rembourse') commande_paiement($id, 'rembourse', (string)$k['moyen'], null, (string)$k['facture']);
                 elseif ($sort === 'acquis') commentaire('Acompte de ' . euros((int)$k['acompte']) . ' acquis (annulation moins de 24 h avant le retrait).', $id, (int)$k['client_id']);
                 $k2 = commande($id);
-                flash('ok', $k2 && ($r = a_rembourser($k2)) > 0 ? 'Commande annulée. Elle a été payée en ligne : remboursez ' . euros($r) . ' en entier dans Mollie (cadre « Paiement en ligne »).' : 'Commande annulée.');
+                flash('ok', $k2 && ($r = a_rembourser($k2)) > 0 ? 'Commande annulée. Elle a été payée en ligne : remboursez ' . euros($r) . ' en entier dans Stripe (cadre « Paiement en ligne »).' : 'Commande annulée.');
                 break;
             case 'paiement':
-                // Un paiement constaté par Qonto ne se change pas à la main (audit n° 11, C11-05) : le remboursement passe par « Paiement en ligne »
+                // Un paiement constaté par Stripe ne se change pas à la main (audit n° 11, C11-05) : le remboursement passe par « Paiement en ligne »
                 if (paye_en_ligne($k)) {
                     flash('erreur', 'Cette commande est payée en ligne : le paiement ne se change pas à la main. Pour un remboursement, voyez le cadre « Paiement en ligne ». Rien n\'a été changé.');
                     break;
@@ -383,6 +383,8 @@ function page_commande(): void {
                                      'Où' => h(($k['mode'] ?? 'retrait') === 'livraison' ? 'Livraison' : 'Au 4 avenue du Château, 92190 Meudon')])
                       . (($ind = indispo_de_commande($k)) ? '<p class="erreur">' . icone('alerte') . ' Indispo ce jour-là : ' . h(indispo_texte($ind)) . '. Vérifiez avec le client, ou changez la date. <a href="' . h(u('agenda', ['mois' => substr((string)$k['retrait_date'], 0, 7), 'jour' => (string)$k['retrait_date']])) . '#jour">Voir l\'agenda</a></p>' : '')
                       . (in_array($k['statut'], STATUTS_EN_COURS, true) && ($av = plage_avertissement($k)) !== '' ? '<p class="erreur">' . icone('alerte') . ' ' . h($av) . ' <a href="' . h(u('agenda', ['mois' => substr((string)$k['retrait_date'], 0, 7), 'jour' => (string)$k['retrait_date']])) . '#plages">Voir les plages</a></p>' : '')
+                      // Le nombre de bûches du jour (spécification 012, FR-013) : un avertissement, jamais un blocage, à part de celui des plages
+                      . (in_array($k['statut'], STATUTS_EN_COURS, true) && ($ab = buches_avertissement($k)) !== '' ? '<p class="erreur">' . icone('alerte') . ' ' . h($ab) . '</p>' : '')
                       . ((livraison_pro($k) && in_array($k['statut'], STATUTS_EN_COURS, true) && ($de = volumes_distance_etat((int)$k['client_id'])))   // vérifiée avant de livrer (contre-expertise n° 9, constat 3)
                           ? '<p class="erreur">' . icone('alerte') . ' ' . h(volumes_distance_message($de)) . ' <a href="' . h(u('obligations', ['vue' => 'volumes'])) . '#restaurants">Voir les restaurants</a></p>' : '')
                       . agenda_boutons($k));
@@ -511,7 +513,7 @@ function bloc_confirmation_client(array $k): string {
     // confirmation part comme avant
     $payer = paiement_propose($k)
         ? '<label class="case"><input type="checkbox" name="payer" value="1" checked data-apercu="apercu-confirmation"><span>' . h('Avec le bouton « Payer en ligne » (' . euros(montant_du($k)) . ')') . '</span></label>'
-          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Qonto au moment de l\'envoi.') . '</p>'
+          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Stripe au moment de l\'envoi.') . '</p>'
         : '';
     return bloc_mail_client($k, 'confirmation', 'Envoyer la confirmation au client', $payer);
 }

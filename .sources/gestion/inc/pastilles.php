@@ -28,6 +28,9 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
+    ['id' => '2026-12-paiement-buches', 'le' => '2026-12-08', 'titre' => 'Les bûches payées en ligne',
+     'texte' => 'Les bûches de Noël pourront se réserver en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Une bûche payée arrive déjà confirmée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Vous choisissez le nombre de bûches au plus par jour. Les autres gâteaux restent des demandes. Le paiement en ligne reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Paiement en ligne.',
+     'lien' => ['manuel', 'paiement']],
     ['id' => '2026-12-assistant-personnel', 'le' => '2026-12-03', 'titre' => 'L\'assistant personnel sur l\'accueil',
      'texte' => 'Bientôt, en haut de « Aujourd\'hui », votre assistant personnel (une IA mise en place par Olivier) vous laissera de petits messages sur ce qu\'il a relevé, par exemple dans les emails de l\'entreprise : une facture à regarder, un colis à retirer, une échéance. Sous chaque message, touchez « Fait », « À discuter » ou « Plus tard », et ajoutez un mot si vous voulez : votre réponse lui revient. « À discuter » ouvre aussi l\'assistant de la gestion pour en parler tout de suite. Il reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Réponses des clients › Assistant personnel.',
      'lien' => ['manuel', 'aujourdhui']],
@@ -37,9 +40,6 @@ const NOUVEAUTES = [
     ['id' => '2026-11-notifications', 'le' => '2026-11-29', 'titre' => 'Notifications sur le téléphone et la tablette',
      'texte' => 'Une vraie notification du téléphone ou de la tablette, même gestion fermée et écran éteint : nouvelle demande du site, réponse d\'un client, paiement reçu, et à 18 h les rappels de retrait à envoyer. Touchez-la : la gestion s\'ouvre sur la bonne commande. Le texte reste discret : jamais de nom, de montant ni d\'extrait de mail. Pour l\'avoir : Paramètres › Notifications › « Recevoir les notifications sur cet appareil », puis « Autoriser » dans Chrome, sur chaque appareil.',
      'lien' => ['reglages', 'notifications']],
-    ['id' => '2026-11-paiement', 'le' => '2026-11-28', 'titre' => 'Le paiement en ligne',
-     'texte' => 'Vos clients pourront payer en ligne, par carte bancaire ou Apple Pay, grâce aux liens de paiement de Qonto : avec le bouton « Payer en ligne » du mail de confirmation, ou en commandant des gâteaux de la carte directement sur le site. Une commande payée sur le site arrive déjà confirmée. Le paiement en ligne reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Paiement en ligne.',
-     'lien' => ['manuel', 'paiement']],
     ['id' => '2026-11-plages', 'le' => '2026-11-28', 'titre' => 'Les plages de retrait',
      'texte' => 'Le site propose maintenant six plages de retrait, du lundi au samedi : 9 h – 10 h 30, 10 h 30 – 12 h, 12 h – 14 h, 14 h – 16 h, 16 h – 18 h et 18 h – 19 h. Plusieurs clients peuvent venir dans la même plage, jusqu\'à 5 retraits confirmés ; ensuite le site ne la propose plus. Dans l\'Agenda, touchez un jour : « Plages de retrait » montre « 2 sur 5 » pour chaque plage, et vous pouvez la fermer, la rouvrir ou changer son maximum. Le maximum de tous les jours se règle dans Paramètres › Retraits. Le dimanche, plus de retrait sur le site. Sous chaque plage, vous voyez les noms des clients. Une plage complète ou fermée ne se confirme qu\'en cochant « Confirmer quand même », seulement si c\'est convenu avec le client.',
      'lien' => ['agenda', 'plages']],
@@ -106,11 +106,11 @@ function pastille_de(array $e, bool $surCommande): ?array {
             'email_client' => ['change', 'Mail envoyé au client'],
             'avis' => ['change', 'Avis Google'],
             'restauration' => ['change', 'Restaurée'],
-            // Paiement en ligne (spécification 006) : rouge pour un reçu pas parti, un paiement non abouti ou un lien que Qonto n'a pas laissé annuler
+            // Paiement en ligne (spécifications 006 et 012) : rouge pour un reçu pas parti, un paiement non abouti ou une page de paiement que Stripe n'a pas laissé fermer
             'paiement_en_ligne' => str_starts_with((string)$e['texte'], 'Reçu du paiement en ligne pas parti') ? ['action', 'Reçu pas parti']
                                  : ['change', (string)$e['nouveau'] === 'rembourse' ? 'Remboursement noté' : 'Payé en ligne'],
             'paiement_non_abouti' => ['action', 'Paiement non abouti'],
-            'paiement_lien' => (string)$e['nouveau'] === '' ? ['action', 'Lien à annuler'] : ['change', 'Lien de paiement'],
+            'paiement_lien' => (string)$e['nouveau'] === '' ? ['action', 'Page de paiement à fermer'] : ['change', 'Page de paiement'],
             default => null,
         };
     }

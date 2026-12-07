@@ -1,6 +1,6 @@
 {
  "": {
-  "empreinte": "5724ba50ee7a5967",
+  "empreinte": "1d13622355a99bfa",
   "date": "2026-12-07"
  },
  "carte/": {
@@ -48,15 +48,15 @@
   "date": "2026-12-03"
  },
  "conditions-de-commande/": {
-  "empreinte": "070251ae92a1df25",
-  "date": "2026-12-03"
+  "empreinte": "65af8184ac3a50c8",
+  "date": "2026-12-07"
  },
  "mentions-legales/": {
   "empreinte": "8032e1c2f2951ee2",
   "date": "2026-11-27"
  },
  "confidentialite/": {
-  "empreinte": "5828f744ada7f8e9",
-  "date": "2026-12-03"
+  "empreinte": "2b578a3e43d30aef",
+  "date": "2026-12-07"
  }
 }

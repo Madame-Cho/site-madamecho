@@ -76,7 +76,7 @@ function envoyer_email_client(string $a, string $sujet, string $texte, string $h
     $refs = array_slice(array_values(array_unique(array_filter($refs, fn($r) => preg_match('/^<[^<>\s]{3,200}>$/', $r)))), -10);
     if (GESTION_ESSAI) {
         essai_mail_noter(['a' => $a, 'sujet' => $sujet, 'corps' => $texte, 'copie' => $copie, 'refs' => $refs]);
-        if (session_status() === PHP_SESSION_NONE && (headers_sent() || (int)http_response_code() === 0 || ($_GET['p'] ?? '') === 'qonto-notification')) { $GLOBALS['mc_essai_email'] = ['a' => $a, 'sujet' => $sujet, 'corps' => $texte, 'html' => $html, 'mid' => $mid]; return $mid; }   // notification de Qonto, ligne de commande : pas de session
+        if (session_status() === PHP_SESSION_NONE && (headers_sent() || (int)http_response_code() === 0 || ($_GET['p'] ?? '') === 'stripe-notification')) { $GLOBALS['mc_essai_email'] = ['a' => $a, 'sujet' => $sujet, 'corps' => $texte, 'html' => $html, 'mid' => $mid]; return $mid; }   // notification de Stripe, ligne de commande : pas de session
         if (session_status() === PHP_SESSION_NONE && contexte_site()) { $GLOBALS['mc_essai_email'] = ['a' => $a, 'sujet' => $sujet, 'corps' => $texte, 'html' => $html, 'mid' => $mid, 'refs' => $refs, 'copie' => $copie]; return $mid; }   // le formulaire du site : pas de session
         session_ouvrir();
         $_SESSION['essai_email'] = ['a' => $a, 'sujet' => $sujet, 'corps' => $texte, 'html' => $html, 'mid' => $mid, 'refs' => $refs];

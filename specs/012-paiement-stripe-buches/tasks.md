@@ -1,0 +1,64 @@
+---
+description: "Tâches de la spécification 012, Stripe pour le paiement direct et bûches payées dès la réservation"
+---
+
+# Tasks : Stripe pour le paiement direct, bûches payées dès la réservation
+
+**Input** : [spec.md](./spec.md), [plan.md](./plan.md), [contracts/stripe.md](./contracts/stripe.md),
+[quickstart.md](./quickstart.md), et les documents de la 006 qui restent vrais.
+
+Toutes les modifications se font dans `.sources/`, puis on régénère (principe VII). Code préparé à la
+demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, éteint par défaut.
+
+## Phase 1 : moteur Stripe (bloque tout le reste)
+
+- [x] T001 `stripe_http`, version d'API fixée, clé seulement dans l'en-tête ; `stripe_ecrire` n'accepte que `v1/checkout/sessions` et `…/{id}/expire` (`.sources/gestion/inc/paiement.php`)
+- [x] T002 Clé : limitée seulement (`rk_live_`, `rk_test_` en essai), refus de `sk_` et `pk_` ; essai par lecture seule à l'enregistrement, avertissement si elle lit aussi solde, clients ou paiements ; secret `whsec_` ; dernière erreur 401 ou 403 montrée dans Paramètres
+- [x] T003 `stripe_session_nouvelle` : `allowed_payment_method_types[]=card`, `expires_at`, retours `?paiement=fait|annule`, référence ; montant, devise et mode réel comparés, session fermée sinon
+- [x] T004 [P] Qonto en lecture seule stricte : portées `payment_link.*` et `webhook` retirées, chemins d'écriture supprimés (`.sources/gestion/inc/qonto.php`)
+- [x] T005 [P] Faux Stripe d'essai, hors dépôt : API, page de paiement, notifications signées, commandes d'essai
+
+## Phase 2 : constater un paiement (US1, P1)
+
+- [x] T006 Page `stripe-notification` sans session : signature (`t`, plusieurs `v1`, 5 minutes), format complet ou léger, session connue, réponse immédiate puis relecture (`.sources/gestion/index.php`, `paiement.php`)
+- [x] T007 `lien_relire` et `paiement_constater` repris de la 006 : `pi_…` unique, montant et devise, mode réel, « Paiement à vérifier » sinon ; session inconnue après 25 h : fermée
+
+## Phase 3 : les bûches (US1 et US2, P1)
+
+- [x] T008 Catalogue : marque `payer` posée par `gen.py` seulement si `paiement_direct` et allergènes et conservation remplis ; avertissement à la génération sinon
+- [x] T009 `panier_paiement_direct`, `paiement_site_refus` : bûches seules, sans personnalisation, minimum ; temps 2 seulement pour ces paniers
+- [x] T010 Nombre de bûches au plus par jour (obligatoire pour allumer) : compté sous verrou avant Stripe (refus `complet`), paiement tardif accepté et signalé, avertissement à la confirmation à la main
+- [x] T011 Place retenue de 30 à 60 minutes ; session fermée 5 minutes après ; fin sans paiement : demande ordinaire (reprise de la 006)
+- [x] T012 Temps 1 suspendu : ni case, ni bouton, ni lien
+
+## Phase 4 : le site (US1)
+
+- [x] T013 `envoyer.php` : `verifier` renvoie `payer`, `minimum`, `complet` ; `payer=1` ; refus `complet`, `plage`, `prix` (code 409)
+- [x] T014 `site.js` : bloc « Réserver et payer » à la place de l'envoi pour un panier de bûches seules ; phrase pour un panier mêlé ; même onglet ; retour `?paiement=` nettoyé ; suivi dans l'onglet sans nom ni coordonnées ; « Reprendre le paiement » ; retour arrière depuis Stripe
+- [x] T015 `gen.py`, `donnees.py` : bloc, suivi, Conditions 1 et 5, Confidentialité (Stripe, transfert hors UE encadré), Pratique et Questions derrière `PAIEMENT_EN_LIGNE` ; `VERSION`
+- [x] T016 Régénération ; seules les pages touchées changent (fiche du framboisier : `aria-pressed` remis à `false`, date du plan du site remise)
+
+## Phase 5 : la gestion (US2 et US3)
+
+- [x] T017 Paramètres › Paiement en ligne : étapes Stripe, clé, secret, interrupteur, bûches au plus par jour, place retenue, minimum, barème, « Couper le paiement en ligne », « Effacer les clés de Stripe »
+- [x] T018 Cadre « Paiement en ligne » de la commande, bûches du jour dans le cadre Retrait, « Remboursé dans Stripe », Statistiques « Versé par Stripe », rapprochement des versements « STRIPE »
+- [x] T019 [P] Mode d'emploi, « Quoi de neuf » (`2026-12-paiement-buches`, date à remettre à la publication), assistant (lecture seule), coréen
+
+## Phase 6 : preuves
+
+- [x] T020 Essais de la gestion contre le faux Stripe : 130 sur 130 (2026-12-07)
+- [x] T021 Site de bout en bout dans le navigateur : 32 sur 32 (2026-12-07)
+- [x] T022 Écrans de la gestion en français et en coréen, 320 et 390 px : 36 sur 36 (2026-12-07)
+- [x] T023 Relevé des pages en coréen : 202 pages, aucun texte du paiement resté en français (les restes sont des données ou datent d'avant)
+- [x] T024 Essais rangés dans les fichiers du projet (`madame-cho/clients/tests-gestion/paiement-stripe/`)
+
+## Phase 7 : avant et après la publication (hors code, dans l'ordre du quickstart)
+
+- [ ] T025 Oui d'Olivier sur la v0.52 du rulebook ; registre des traitements T12
+- [ ] T026 Audit par le ChatGPT d'Olivier (P-26) et corrections
+- [ ] T027 Feu vert d'Olivier sur la version exacte (R-19) ; dates « mise à jour » et « Quoi de neuf » remises au jour de la publication ; publication éteinte
+- [ ] T028 Compte Stripe de Madame Cho ouvert et vérifié par Youngmi
+- [ ] T029 Clé limitée et destination des notifications créées, collées dans Paramètres ; « Paiements réussis » désactivé dans les e-mails clients de Stripe
+- [ ] T030 Allergènes et conservation de la bûche dans `donnees.py`, `PAIEMENT_EN_LIGNE = True`, régénération, publication sur feu vert
+- [ ] T031 Nombre de bûches au plus par jour réglé ; essai réel d'Olivier ; allumage décidé par Olivier
+- [ ] T032 Portées `payment_link.*` et `webhook` retirées de l'appli Qonto, si elles y ont été ajoutées

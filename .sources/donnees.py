@@ -219,13 +219,14 @@ ETAPES = [
  ("Vous confirmez", "Vous acceptez la proposition par écrit, et Madame Cho confirme votre commande."),
  ("Vous retirez à Meudon", "Au 4 avenue du Château, sur la plage horaire choisie."),
 ]
-# Paiement en ligne (spécification 006) : False tant que Youngmi ne l'a pas allumé dans la gestion ; à passer à True en même temps,
-# pour que la carte pratique et les Questions le disent (les Conditions et la Confidentialité le couvrent déjà, au conditionnel).
+# Paiement en ligne (spécifications 006 et 012) : False tant que Youngmi ne l'a pas allumé dans la gestion ; à passer à True en même
+# temps, pour que la carte pratique et les Questions le disent (les Conditions et la Confidentialité le couvrent déjà, au conditionnel).
+# Seules les fiches marquées paiement_direct=True (les bûches), avec allergènes et conservation remplis, se réservent en payant.
 PAIEMENT_EN_LIGNE = False
 PRATIQUE = [
  ("Retrait", "Sur rendez-vous, au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de livraison. À quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart."),
  ("Délais", "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le dimanche (sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi."),
- ("Paiement", "Au retrait, par carte bancaire, virement ou espèces" + (", ou en ligne, par carte bancaire ou Apple Pay, quand le site ou Madame Cho vous le propose." if PAIEMENT_EN_LIGNE else ".")),
+ ("Paiement", "Au retrait, par carte bancaire, virement ou espèces" + (". Les bûches de Noël se réservent en payant en ligne, par carte bancaire, Apple Pay ou Google Pay." if PAIEMENT_EN_LIGNE else ".")),
  ("Conservation", "Indiquée sur la page de chaque gâteau."),
 ]
 
@@ -258,7 +259,7 @@ FAQ = [
   "Oui, le petit cake vegan au praliné cacahuète, parmi les petits gâteaux du goûter. Les allergènes de chaque gâteau sont indiqués sur sa page."),
  ("Comment payer ?",
   "Au retrait, par carte bancaire, virement ou espèces : aucun acompte n'est demandé. "
-  + ("Vous pouvez aussi payer en ligne, par carte bancaire ou Apple Pay : sur le site, au moment de commander des gâteaux de la carte, ou avec le bouton « Payer en ligne » du mail qui confirme votre commande. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
+  + ("Les bûches de Noël, elles, se réservent en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay : la commande est confirmée dès le paiement. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
   + "L'annulation est sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Un empêchement ensuite ? Appelez Madame Cho ou répondez à son message : vous chercherez une solution ensemble."),
  ("Madame Cho travaille-t-elle pour les entreprises et les restaurants ?",
   "Oui. Madame Cho prépare chaque semaine les desserts de restaurants et de cafés parisiens : tartes, cakes, cookies, brownies et carrés. Pour une réunion, un séminaire ou une fête d'entreprise, elle compose une sélection sucrée, sur devis."),
@@ -322,6 +323,8 @@ PRODUITS.insert(0, dict(
  compo=["Croustillant sablé", "Biscuit madeleine", "Insert cheesecake fondant", "Gel mangue-passion et brunoise de mangue fraîche", "Mousse au cream cheese et au yaourt grec"],
  mode="taille", tailles=[("18", "18 cm", "5–6 personnes", 4200), ("24", "24 cm", "7–8 personnes", 5400)],
  delai=2, delai_txt="48 h avant le retrait", plaque=False, allergenes="", conservation="",
+ # Se réserve en payant en ligne (spécification 012, décision d'Olivier du 07/12/2026), dès que les allergènes et la conservation sont remplis
+ paiement_direct=True,
  carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
  saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
 SEO_PRODUITS["buche-exotique"] = ("Bûche exotique façon cheesecake à Meudon", "Bûche mangue-passion, cheesecake fondant et mousse au cream cheese et yaourt grec. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")

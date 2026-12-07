@@ -259,10 +259,10 @@
     if (!form) return;
     var panier = $('[data-panier]'), dateIn = $('[data-date]'), dateAide = $('[data-date-aide]');
     var erreurs = $('[data-erreurs]'), envoyer = $('[data-envoyer]'), perso = $('[data-perso]');
-    // « Commander et payer » (spécification 006, temps 2) : proposé seulement si le site le permet pour le jour choisi (réponse de
-    // « verifier ») et si le panier s'y prête ; le serveur revérifie tout à l'envoi
+    // « Réserver et payer » (spécifications 006 et 012) : pour un panier fait seulement de bûches (fiches « payer » de la carte), quand le
+    // site le permet pour le jour choisi (réponse de « verifier ») ; la bûche se réserve alors seulement en payant. Le serveur revérifie tout
     var payerBloc = $('[data-payer]'), payerNon = $('[data-payer-non]'), payerBouton = $('[data-commander-payer]'), payerJour = null;
-    var TEXTE_ENVOYER = 'Envoyer ma demande, sans engagement', TEXTE_SANS_PAYER = 'Envoyer une demande sans payer', texteEnvoyer = TEXTE_ENVOYER;
+    var TEXTE_ENVOYER = 'Envoyer ma demande, sans engagement', texteEnvoyer = TEXTE_ENVOYER;
     var envoiEnCours = false;
     var plaques = {};
     var racine = '../';
@@ -405,7 +405,7 @@
           if (!j || !j.ok || !j.plages) { nonVerifie(); return; }
           var retiree = majPlages(j.plages);
           montrerIndispo(d, String(j.message || ''));
-          payerJour = j.payer === true ? { date: d, minimum: Math.max(0, +j.minimum || 0) } : null; majPayer();
+          payerJour = j.payer === true ? { date: d, minimum: Math.max(0, +j.minimum || 0), complet: j.complet === true } : null; majPayer();
           noter(retiree ? 'La plage choisie n’est plus libre ce jour-là : choisissez-en une autre, votre demande est gardée.' : '');
         })
         .catch(nonVerifie);
@@ -509,33 +509,41 @@
       return t.join('\n');
     }
 
-    // Le bloc « Commander et payer » : le récapitulatif (gâteaux, prix TTC, jour et plage, annulation), ou la phrase qui dit pourquoi
-    // le paiement en ligne n'est pas proposé pour ce panier (seulement quand il l'est pour ce jour-là)
+    // Le bloc « Réserver et payer » : le récapitulatif (bûches, prix TTC, jour et plage, annulation), ou la phrase qui dit pourquoi le
+    // paiement en ligne n'est pas proposé pour ce panier (seulement quand il l'est pour ce jour-là). Une bûche seule se réserve seulement
+    // en payant : le bouton de la demande sans engagement est alors caché (décision d'Olivier du 07/12/2026)
     function totalPanier(ls) { var t = 0; ls.forEach(function (l) { t += prixLigne(l); }); return t; }
-    function payerPossible() { return !!payerBloc && !payerBloc.hidden; }
+    function payable(l) { var p = produit(l); return !!p && p.payer === true; }
     function majPayer() {
       if (!payerBloc || !envoyer) return;
-      var f = form.elements, ls = lignes(), pourquoi = '';
+      var f = form.elements, ls = lignes(), pourquoi = '', seul = false;
       var possible = !!payerJour && payerJour.date === f.date.value;
-      if (possible) {
-        if ((f.pro && f.pro.checked) || f.perso.value.trim() || !ls.length || manques(ls).length)
-          pourquoi = 'Le paiement en ligne est proposé pour les gâteaux de la carte, sans personnalisation au-delà de la plaque. Pour votre demande, Madame Cho vous répond sous 24 heures.';
+      if (possible && ls.some(payable)) {
+        if (!ls.every(payable))
+          pourquoi = 'La bûche se réserve seule, en payant en ligne : pour la réserver tout de suite, faites une demande à part, sans les autres gâteaux. Pour cette demande, Madame Cho vous répond sous 24 heures.';
+        else if ((f.pro && f.pro.checked) || f.perso.value.trim() || manques(ls).length)
+          pourquoi = 'Le paiement en ligne est proposé seulement pour un panier de bûches, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures.';
         else if (totalPanier(ls) < payerJour.minimum)
           pourquoi = 'Le paiement en ligne commence à ' + euros(payerJour.minimum) + '\u00a0: envoyez votre demande, vous paierez au retrait.';
+        else {
+          seul = true;
+          if (payerJour.complet) pourquoi = 'Il ne reste plus de bûches à réserver pour ce jour-là\u00a0: choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.';
+        }
       }
-      var ok = possible && !pourquoi && !!f.plage.value && f.date.value >= dateIn.min;
+      var ok = seul && !payerJour.complet;
       payerBloc.hidden = !ok;
       if (payerNon) { payerNon.hidden = !pourquoi; payerNon.textContent = pourquoi; }
+      envoyer.hidden = seul;
       if (ok) {
         var t = [];
         ls.forEach(function (l) { var k = cleLigne(l); t.push(l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + '\u00a0: ' + euros(prixLigne(l)) + (plaques[k] && plaques[k].trim() ? ' (plaque\u00a0: «\u00a0' + plaques[k].trim() + '\u00a0»)' : '')); });
         t.push('Total à payer\u00a0: ' + euros(totalPanier(ls)) + ' TTC');
-        t.push('Retrait\u00a0: ' + dateFr(f.date.value) + ', ' + (CAT.plages[f.plage.value] || '').toLowerCase());
+        t.push('Retrait\u00a0: ' + dateFr(f.date.value) + ', ' + (f.plage.value ? (CAT.plages[f.plage.value] || '').toLowerCase() : 'plage horaire à choisir plus haut'));
         t.push('Annulation\u00a0: par écrit ou au 06 61 31 17 79\u00a0; une commande payée en ligne puis annulée est remboursée en entier.');
         $('[data-payer-recap]').textContent = t.join('\n');
-        if (payerBouton && !envoiEnCours) payerBouton.textContent = 'Commander et payer ' + euros(totalPanier(ls));
+        if (payerBouton && !envoiEnCours) payerBouton.textContent = 'Réserver et payer ' + euros(totalPanier(ls));
       }
-      texteEnvoyer = ok ? TEXTE_SANS_PAYER : TEXTE_ENVOYER;
+      texteEnvoyer = TEXTE_ENVOYER;
       if (!envoiEnCours) envoyer.textContent = texteEnvoyer;
     }
     form.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.plaque')) majPayer(); });
@@ -571,24 +579,39 @@
       return out;
     }
 
-    /* L'envoi : une demande sans engagement (bouton du formulaire), ou « Commander et payer » (spécification 006) : la commande est
-       enregistrée, la place retenue, et la page de paiement de Qonto s'ouvre dans un nouvel onglet ; cette page suit le paiement. */
+    /* L'envoi : une demande sans engagement (bouton du formulaire), ou « Réserver et payer » (spécifications 006 et 012) : la commande
+       est enregistrée, la place retenue, puis la page de paiement de Stripe s'ouvre dans le même onglet. Au retour (?paiement=fait ou
+       ?paiement=annule, sans rien d'autre dans l'adresse), cette page suit le paiement grâce au jeton gardé dans l'onglet (stockage de
+       session : la référence, le jeton, les bûches, le total et le retrait, jamais le nom ni les coordonnées). */
     var boutonsTexte = function () { envoyer.textContent = texteEnvoyer; if (payerBouton) majPayer(); };
     function rouvrir() { envoiEnCours = false; envoyer.disabled = false; if (payerBouton) payerBouton.disabled = false; boutonsTexte(); }
+    function retraitTexte() {
+      var f = form.elements;
+      return f.date.value ? 'le ' + dateFr(f.date.value) + ', ' + (CAT.plages[f.plage.value] || '').toLowerCase() : '';
+    }
+    // Le récapitulatif gardé pour le retour de Stripe : ni nom, ni email, ni téléphone
+    function recapPaiement(ref) {
+      var ls = lignes(), t = ['Commande ' + ref];
+      ls.forEach(function (l) { t.push('- ' + l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + ' : ' + euros(prixLigne(l))); });
+      t.push('Total payé en ligne : ' + euros(totalPanier(ls)) + ' TTC');
+      var rt = retraitTexte(); if (rt) t.push('Retrait ' + rt);
+      return t.join('\n');
+    }
     function fini(ref, variante) {
-      var r = $('[data-recu]'), texte = recap(ref);
+      variante = variante || {};
+      var r = $('[data-recu]'), texte = variante.recap || recap(ref), retrait = variante.retrait !== undefined ? variante.retrait : retraitTexte();
       $('[data-ref]').textContent = ref; $('[data-recap]').textContent = texte;
       var pr = form.elements.prenom, prenom = pr ? pr.value.trim() : ''; if (/^[A-Za-zÀ-ɏㄱ-힝'’ -]{1,40}$/.test(prenom)) $('[data-merci-prenom]').textContent = ' ' + prenom;
-      if (variante && variante.paye) {   // payée en ligne : la commande est confirmée, le mail de confirmation vaut reçu
+      if (variante.paye) {   // payée en ligne : la commande est confirmée, le mail de confirmation vaut reçu
         $('[data-recu-etiquette]').textContent = 'Commande confirmée et payée';
         $('[data-recu-titre]').textContent = ', votre commande est confirmée';
-        $('[data-recu-texte]').textContent = 'Paiement reçu. Un mail de confirmation, qui vaut reçu, part à votre adresse. Madame Cho vous attend ' + (form.elements.date.value ? 'le ' + dateFr(form.elements.date.value) + ', ' + (CAT.plages[form.elements.plage.value] || '').toLowerCase() : 'au jour convenu') + '.';
-        $('[data-recu-suite]').textContent = 'Un empêchement ? Prévenez Madame Cho au plus tôt, en répondant au mail ou au 06 61 31 17 79 : une commande payée en ligne puis annulée est remboursée en entier.';
+        $('[data-recu-texte]').textContent = 'Paiement reçu. Un mail de confirmation, qui vaut reçu, part à votre adresse. Madame Cho vous attend ' + (retrait || 'au jour convenu') + '.';
+        $('[data-recu-suite]').textContent = 'Un empêchement ? Prévenez Madame Cho au plus tôt, en répondant au mail ou au 06 61 31 17 79 : une commande payée en ligne puis annulée est remboursée en entier.';
         var rc = $('[data-recu-courrier]'), rd = $('[data-recu-delai]');
         if (rc) rc.textContent = 'Le mail de confirmation vient';
         if (rd) rd.textContent = 'si vous ne le voyez pas d’ici quelques minutes';
       }
-      if (variante && variante.verifier) {   // payé, mais à vérifier par Madame Cho (audit n° 11, C11-03) : ni « confirmée », ni « rien à payer »
+      if (variante.verifier) {   // payé, mais à vérifier par Madame Cho (audit n° 11, C11-03) : ni « confirmée », ni « rien à payer »
         $('[data-recu-etiquette]').textContent = 'Paiement reçu, à vérifier';
         $('[data-recu-titre]').textContent = ', votre paiement est bien arrivé';
         $('[data-recu-texte]').textContent = 'Madame Cho doit le vérifier avant de confirmer votre commande : elle vous écrit très vite. Ne payez pas une deuxième fois.';
@@ -598,7 +621,7 @@
         if (rd2) rd2.textContent = 'si vous ne le voyez pas d’ici quelques heures';
       }
       var msg = $('[data-recu-message]');
-      if (msg && variante && variante.message) { msg.textContent = variante.message; msg.hidden = false; }
+      if (msg && variante.message) { msg.textContent = variante.message; msg.hidden = false; }
       form.hidden = true; var ch = $('.demande .chapo'); if (ch) ch.hidden = true;
       var sv = $('[data-suivi]'); if (sv) sv.hidden = true;
       r.hidden = false; r.focus(); window.scrollTo(0, 0);
@@ -624,30 +647,46 @@
     // le jeton seul, sans aucune donnée personnelle
     var suivi = null, suiviMinuterie = null;
     function suiviLimite(s) { var j = new Date(s.jusqua).getTime(); return (isNaN(j) ? s.debut + 30 * 60000 : j) + 10 * 60000; }
-    function suivre(etatSuivi) {
+    function suiviOuvert(s) { var j = new Date(s.jusqua).getTime(); return !isNaN(j) && Date.now() < j; }   // la page de Stripe peut encore être payée
+    function adresseStripe(u) { return typeof u === 'string' && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/])/.test(u); }
+    var TITRES_SUIVI = { fait: 'Merci, nous vérifions votre paiement', annule: 'Paiement non terminé', retour: 'Votre paiement' };
+    var TEXTES_SUIVI = {
+      fait: 'Nous vérifions votre paiement auprès de Stripe : cette page le dira toute seule dans quelques secondes. Ne payez pas une deuxième fois.',
+      annule: 'Le paiement n’est pas fait, et rien n’a été débité. Vous pouvez le reprendre tant que votre plage est retenue.',
+      retour: 'Le paiement n’est pas terminé. Vous pouvez le reprendre tant que votre plage est retenue ; si vous venez de payer, cette page le dira toute seule.'
+    };
+    function suivre(etatSuivi, quoi) {
       suivi = etatSuivi;
+      if (quoi === 'fait') suivi.fait = true;   // Stripe ne revient sur « fait » qu'après un paiement : plus de « Reprendre le paiement »
+      else if (suivi.fait) quoi = 'fait';
       try { sessionStorage.setItem('mc-suivi', JSON.stringify(suivi)); } catch (e) {}
       var sv = $('[data-suivi]');
       form.hidden = true; var ch = $('.demande .chapo'); if (ch) ch.hidden = true;
-      $('[data-suivi-ref]').textContent = suivi.ref;
-      $('[data-suivi-lien]').href = suivi.url;
+      var rf = $('[data-suivi-ref]'); rf.textContent = suivi.ref; if (rf.parentNode) rf.parentNode.hidden = false;
+      var lien = $('[data-suivi-lien]');
+      lien.href = adresseStripe(suivi.url) ? suivi.url : '#';
+      lien.hidden = suivi.fait || !adresseStripe(suivi.url) || !suiviOuvert(suivi);
+      $('[data-suivi-titre]').textContent = TITRES_SUIVI[quoi] || TITRES_SUIVI.retour;
+      $('[data-suivi-texte]').textContent = TEXTES_SUIVI[quoi] || TEXTES_SUIVI.retour;
       var j = new Date(suivi.jusqua);
-      $('[data-suivi-delai]').textContent = isNaN(j) ? '' : 'Votre plage est retenue jusqu’à ' + j.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '. Sans paiement d’ici là, votre demande arrive quand même chez Madame Cho, sans paiement.';
+      $('[data-suivi-delai]').textContent = isNaN(j) || suivi.fait ? '' : 'Votre plage est retenue jusqu’à ' + j.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '. Sans paiement d’ici là, rien n’est réservé : votre demande arrive quand même chez Madame Cho, qui vous répond sous 24 heures.';
       sv.hidden = false; sv.focus(); window.scrollTo(0, 0);
       interroger();
     }
     function interroger(sansPayer) {
       clearTimeout(suiviMinuterie);
       if (!suivi) return;
-      if (!sansPayer && Date.now() > suiviLimite(suivi)) { $('[data-suivi-texte]').textContent = 'Nous n’avons pas encore la réponse de Qonto : ne payez pas une deuxième fois. Si vous avez payé, le mail de confirmation vous arrivera ; sinon, Madame Cho a reçu votre demande et vous répond sous 24 heures. Une question ? 06 61 31 17 79.'; return; }
+      if (!suiviOuvert(suivi)) { var l0 = $('[data-suivi-lien]'); if (l0) l0.hidden = true; }
+      if (!sansPayer && Date.now() > suiviLimite(suivi)) { $('[data-suivi-texte]').textContent = 'Nous n’avons pas encore la réponse de Stripe : ne payez pas une deuxième fois. Si vous avez payé, le mail de confirmation vous arrivera ; sinon, Madame Cho a reçu votre demande et vous répond sous 24 heures. Une question ? 06 61 31 17 79.'; return; }
       var fd = new FormData(); fd.append(sansPayer ? 'sans_payer' : 'suivi', suivi.suivi);
       fetch(form.getAttribute('action'), { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j && j.etat === 'paye') { if (window._paq) window._paq.push(['trackEvent', 'Demande', 'Payée en ligne']); fini(suivi.ref, { paye: true }); suivi = null; return; }
-          if (j && j.etat === 'non_abouti') { fini(suivi.ref, { message: j.message }); suivi = null; return; }
+          var fin = { recap: suivi.recap, retrait: suivi.retrait };
+          if (j && j.etat === 'paye') { if (window._paq) window._paq.push(['trackEvent', 'Demande', 'Payée en ligne']); fin.paye = true; fini(suivi.ref, fin); suivi = null; return; }
+          if (j && j.etat === 'non_abouti') { fin.message = j.message; fini(suivi.ref, fin); suivi = null; return; }
           // Payé mais à vérifier par Madame Cho : jamais « confirmée », jamais « rien n'a été débité »
-          if (j && j.etat === 'verifier') { fini(suivi.ref, { verifier: true }); suivi = null; return; }
+          if (j && j.etat === 'verifier') { fin.verifier = true; fini(suivi.ref, fin); suivi = null; return; }
           // La gestion ne répond pas : rien n'est conclu, le suivi continue (un paiement a pu passer)
           if (j && j.etat === 'inconnu') {
             $('[data-suivi-texte]').textContent = 'Nous ne pouvons pas vérifier votre paiement pour le moment : si vous avez payé, ne payez pas une deuxième fois. Nous réessayons ; au besoin, appelez Madame Cho au 06 61 31 17 79.';
@@ -660,17 +699,46 @@
     }
     var sansPayerB = $('[data-sans-payer]');
     if (sansPayerB) sansPayerB.addEventListener('click', function () { interroger(true); });
-    // Revenu sur la page (onglet rechargé) pendant un paiement : le suivi reprend
-    try {
-      var sv0 = JSON.parse(sessionStorage.getItem('mc-suivi') || 'null');
-      if (sv0 && sv0.suivi && Date.now() < suiviLimite(sv0)) suivre(sv0); else sessionStorage.removeItem('mc-suivi');
-    } catch (e) {}
+    // Retour de Stripe (?paiement=fait ou annule), onglet rechargé, ou retour arrière depuis Stripe : le suivi reprend. Sans le jeton
+    // (autre navigateur, navigateur d'une application), la page ne dit jamais « confirmée » : seulement que le mail arrivera
+    function lireSuivi() {
+      try {
+        var s = JSON.parse(sessionStorage.getItem('mc-suivi') || 'null');
+        if (s && s.suivi && Date.now() < suiviLimite(s)) return s;
+        sessionStorage.removeItem('mc-suivi');
+      } catch (e) {}
+      return null;
+    }
+    function retourSansSuivi(quoi) {
+      var sv = $('[data-suivi]');
+      form.hidden = true; var ch = $('.demande .chapo'); if (ch) ch.hidden = true;
+      $('[data-suivi-titre]').textContent = quoi === 'fait' ? 'Merci pour votre paiement' : 'Paiement non terminé';
+      $('[data-suivi-texte]').textContent = quoi === 'fait'
+        ? 'Si votre paiement est passé, le mail de confirmation, qui vaut reçu, vous arrive dans quelques minutes : regardez aussi dans vos courriers indésirables. Ne payez pas une deuxième fois. Une question ? 06 61 31 17 79.'
+        : 'Le paiement n’a pas été fait, et rien n’a été débité. Votre demande arrive quand même chez Madame Cho, qui vous répond sous 24 heures. Une question ? 06 61 31 17 79.';
+      $('[data-suivi-lien]').hidden = true; $('[data-suivi-delai]').textContent = '';
+      var rf = $('[data-suivi-ref]'); if (rf && rf.parentNode) rf.parentNode.hidden = true;
+      sv.hidden = false; sv.focus(); window.scrollTo(0, 0);
+    }
+    (function () {
+      var m = /[?&]paiement=(fait|annule)(?:&|$)/.exec(location.search), quoi = m ? m[1] : '';
+      if (m) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+      var s0 = lireSuivi();
+      if (s0) suivre(s0, quoi || 'retour');
+      else if (quoi) retourSansSuivi(quoi);
+    })();
+    // Page reprise telle quelle par le navigateur (retour arrière depuis Stripe) : jamais « Préparation du paiement… » figé
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      var s1 = lireSuivi();
+      if (s1) suivre(s1, 'retour'); else rouvrir();
+    });
 
     function envoyerDemande(payer) {
       if (envoiEnCours) return;
       var errs = verifier();
       if (payer && !errs.length && !(form.elements.conditions && form.elements.conditions.checked)) {
-        errs.push('Cochez « J’accepte les conditions de commande » pour commander et payer.');
+        errs.push('Cochez « J’accepte les conditions de commande » pour réserver et payer.');
         if (form.elements.conditions) form.elements.conditions.setAttribute('aria-invalid', 'true');
       }
       if (errs.length) {
@@ -685,10 +753,6 @@
       })));
       // Le total vu et accepté part avec la commande : s'il a changé entre-temps, rien n'est payé (audit n° 11, C11-12)
       if (payer) { donnees.append('payer', '1'); donnees.append('total_vu', String(totalPanier(lignes()))); } else donnees.delete && donnees.delete('conditions');
-      // L'onglet de paiement s'ouvre tout de suite (sinon le navigateur le bloque), puis reçoit l'adresse de Qonto
-      var onglet = null;
-      if (payer && !APERCU) { try { onglet = window.open('', '_blank'); if (onglet) { onglet.opener = null; onglet.document.title = 'Paiement · Madame Cho'; } } catch (e) { onglet = null; } }
-      var fermer = function () { try { if (onglet) onglet.close(); } catch (e) {} };
       envoiEnCours = true; envoyer.disabled = true; if (payerBouton) payerBouton.disabled = true;
       (payer ? payerBouton : envoyer).textContent = payer ? 'Préparation du paiement…' : 'Envoi en cours…';
       if (APERCU) {
@@ -701,31 +765,35 @@
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (j) {
           clearTimeout(minuterie);
-          if (j && j.ok && j.ref && j.paiement && j.paiement.url) {
-            if (window._paq) window._paq.push(['trackEvent', 'Demande', 'Commander et payer']);
+          if (j && j.ok && j.ref && j.paiement && adresseStripe(j.paiement.url)) {
+            if (window._paq) window._paq.push(['trackEvent', 'Demande', 'Réserver et payer']);
+            var s = { ref: j.ref, url: j.paiement.url, suivi: j.paiement.suivi, jusqua: j.paiement.jusqua, debut: Date.now(), recap: recapPaiement(j.ref), retrait: retraitTexte() };
+            var garde = false;
+            try { sessionStorage.setItem('mc-suivi', JSON.stringify(s)); garde = true; } catch (e) {}
             ecrire([]);
-            try { if (onglet) onglet.location.href = j.paiement.url; } catch (e) { onglet = null; }
-            envoiEnCours = false;
-            suivre({ ref: j.ref, url: j.paiement.url, suivi: j.paiement.suivi, jusqua: j.paiement.jusqua, debut: Date.now() });
+            if (!garde) { envoiEnCours = false; suivre(s, 'retour'); return; }   // sans stockage de l'onglet : le lien de paiement reste sur cette page
+            location.assign(j.paiement.url);
           }
           else if (j && j.ok && j.ref) {
-            fermer();
             // Mesure d'audience : la demande envoyée est comptée, sans aucune donnée de la demande (ni référence, ni contenu)
             if (window._paq) window._paq.push(['trackEvent', 'Demande', 'Envoyée']);
             fini(j.ref, j.message ? { message: j.message } : null);
           }
-          else if (j && j.payer === false) {   // le paiement n'est plus possible : la même demande peut partir sans payer, en un toucher
-            fermer(); if (!j.prix) payerJour = null; rouvrir();   // un prix changé : il suffit de recharger la page
-            erreurs.hidden = false; erreurs.textContent = (j.message || 'Le paiement en ligne n’est pas possible pour le moment.') + (j.prix ? '' : ' Votre demande est gardée : touchez « ' + texteEnvoyer + ' ».');
+          else if (j && j.payer === false) {
+            if (j.complet && payerJour) payerJour.complet = true;   // plus assez de bûches ce jour-là : un autre jour
+            else if (j.plage) { rouvrir(); verifierAgenda(); erreurs.hidden = false; erreurs.textContent = j.message || ''; erreurs.focus(); return; }
+            else if (!j.prix) payerJour = null;   // le paiement n'est plus possible : la même demande peut partir sans payer, en un toucher
+            rouvrir();   // un prix changé : il suffit de recharger la page
+            erreurs.hidden = false; erreurs.textContent = (j.message || 'Le paiement en ligne n’est pas possible pour le moment.') + (j.prix || j.complet ? '' : ' Votre demande est gardée : touchez « ' + texteEnvoyer + ' ».');
             erreurs.focus();
           }
           else if (j && j.indispo) {   // la plage ou le jour vient d'être fermé (ou rempli) dans l'agenda : à changer, comme une erreur de saisie
-            fermer(); rouvrir(); verifierAgenda();
+            rouvrir(); verifierAgenda();
             erreurs.hidden = false; erreurs.textContent = (j.erreurs || [j.indispo]).join('\n'); erreurs.focus();
           }
-          else { fermer(); echec((j && j.erreurs && j.erreurs.length) ? j.erreurs.join(' ') : 'L’envoi n’a pas abouti.'); }
+          else { echec((j && j.erreurs && j.erreurs.length) ? j.erreurs.join(' ') : 'L’envoi n’a pas abouti.'); }
         })
-        .catch(function () { clearTimeout(minuterie); fermer(); echec('L’envoi n’a pas abouti (connexion interrompue ?).'); });
+        .catch(function () { clearTimeout(minuterie); echec('L’envoi n’a pas abouti (connexion interrompue ?).'); });
     }
     form.addEventListener('submit', function (e) { e.preventDefault(); envoyerDemande(false); });
     if (payerBouton) payerBouton.addEventListener('click', function () { envoyerDemande(true); });
