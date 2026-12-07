@@ -206,9 +206,10 @@ remboursé dans Stripe ».
   spécification suivante.
 - **FR-018**: Remboursement par Youngmi dans le tableau de bord de Stripe, jamais par la gestion ;
   puis « J'ai remboursé dans Stripe » (comme la 006).
-- **FR-019**: Les versements de Stripe sur le compte Qonto (libellé contenant « STRIPE ») sont
-  reconnus comme versements des paiements en ligne, jamais rapprochés d'une commande ; les
-  Statistiques disent « Versé par Stripe ». Barème des frais estimés par défaut : 1,5 % + 0,25 €.
+- **FR-019**: Les versements de Stripe sur le compte du Crédit Mutuel, lu à travers Qonto (libellé
+  contenant « STRIPE »), sont reconnus comme versements des paiements en ligne, jamais rapprochés
+  d'une commande ; les Statistiques disent « Versé par Stripe ». Barème des frais estimés par défaut :
+  1,5 % + 0,25 €.
 
 ### Textes, réglages, données
 
@@ -251,9 +252,10 @@ remboursé dans Stripe ».
 
 ## Assumptions
 
-- Youngmi ouvre le compte Stripe de Madame Cho (représentante légale, IBAN du compte pro Qonto,
-  libellé « MADAME CHO ») ; frais 1,5 % + 0,25 € par carte européenne standard, sans abonnement ;
-  premier versement retenu 7 à 14 jours (sources lues le 2026-12-07).
+- Youngmi ouvre le compte Stripe de Madame Cho (représentante légale, IBAN du compte du Crédit
+  Mutuel, choix d'Olivier du 2026-12-07, libellé « MADAME CHO ») ; frais 1,5 % + 0,25 € par carte
+  européenne standard, sans abonnement ; premier versement retenu 7 à 14 jours (sources lues le
+  2026-12-07).
 - Olivier ajoute Stripe aux Outils digitaux du rulebook (R-20), retire l'exception R-24 de Qonto,
   inscrit celle de Stripe (créer et fermer une session) et garde celle de R-01 pour le reçu
   (proposition v0.52 du 2026-12-07) ; registre des traitements T12 et page Confidentialité à jour

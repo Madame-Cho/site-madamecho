@@ -42,8 +42,8 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
    remises au jour de la publication ; régénération ; production puis main ; Journal des publications.
 4. **Compte Stripe** ouvert par Youngmi (représentante légale), en parallèle : inscription avec
    contact@madamecho.com, vérification en deux étapes, vérification de l'entreprise (SASU, SIREN,
-   pièce d'identité, IBAN du compte pro Qonto, libellé MADAME CHO, service client). Premier
-   versement 7 à 14 jours après le premier paiement.
+   pièce d'identité, IBAN du compte du Crédit Mutuel (choix d'Olivier du 2026-12-07), libellé
+   MADAME CHO, service client). Premier versement 7 à 14 jours après le premier paiement.
 5. **Clé limitée** (Stripe › Clés API › « Créer une clé limitée ») : nom « Gestion Madame Cho »,
    « Checkout Sessions » sur « Écriture », tout le reste sur « Aucune » ; vérification en deux
    étapes ; copiée dans Bitwarden et dans **GESTION** › Paramètres › Paiement en ligne › « Vérifier
@@ -69,7 +69,8 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 
 ## Après
 
-- Le premier versement de Stripe arrive sur le compte Qonto (libellé « STRIPE ») : vérifier qu'il
+- Le premier versement de Stripe arrive sur le compte du Crédit Mutuel, que la gestion lit à travers
+  Qonto (lien à renouveler tous les 6 mois dans Qonto) ; libellé « STRIPE » : vérifier qu'il
   est reconnu dans le rapprochement et les Statistiques (« Versé par Stripe »).
 - Retirer de l'appli Qonto « Gestion Madame Cho » les portées `payment_link.*` et `webhook`, si
   elles y avaient été ajoutées.

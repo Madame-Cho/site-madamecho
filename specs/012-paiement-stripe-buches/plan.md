@@ -104,9 +104,10 @@ colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
 
 ## Ce qu'il faut hors du code
 
-- **Youngmi** : ouvrir le compte Stripe de Madame Cho (représentante légale, IBAN du compte pro
-  Qonto, libellé MADAME CHO) ; donner les allergènes et la conservation de la bûche et le nombre de
-  bûches au plus par jour ; plus tard, créer la clé limitée et la destination des notifications.
+- **Youngmi** : ouvrir le compte Stripe de Madame Cho (représentante légale, IBAN du compte du
+  Crédit Mutuel, choix d'Olivier du 2026-12-07, libellé MADAME CHO) ; donner les allergènes et la
+  conservation de la bûche et le nombre de bûches au plus par jour ; plus tard, créer la clé limitée
+  et la destination des notifications.
 - **Olivier** : oui sur la v0.52 du rulebook (Stripe aux Outils digitaux, R-24, R-01, P-20) ;
   registre des traitements T12 ; audit P-26 ; feu vert de publication ; essai réel ; retirer de
   l'appli Qonto les portées `payment_link.*` et `webhook` si elles y ont été ajoutées.
