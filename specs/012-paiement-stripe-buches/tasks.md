@@ -57,8 +57,8 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 - [x] T025 Oui d'Olivier sur la v0.52 du rulebook ; registre des traitements T12 (oui du 2026-12-07, v0.52 écrite et T12 réécrit le même soir)
 - [ ] T026 Audit par le ChatGPT d'Olivier (P-26) et corrections
 - [ ] T027 Feu vert d'Olivier sur la version exacte (R-19) ; dates « mise à jour » et « Quoi de neuf » remises au jour de la publication ; publication éteinte
-- [ ] T028 Compte Stripe de Madame Cho ouvert et vérifié par Youngmi (créé par Olivier avec contact@ et envoyé à la vérification le 2026-12-07 à 22:13 ; versements chaque lundi sur le Crédit Mutuel, Radar Lite, Stripe Tax et Climate non activés ; reste la vérification de Stripe)
-- [ ] T029 Clé limitée et destination des notifications créées, collées dans Paramètres ; « Paiements réussis » désactivé dans les e-mails clients de Stripe
-- [ ] T030 Allergènes et conservation de la bûche dans `donnees.py`, `PAIEMENT_EN_LIGNE = True`, régénération, publication sur feu vert
-- [ ] T031 Nombre de bûches au plus par jour réglé ; essai réel d'Olivier ; allumage décidé par Olivier
+- [x] T028 Compte Stripe de Madame Cho ouvert et vérifié (créé par Olivier avec contact@, Youngmi représentante, envoyé à la vérification le 2026-12-07 à 22:13 ; « Actif », versements activés, aucune tâche, le 2026-12-08 à 23:42 ; versements chaque lundi sur le Crédit Mutuel ; Radar Lite ; Stripe Tax et Climate non activés ; Google Pay activé le 2026-12-08)
+- [ ] T029 Clé limitée et destination des notifications créées (fait le 2026-12-09 : clé rangée dans Bitwarden, destination « Instantanée » active), collées dans Paramètres après la publication ; « Paiements réussis » désactivé dans les e-mails clients de Stripe (fait)
+- [ ] T030 Allergènes et conservation des bûches dans `donnees.py` (fait : bûche exotique publiée par Youngmi le 2026-12-08, bûche chocolat-noisette et Framboisier publiés le 2026-12-09 dans e4ccfae ; les deux bûches portent `paiement_direct`), `PAIEMENT_EN_LIGNE = True`, régénération, publication sur feu vert
+- [ ] T031 Nombre de bûches au plus par jour réglé (100 : réponse de Youngmi du 2026-12-08) ; essai réel d'Olivier ; allumage décidé par Olivier
 - [ ] T032 Portées `payment_link.*` et `webhook` retirées de l'appli Qonto, si elles y ont été ajoutées

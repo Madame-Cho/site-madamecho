@@ -40,15 +40,18 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 3. **Publication éteinte** sur feu vert d'Olivier (R-19) : fetch et rebase ; dates « mise à jour »
    des Conditions et de la Confidentialité et date de « Quoi de neuf » (`2026-12-paiement-buches`)
    remises au jour de la publication ; régénération ; production puis main ; Journal des publications.
-4. **Compte Stripe** ouvert par Youngmi (représentante légale), en parallèle : inscription avec
-   contact@madamecho.com, vérification en deux étapes, vérification de l'entreprise (SASU, SIREN,
+4. **Compte Stripe** (fait le 2026-12-07, « Actif » le 2026-12-08) : créé par Olivier, Youngmi
+   représentante légale et propriétaire ; inscription avec contact@madamecho.com, vérification en deux étapes, vérification de l'entreprise (SASU, SIREN,
    pièce d'identité, IBAN du compte du Crédit Mutuel (choix d'Olivier du 2026-12-07), libellé
    MADAME CHO, service client). Premier versement 7 à 14 jours après le premier paiement.
-5. **Clé limitée** (Stripe › Clés API › « Créer une clé limitée ») : nom « Gestion Madame Cho »,
-   « Checkout Sessions » sur « Écriture », tout le reste sur « Aucune » ; vérification en deux
-   étapes ; copiée dans Bitwarden et dans **GESTION** › Paramètres › Paiement en ligne › « Vérifier
-   et enregistrer ».
-6. **Notifications** (Stripe › Workbench › Webhooks › nouvelle destination) : évènements de votre
+5. **Clé limitée** (faite le 2026-12-09) : Stripe › Clés API › « Créer une clé secrète » ›
+   « Créez votre propre intégration » › « Autorisations personnalisées » › « Checkout Sessions » sur
+   « Écrire », tout le reste sur « Aucune » › nom « Gestion Madame Cho » › « Créer une clé » ;
+   vérification en deux étapes ; jamais « Accès complet » ni « Autoriser un agent d'IA » ; copiée
+   dans Bitwarden, puis, après la publication, dans **GESTION** › Paramètres › Paiement en ligne ›
+   « Vérifier et enregistrer ».
+6. **Notifications** (faites le 2026-12-09 : Stripe › Workbench › Webhooks › « Ajouter une
+   destination » › « Votre compte » › « Instantanée ») : évènements de votre
    compte `checkout.session.completed`, `checkout.session.expired`,
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` ; webhook vers
    `https://madamecho.com/gestion/?p=stripe-notification` ; clé secrète de signature (`whsec_…`)

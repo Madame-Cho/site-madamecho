@@ -226,7 +226,7 @@ PAIEMENT_EN_LIGNE = False
 PRATIQUE = [
  ("Retrait", "Sur rendez-vous, au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de livraison. À quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart."),
  ("Délais", "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le dimanche (sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi."),
- ("Paiement", "Au retrait, par carte bancaire, virement ou espèces" + (". Les bûches de Noël se réservent en payant en ligne, par carte bancaire, Apple Pay ou Google Pay." if PAIEMENT_EN_LIGNE else ".")),
+ ("Paiement", "Au retrait, par carte bancaire, virement ou espèces" + (". Les bûches de Noël se paient d'avance : en ligne, par carte bancaire, Apple Pay ou Google Pay, sinon par virement avant le retrait." if PAIEMENT_EN_LIGNE else ".")),
  ("Conservation", "Indiquée sur la page de chaque gâteau."),
 ]
 
@@ -259,7 +259,7 @@ FAQ = [
   "Oui, le petit cake vegan au praliné cacahuète, parmi les petits gâteaux du goûter. Les allergènes de chaque gâteau sont indiqués sur sa page."),
  ("Comment payer ?",
   "Au retrait, par carte bancaire, virement ou espèces : aucun acompte n'est demandé. "
-  + ("Les bûches de Noël, elles, se réservent en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay : la commande est confirmée dès le paiement. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
+  + ("Les bûches de Noël, elles, se paient d'avance : en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, et la commande est confirmée dès le paiement ; sinon par virement avant le retrait, par exemple pour une commande par téléphone. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
   + "L'annulation est sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Un empêchement ensuite ? Appelez Madame Cho ou répondez à son message : vous chercherez une solution ensemble."),
  ("Madame Cho travaille-t-elle pour les entreprises et les restaurants ?",
   "Oui. Madame Cho prépare chaque semaine les desserts de restaurants et de cafés parisiens : tartes, cakes, cookies, brownies et carrés. Pour une réunion, un séminaire ou une fête d'entreprise, elle compose une sélection sucrée, sur devis."),
@@ -295,7 +295,7 @@ VILLES = ["Meudon", "Boulogne-Billancourt", "Issy-les-Moulineaux", "Sèvres", "C
 SEO_RETRAIT = ("Retrait de vos gâteaux à Meudon, près de Boulogne, Issy et Sèvres · Madame Cho",
                "Pas de livraison : vos gâteaux se retirent sur rendez-vous au 4 avenue du Château à Meudon, à quelques minutes de Boulogne, Issy, Sèvres, Chaville et Clamart.")
 
-# Framboisier : version validée par Youngmi le 30 novembre 2026.
+# Framboisier : version validée par Youngmi le 30 novembre 2026 ; allergènes et conservation donnés par Youngmi le 8 décembre 2026.
 PRODUITS.insert(0, dict(
  id="framboisier", nom="Framboisier", photo="framboisier",
  alt="Framboisier à la crème vanille, framboises fraîches et myrtilles, sur une assiette blanche",
@@ -304,7 +304,8 @@ PRODUITS.insert(0, dict(
  compo=["Croustillant à la pistache", "Génoise moelleuse", "Crème à la vanille", "Confit de framboise", "Framboises fraîches et quelques myrtilles", "Ganache montée"],
  mode="taille", tailles=[("4", "16 cm", "4 personnes", 3000), ("6", "18 cm", "6 personnes", 4200), ("8", "20 cm", "8 personnes", 5400), ("10", "22 cm", "10 personnes", 6600)],
  delai=2, delai_txt="2 jours avant le retrait", plaque=False,
- allergenes="", conservation="", carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
+ allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (pistache).", conservation="Au réfrigérateur, à déguster dans les 3 jours.",
+ carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
 SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisier Madame Cho : croustillant pistache, génoise moelleuse, vanille et framboises fraîches. De 4 à 10 personnes, dès 30 €.")
 
 # Photo principale d'hiver ; la photo aux figues reste dans la galerie.
@@ -322,9 +323,27 @@ PRODUITS.insert(0, dict(
  court="Une bûche fraîche et légère : cheesecake fondant, mousse au cream cheese et au yaourt grec, mangue et passion.",
  compo=["Croustillant sablé", "Biscuit madeleine", "Insert cheesecake fondant", "Gel mangue-passion et brunoise de mangue fraîche", "Mousse au cream cheese et au yaourt grec"],
  mode="taille", tailles=[("18", "18 cm", "5–6 personnes", 4200), ("24", "24 cm", "7–8 personnes", 5400)],
- delai=2, delai_txt="48 h avant le retrait", plaque=False, allergenes="", conservation="",
+ delai=2, delai_txt="48 h avant le retrait", plaque=False, allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (amande).", conservation="Au réfrigérateur, à déguster dans les 3 jours.",
  # Se réserve en payant en ligne (spécification 012, décision d'Olivier du 07/12/2026), dès que les allergènes et la conservation sont remplis
  paiement_direct=True,
  carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
  saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
 SEO_PRODUITS["buche-exotique"] = ("Bûche exotique façon cheesecake à Meudon", "Bûche mangue-passion, cheesecake fondant et mousse au cream cheese et yaourt grec. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")
+
+# Bûche chocolat-noisette : textes, tarifs et photos de Youngmi (brouillon du 8 décembre 2026 ; vraie bûche, fond retouché).
+PRODUITS.insert(1, dict(
+ id="buche-chocolat-noisette", nom="Bûche chocolat-noisette", photo="buche-chocolat-noisette-entiere",
+ alt="Bûche chocolat-noisette entière, décor de praliné et de noisettes sur fond rose saumon",
+ phrase="Un grand classique tout en gourmandise. L’intensité du chocolat noir, la douceur du chocolat au lait et la richesse de la noisette, dans un jeu de textures croustillantes, fondantes et aériennes.",
+ conclusion="Une bûche généreuse et équilibrée, à la fois intense et réconfortante.",
+ court="Chocolat noir, chocolat au lait et noisette, entre croustillant, fondant et légèreté.",
+ compo=["Croustillant au praliné noisette", "Biscuit moelleux au chocolat", "Namelaka au chocolat au lait", "Crémeux noisette", "Praliné noisette", "Mousse légère au chocolat noir"],
+ mode="taille", tailles=[("18", "18 cm", "5–6 personnes", 4200), ("24", "24 cm", "7–8 personnes", 5400)],
+ delai=2, delai_txt="48 h avant le retrait", plaque=False,
+ allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (noisettes, amandes).",
+ # Se réserve en payant en ligne, comme la bûche exotique (spécification 012)
+ paiement_direct=True,
+ conservation="Au réfrigérateur, à déguster dans les 3 jours.",
+ carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
+ saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
+SEO_PRODUITS["buche-chocolat-noisette"] = ("Bûche chocolat-noisette à Meudon", "Bûche au chocolat noir, chocolat au lait et noisette. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")

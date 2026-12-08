@@ -406,7 +406,7 @@ def fiche(p):
  <button type="button" aria-label="Vue de trois quarts" aria-pressed="true">{img("framboisier", prof, "Framboisier vu de trois quarts", "72px")}</button>
  <button type="button" aria-label="Vue du dessus" aria-pressed="false">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
  </div></div>'''
-        dl = ""
+        dl = "".join(f"<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>" for a, b in details[2:])  # allergènes et conservation, comme les bûches
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
     if p['id'] == 'entremets-fruits':
         photo_html = f'''<div class="fiche-photo charlotte-galerie">
@@ -415,11 +415,14 @@ def fiche(p):
  <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver-sans-support", prof, p["alt"], "72px")}</button>
  <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
  </div></div>'''
-    if p['id'] == 'buche-exotique':
-        vues = [("buche-exotique-coupe", "Vue de la coupe"), ("buche-exotique-entiere", "Bûche entière"), ("buche-exotique-assiette", "Part sur assiette")]
+    if p['id'] in ('buche-exotique', 'buche-chocolat-noisette'):
+        # Les deux bûches : même fiche (photo entière, coupe, part sur assiette) et mêmes dates de retrait.
+        b = p['id']
+        alt_entiere = "Bûche exotique entière, décor mangue-passion sur fond sauge" if b == 'buche-exotique' else p["alt"]
+        vues = [(b + "-entiere", "Bûche entière"), (b + "-coupe", "Vue de la coupe"), (b + "-assiette", "Part sur assiette")]
         miniatures = "".join(f'<button type="button" aria-label="{E(a)}" aria-pressed="{str(i == 0).lower()}">{img(n, prof, a, "72px")}</button>' for i, (n, a) in enumerate(vues))
-        photo_html = f'<div class="fiche-photo charlotte-galerie">{img(p["photo"], prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
-        dl = ""
+        photo_html = f'<div class="fiche-photo charlotte-galerie">{img(b + "-entiere", prof, alt_entiere, "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
+        dl = "".join(f"<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>" for a, b in details[2:])
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
         retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
@@ -449,7 +452,7 @@ def fiche(p):
     titre_seo, desc = SEO_PRODUITS[p["id"]]
     result = page(f"carte/{p['id']}/index.html", f"{titre_seo} · Madame Cho", desc, corps, prof, jsonld=ld, classe="page-fiche",
                 image="partage-" + p["id"] + ".jpg", image_alt=p["alt"], titre_partage=f"{p['nom']} · Madame Cho")
-    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits', 'buche-exotique'):
+    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits', 'buche-exotique', 'buche-chocolat-noisette'):
         result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/charlotte-galerie.css?v=2026-11-12">\n</head>')
         result = result.replace('</body>', f'<script src="{R(prof)}assets/charlotte-galerie.js?v=2026-11-12"></script>\n</body>')
     return result
@@ -700,7 +703,8 @@ CONDITIONS = [
  ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]),
  ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi. Le client vérifie sa commande au retrait."]),
  ("5. Le paiement", ["Au retrait, par carte bancaire, virement ou espèces. Aucun acompte n'est demandé.",
-   "Pour les gâteaux qui se réservent en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande."]),
+   "Pour les gâteaux qui se réservent en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande.",
+   "Les bûches de Noël se paient toujours d'avance : en ligne comme ci-dessus ou, à défaut, par virement avant le retrait, par exemple pour une commande passée par téléphone."]),
  # Délai d'annulation fixé par Youngmi le 04/11/2026 (réponse au mail du 03/11) : 24 heures avant le retrait ; depuis les plages
  # (audit n° 10, décision d'Olivier du 28/11/2026) : avant le début de la plage, ou avant l'heure convenue
  ("6. Annulation", ["Le client peut annuler sans frais, par écrit, une commande confirmée jusqu'à 24 heures avant le début de la plage de retrait, ou avant l'heure convenue s'il y en a une. Pour un empêchement après ce délai, le client prévient Madame Cho au plus tôt, par téléphone ou par écrit.",
