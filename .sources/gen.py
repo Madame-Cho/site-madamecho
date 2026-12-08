@@ -424,6 +424,19 @@ def fiche(p):
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
         retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
         choix = choix.replace('<div class="quantite-ligne">', retrait + '<div class="quantite-ligne">')
+    if p['id'] == 'buche-chocolat-noisette':
+        photo_html = f'''<div class="fiche-photo buche-noisette-galerie">
+ {img(p["photo"], prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False)}
+ <div class="buche-noisette-secondaires">
+ {img("buche-chocolat-noisette-coupe", prof, "Coupe de la bûche chocolat-noisette", "(min-width: 860px) 25vw, 50vw")}
+ {img("buche-chocolat-noisette-assiette", prof, "Part de bûche chocolat-noisette sur assiette", "(min-width: 860px) 25vw, 50vw")}
+ </div></div>'''
+        dl = ""
+        choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
+        choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
+        retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
+        infos = f'<dl class="details buche-noisette-infos"><div><dt>Allergènes</dt><dd>{E(p["allergenes"])}<br>{E(TRACES)}</dd></div><div><dt>Conservation</dt><dd>{E(p["conservation"])}</dd></div></dl>'
+        choix = choix.replace('<div class="quantite-ligne">', retrait + infos + '<div class="quantite-ligne">')
     conclusion = f'<p class="phrase">{E(p["conclusion"])}</p>' if p.get("conclusion") else ""
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
 <article class="fiche" data-produit="{p['id']}">
