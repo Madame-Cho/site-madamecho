@@ -28,7 +28,7 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
-    ['id' => '2026-12-paiement-buches', 'le' => '2026-12-08', 'titre' => 'Les bûches payées en ligne',
+    ['id' => '2026-12-paiement-buches', 'le' => '2026-12-09', 'titre' => 'Les bûches payées en ligne',
      'texte' => 'Les bûches de Noël pourront se réserver en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Une bûche payée arrive déjà confirmée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Vous choisissez le nombre de bûches au plus par jour. Les autres gâteaux restent des demandes. Le paiement en ligne reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Paiement en ligne.',
      'lien' => ['manuel', 'paiement']],
     ['id' => '2026-12-assistant-personnel', 'le' => '2026-12-03', 'titre' => 'L\'assistant personnel sur l\'accueil',
