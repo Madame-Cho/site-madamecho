@@ -404,9 +404,9 @@ def fiche(p):
  {img("framboisier", prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}
  <div class="charlotte-miniatures" role="group" aria-label="Photos du framboisier">
  <button type="button" aria-label="Vue de trois quarts" aria-pressed="true">{img("framboisier", prof, "Framboisier vu de trois quarts", "72px")}</button>
- <button type="button" aria-label="Vue du dessus" aria-pressed="true">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
+ <button type="button" aria-label="Vue du dessus" aria-pressed="false">{img("framboisier-dessus", prof, "Framboisier vu du dessus", "72px")}</button>
  </div></div>'''
-        dl = ""
+        dl = "".join(f"<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>" for a, b in details[2:])  # allergènes et conservation, comme les bûches
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
     if p['id'] == 'entremets-fruits':
         photo_html = f'''<div class="fiche-photo charlotte-galerie">
@@ -415,10 +415,13 @@ def fiche(p):
  <button type="button" aria-label="Mangue et kiwi, version d'hiver" aria-pressed="true">{img("entremets-hiver-sans-support", prof, p["alt"], "72px")}</button>
  <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
  </div></div>'''
-    if p['id'] == 'buche-exotique':
-        vues = [("buche-exotique-entiere", "Bûche entière"), ("buche-exotique-coupe", "Vue de la coupe"), ("buche-exotique-assiette", "Part sur assiette")]
+    if p['id'] in ('buche-exotique', 'buche-chocolat-noisette'):
+        # Les deux bûches : même fiche (photo entière, coupe, part sur assiette) et mêmes dates de retrait.
+        b = p['id']
+        alt_entiere = "Bûche exotique entière, décor mangue-passion sur fond sauge" if b == 'buche-exotique' else p["alt"]
+        vues = [(b + "-entiere", "Bûche entière"), (b + "-coupe", "Vue de la coupe"), (b + "-assiette", "Part sur assiette")]
         miniatures = "".join(f'<button type="button" aria-label="{E(a)}" aria-pressed="{str(i == 0).lower()}">{img(n, prof, a, "72px")}</button>' for i, (n, a) in enumerate(vues))
-        photo_html = f'<div class="fiche-photo charlotte-galerie">{img("buche-exotique-entiere", prof, "Bûche exotique entière, décor mangue-passion sur fond sauge", "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
+        photo_html = f'<div class="fiche-photo charlotte-galerie">{img(b + "-entiere", prof, alt_entiere, "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
         dl = "".join(f"<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>" for a, b in details[2:])
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
@@ -449,7 +452,7 @@ def fiche(p):
     titre_seo, desc = SEO_PRODUITS[p["id"]]
     result = page(f"carte/{p['id']}/index.html", f"{titre_seo} · Madame Cho", desc, corps, prof, jsonld=ld, classe="page-fiche",
                 image="partage-" + p["id"] + ".jpg", image_alt=p["alt"], titre_partage=f"{p['nom']} · Madame Cho")
-    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits', 'buche-exotique'):
+    if p['id'] in ('charlotte-chocolat-framboise', 'framboisier', 'entremets-fruits', 'buche-exotique', 'buche-chocolat-noisette'):
         result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/charlotte-galerie.css?v=2026-11-12">\n</head>')
         result = result.replace('</body>', f'<script src="{R(prof)}assets/charlotte-galerie.js?v=2026-11-12"></script>\n</body>')
     return result

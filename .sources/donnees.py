@@ -294,7 +294,7 @@ VILLES = ["Meudon", "Boulogne-Billancourt", "Issy-les-Moulineaux", "Sèvres", "C
 SEO_RETRAIT = ("Retrait de vos gâteaux à Meudon, près de Boulogne, Issy et Sèvres · Madame Cho",
                "Pas de livraison : vos gâteaux se retirent sur rendez-vous au 4 avenue du Château à Meudon, à quelques minutes de Boulogne, Issy, Sèvres, Chaville et Clamart.")
 
-# Framboisier : version validée par Youngmi le 30 novembre 2026.
+# Framboisier : version validée par Youngmi le 30 novembre 2026 ; allergènes et conservation donnés par Youngmi le 8 décembre 2026.
 PRODUITS.insert(0, dict(
  id="framboisier", nom="Framboisier", photo="framboisier",
  alt="Framboisier à la crème vanille, framboises fraîches et myrtilles, sur une assiette blanche",
@@ -303,7 +303,8 @@ PRODUITS.insert(0, dict(
  compo=["Croustillant à la pistache", "Génoise moelleuse", "Crème à la vanille", "Confit de framboise", "Framboises fraîches et quelques myrtilles", "Ganache montée"],
  mode="taille", tailles=[("4", "16 cm", "4 personnes", 3000), ("6", "18 cm", "6 personnes", 4200), ("8", "20 cm", "8 personnes", 5400), ("10", "22 cm", "10 personnes", 6600)],
  delai=2, delai_txt="2 jours avant le retrait", plaque=False,
- allergenes="", conservation="", carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
+ allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (pistache).", conservation="Au réfrigérateur, à déguster dans les 3 jours.",
+ carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
 SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisier Madame Cho : croustillant pistache, génoise moelleuse, vanille et framboises fraîches. De 4 à 10 personnes, dès 30 €.")
 
 # Photo principale d'hiver ; la photo aux figues reste dans la galerie.
@@ -325,3 +326,19 @@ PRODUITS.insert(0, dict(
  carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
  saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
 SEO_PRODUITS["buche-exotique"] = ("Bûche exotique façon cheesecake à Meudon", "Bûche mangue-passion, cheesecake fondant et mousse au cream cheese et yaourt grec. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")
+
+# Bûche chocolat-noisette : textes, tarifs et photos de Youngmi (brouillon du 8 décembre 2026 ; vraie bûche, fond retouché).
+PRODUITS.insert(1, dict(
+ id="buche-chocolat-noisette", nom="Bûche chocolat-noisette", photo="buche-chocolat-noisette-entiere",
+ alt="Bûche chocolat-noisette entière, décor de praliné et de noisettes sur fond rose saumon",
+ phrase="Un grand classique tout en gourmandise. L’intensité du chocolat noir, la douceur du chocolat au lait et la richesse de la noisette, dans un jeu de textures croustillantes, fondantes et aériennes.",
+ conclusion="Une bûche généreuse et équilibrée, à la fois intense et réconfortante.",
+ court="Chocolat noir, chocolat au lait et noisette, entre croustillant, fondant et légèreté.",
+ compo=["Croustillant au praliné noisette", "Biscuit moelleux au chocolat", "Namelaka au chocolat au lait", "Crémeux noisette", "Praliné noisette", "Mousse légère au chocolat noir"],
+ mode="taille", tailles=[("18", "18 cm", "5–6 personnes", 4200), ("24", "24 cm", "7–8 personnes", 5400)],
+ delai=2, delai_txt="48 h avant le retrait", plaque=False,
+ allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (noisettes, amandes).",
+ conservation="Au réfrigérateur, à déguster dans les 3 jours.",
+ carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
+ saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
+SEO_PRODUITS["buche-chocolat-noisette"] = ("Bûche chocolat-noisette à Meudon", "Bûche au chocolat noir, chocolat au lait et noisette. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")
