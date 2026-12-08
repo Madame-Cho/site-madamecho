@@ -2,12 +2,15 @@
 
 **Feature Branch**: `012-paiement-stripe-buches` (branche de travail `claude/project-thread-na63tp`)
 
-**Created**: 2026-12-07 · **Updated**: 2026-12-07
+**Created**: 2026-12-07 · **Updated**: 2026-12-09
 
 **Status**: Spécification écrite et code sur la branche, éteint par défaut ; essais passés le
-2026-12-07 (gestion 130/130, site 32/32, écrans FR/KO 36/36) ; rien de publié. Attend
-l'audit (P-26), le feu vert de publication d'Olivier (R-19), le compte Stripe de Madame Cho et les
-réponses de Youngmi sur la bûche (allergènes, conservation, nombre par jour).
+2026-12-07 (gestion 130/130, site 32/32, écrans FR/KO 36/36), repassés le 2026-12-09 après la
+fusion de la version en ligne (gestion 131/131, site 32/32, écrans 36/36) ; rien de publié. Compte
+Stripe de Madame Cho « Actif » (2026-12-08), clé limitée et notifications créées (2026-12-09) ;
+réponses de Youngmi reçues (2026-12-08) ; bûches publiées avec leurs allergènes et leur
+conservation (2026-12-08 et 2026-12-09). Attend l'audit n° 15 (P-26) et le feu vert de publication
+d'Olivier (R-19).
 
 **Input**: Décision d'Olivier du 2026-12-07, 19:27 (fil « Payer les bûches en ligne avec Stripe ») :
 « on part sur stripe alors uniquement pour le paiement direct, on garde Qonto sur le reste
@@ -37,6 +40,19 @@ rien gardé à l'annulation, reçu automatique) restent.
   ne leur est plus proposé.
 - Q: Le bouton « Payer en ligne » du mail de confirmation (temps 1 de la 006) ? → A : éteint jusqu'à
   après Noël ; une spécification suivante le reprendra avec Stripe.
+
+### Session 2026-12-08 et 2026-12-09 (Youngmi par mail, Olivier dans le fil)
+
+- Q: Combien de bûches au plus par jour de retrait ? → A : 100 (Youngmi, 2026-12-08 : « même 100 »),
+  les deux bûches ensemble.
+- Q: Une bûche commandée par téléphone ? → A : oui, payée par virement avant le retrait ; les bûches
+  se paient toujours d'avance (Youngmi, 2026-12-08). Une bûche dans une demande avec un autre gâteau
+  suit la même règle : virement avant le retrait (lecture de Claude, soumise à Olivier). La gestion ne
+  l'impose pas : Conditions (article 5), Questions et mode d'emploi le disent.
+- Q: Quelles bûches ? → A : la bûche exotique et la bûche chocolat-noisette (publiée le 2026-12-09),
+  toutes deux marquées `paiement_direct`.
+- Q: Comment parler de Stripe ? → A : « paiements en ligne », pas seulement les bûches (Olivier,
+  2026-12-09 00:09).
 
 ### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
 

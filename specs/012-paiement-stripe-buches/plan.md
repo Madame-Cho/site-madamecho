@@ -32,7 +32,7 @@ carte sur la page hébergée, sans enregistrement de domaine).
 `parametres` (`stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`, `paiement_direct_max_jour`) ;
 aucune migration ([contracts/stripe.md](./contracts/stripe.md)).
 
-**Testing** : faux Stripe local (API, page de paiement, notifications signées) ; 130 vérifications
+**Testing** : faux Stripe local (API, page de paiement, notifications signées) ; 131 vérifications
 de la gestion en PHP ; parcours Playwright du site de bout en bout et des écrans de la gestion en
 français et en coréen ; relevé des pages en coréen ([quickstart.md](./quickstart.md)).
 

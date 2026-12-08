@@ -11,7 +11,7 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 
 1. `bash lancer.sh <clone du dépôt> <dossier de travail>` : copie le site, rend la bûche payable dans
    la copie (allergènes et conservation d'essai), régénère, démarre le faux Stripe (8774), la copie
-   du site et de la gestion (8773) et passe les essais de la gestion (130 vérifications).
+   du site et de la gestion (8773) et passe les essais de la gestion (131 vérifications).
 2. `bash lancer-ecrans.sh <dossier de travail> <dossier des captures>` : le site de bout en bout
    (32 vérifications) et les écrans de la gestion en français et en coréen (36 vérifications).
 3. `node coreen-verif.js <dossier>` avec les serveurs lancés : relevé des pages en coréen.

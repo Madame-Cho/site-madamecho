@@ -46,9 +46,9 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 
 ## Phase 6 : preuves
 
-- [x] T020 Essais de la gestion contre le faux Stripe : 130 sur 130 (2026-12-07)
-- [x] T021 Site de bout en bout dans le navigateur : 32 sur 32 (2026-12-07)
-- [x] T022 Écrans de la gestion en français et en coréen, 320 et 390 px : 36 sur 36 (2026-12-07)
+- [x] T020 Essais de la gestion contre le faux Stripe : 130 sur 130 (2026-12-07) ; 131 sur 131 après la fusion de la version en ligne (2026-12-09)
+- [x] T021 Site de bout en bout dans le navigateur : 32 sur 32 (2026-12-07, repassé le 2026-12-09)
+- [x] T022 Écrans de la gestion en français et en coréen, 320 et 390 px : 36 sur 36 (2026-12-07, repassé le 2026-12-09)
 - [x] T023 Relevé des pages en coréen : 202 pages, aucun texte du paiement resté en français (les restes sont des données ou datent d'avant)
 - [x] T024 Essais rangés dans les fichiers du projet (`madame-cho/clients/tests-gestion/paiement-stripe/`)
 
