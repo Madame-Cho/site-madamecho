@@ -416,10 +416,10 @@ def fiche(p):
  <button type="button" aria-label="Figues et fruits de saison" aria-pressed="false">{img("entremets", prof, "Entremets aux figues et fruits de saison", "72px")}</button>
  </div></div>'''
     if p['id'] == 'buche-exotique':
-        vues = [("buche-exotique-coupe", "Vue de la coupe"), ("buche-exotique-entiere", "Bûche entière"), ("buche-exotique-assiette", "Part sur assiette")]
+        vues = [("buche-exotique-entiere", "Bûche entière"), ("buche-exotique-coupe", "Vue de la coupe"), ("buche-exotique-assiette", "Part sur assiette")]
         miniatures = "".join(f'<button type="button" aria-label="{E(a)}" aria-pressed="{str(i == 0).lower()}">{img(n, prof, a, "72px")}</button>' for i, (n, a) in enumerate(vues))
-        photo_html = f'<div class="fiche-photo charlotte-galerie">{img(p["photo"], prof, p["alt"], "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
-        dl = ""
+        photo_html = f'<div class="fiche-photo charlotte-galerie">{img("buche-exotique-entiere", prof, "Bûche exotique entière, décor mangue-passion sur fond sauge", "(min-width: 860px) 50vw, 100vw", lazy=False, cls="charlotte-principale")}<div class="charlotte-miniatures" role="group" aria-label="Photos de la bûche">{miniatures}</div></div>'
+        dl = "".join(f"<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>" for a, b in details[2:])
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
         retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
