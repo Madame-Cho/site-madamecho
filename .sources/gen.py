@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-09-offre-duo"
+VERSION = "2026-12-09-dimanches"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -594,7 +594,7 @@ def demande():
   <p class="aide" id="aide-sante">N'écrivez pas d'information médicale ici. Les allergènes sont indiqués sur la page de chaque gâteau ; pour une allergie ou un besoin particulier, appelez Madame Cho au <a href="tel:{TEL_LIEN}">{TEL}</a>.</p>
 
   <h2 class="sous-titre">Le retrait</h2>
-  <p class="aide" data-retrait-aide>Au {E(ADRESSE)}, du lundi au samedi. Choisissez la plage qui vous arrange : Madame Cho vous la confirme dans sa réponse, puis vous venez quand vous voulez pendant cette plage.</p>
+  <p class="aide" data-retrait-aide>Au {E(ADRESSE)}, du lundi au samedi (ouverture exceptionnelle les 13 et 20 décembre 2026, de 9 h à 19 h). Choisissez la plage qui vous arrange : Madame Cho vous la confirme dans sa réponse, puis vous venez quand vous voulez pendant cette plage.</p>
   <div class="deux-champs">
    <label class="champ"><span>Date souhaitée</span><input type="date" name="date" required data-date aria-describedby="aide-date indispo-date"></label>
    <label class="champ"><span>Plage horaire</span><select name="plage" required data-plage aria-describedby="indispo-date">{plages}</select></label>
@@ -943,7 +943,7 @@ def catalogue():
                 _AVERTIS.add(p["id"])
                 print(f"Attention : « {p['id']} » porte paiement_direct, mais ses allergènes ou sa conservation sont vides : pas de paiement en ligne pour elle.", file=sys.stderr)
         prods[p["id"]] = d
-    return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
+    return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "joursOuverts": JOURS_OUVERTS, "delaiPerso": 2, "delaiPro": DELAI_PRO,
             # demandes déjà commencées (ENVIES) : textes pour la page, « origine » pour l'email et la gestion ; « connu » : réponses acceptées
             "envies": {c: {k: v for k, v in e.items() if k != "evenement"} for c, e in ENVIES.items()},
             "connu": dict(CONNU),
