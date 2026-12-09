@@ -1033,7 +1033,7 @@ function plage_maximum_defaut(): int {
 function jour_ferme(string $jour): string {
     $t = strtotime($jour . ' 12:00:00');
     if ($t === false) return '';
-    if (in_array((int)date('w', $t), JOURS_SEMAINE_FERMES, true)) return 'dimanche';
+    if (!in_array($jour, (array)(catalogue()['joursOuverts'] ?? []), true) && in_array((int)date('w', $t), JOURS_SEMAINE_FERMES, true)) return 'dimanche';
     if (in_array(date('m-d', $t), (array)(catalogue()['fermes'] ?? []), true)) return 'ferme';
     return '';
 }
