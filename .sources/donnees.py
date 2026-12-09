@@ -319,8 +319,8 @@ for produit in PRODUITS:
 
 # Bûche : photos, texte, tarifs et dates validés par Youngmi, décembre 2026.
 PRODUITS.insert(0, dict(
- id="buche-exotique", nom="Bûche exotique façon cheesecake", photo="buche-exotique-coupe",
- alt="Coupe de la bûche exotique façon cheesecake, cœur mangue-passion et mousse au cream cheese, sur fond sauge",
+ id="buche-exotique", nom="Bûche exotique façon cheesecake", photo="buche-exotique-entiere",
+ alt="Bûche exotique entière, décor mangue-passion sur fond sauge",
  phrase="Pensée pour les bons vivants français, cette bûche s’inspire des différentes versions du cheesecake appréciées en Asie : un cœur fondant cuit sans farine et une mousse légère au cream cheese et au yaourt grec, façon « rare cheesecake » sans cuisson.",
  conclusion="Une fin de repas fraîche et gourmande, tout en légèreté.",
  court="Une bûche fraîche et légère : cheesecake fondant, mousse au cream cheese et au yaourt grec, mangue et passion.",
