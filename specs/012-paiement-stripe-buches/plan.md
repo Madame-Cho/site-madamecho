@@ -25,10 +25,15 @@ dit ») : la marque `payer` vaut pour toute fiche de la carte dont les allergèn
 sont remplis, et « paiement direct » devient la marque `buche`. Sans bûche, le site propose
 « Réserver et payer » à côté d'« Envoyer ma demande, sans engagement » ; avec une bûche, seulement
 « Réserver et payer » ; le nombre par jour ne compte que les bûches. Le temps 1 revient : le bouton
-du mail mène à une page publique de la gestion (`madamecho.com/payer/<id>-<jeton>`, jeton HMAC qui
-ne périme pas), qui crée la session Stripe au toucher de « Payer » (lien `…/aller`, car la
-politique du site interdit un formulaire vers Stripe), la reprend si elle est encore ouverte, et
-relit au retour (`…/fait`) ; une case à part l'allume dans Paramètres. Corrections de l'essai
+du mail mène à une page publique de la gestion (`madamecho.com/payer/<id>-<jeton>`, jeton HMAC),
+qui crée la session Stripe au toucher de « Payer », la reprend si elle est encore ouverte, et
+relit au retour (`…/fait`) ; une case à part l'allume dans Paramètres. Audit n° 16 (même jour) :
+« Payer » devient un formulaire (POST) et la page de Stripe s'ouvre par une page intermédiaire
+(la politique du site n'envoie un formulaire que vers le site, Chrome l'applique aussi aux
+redirections) ; commande relue sous verrou avant et après la création ; page réduite au
+nécessaire, sans email envoyé à Stripe ; « Changer le lien » (table `payer_versions`) et lien
+valable jusqu'à 7 jours après le retrait ; états annulée, payée, en cours de vérification ;
+`Referrer-Policy: no-referrer` ; textes avec une bûche. Corrections de l'essai
 réel : prix payé devenu prix final, ligne « Stripe » dans « Montant et paiement », référence du
 paiement discrète dans le reçu. Mode d'emploi, nouveautés et spécifications à jour ; l'assistant
 lit cette spécification.
@@ -43,7 +48,9 @@ carte sur la page hébergée, sans enregistrement de domaine).
 
 **Storage** : SQLite, mêmes tables que la 006 (`liens_paiement`, `retenues`), nouvelles clés dans
 `parametres` (`stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`, `paiement_direct_max_jour`) ;
-aucune migration ([contracts/stripe.md](./contracts/stripe.md)).
+aucune migration des tables de la 006 ; une table ajoutée par l'audit n° 16, `payer_versions` (numéro
+du lien « Payer en ligne » de chaque commande, créée au premier accès, repère `schema_paiement` 2)
+([contracts/stripe.md](./contracts/stripe.md)).
 
 **Testing** : faux Stripe local (API, page de paiement, notifications signées) ; 131 vérifications
 de la gestion en PHP ; parcours Playwright du site de bout en bout et des écrans de la gestion en
@@ -70,7 +77,7 @@ dans le site, le client y part et en revient) ; tâche planifiée horaire exista
 | I. Dépôt public | Clé et secret gardés en base hors du dossier servi, jamais réaffichés ; essais sur données fictives et faux Stripe | OK |
 | II. Rien d'irréversible | Le code crée, relit et ferme des sessions, ne rembourse ni ne vire jamais ; confirmation et reçu automatiques = exceptions R-24 et R-01, inscrites au rulebook v0.52 (2026-12-07) | OK |
 | III. Produits | Prix recalculés depuis la carte ; montant annoncé par Stripe comparé avant d'envoyer le client ; fiche payable seulement avec allergènes et conservation | OK |
-| IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; Confidentialité à jour ; registre des traitements T12 mis à jour (2026-12-07 et 2026-12-09), relu par Olivier avant l'allumage | OK |
+| IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email (site) ; référence et montant seulement (bouton du mail, audit n° 16) ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; page « Payer » sans plaque ni personnalisation, lien personnel révocable ; Confidentialité à jour ; registre des traitements T12 mis à jour (2026-12-07 et 2026-12-09), relu par Olivier avant l'allumage | OK |
 | V. Simple et sobre | Stripe sans abonnement (1,5 % + 0,25 € par carte européenne) ; ligne « Outils digitaux » ajoutée (v0.52) | OK |
 | VI. Youngmi, téléphone, coréen | Textes dans `coreen.php`, mode d'emploi et « Quoi de neuf » FR/KO ; écrans vérifiés à 320 et 390 px | OK |
 | VII. Sources, régénération, preuves | Modifications dans `.sources/`, régénération, essais avant le feu vert | OK |
@@ -101,7 +108,8 @@ specs/012-paiement-stripe-buches/
 ```
 
 **Structure Decision** : on garde le fichier et les tables de la 006 (aucune migration, noms de
-colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
+colonnes gardés, dette notée en FR-022) ; seul le prestataire change. L'audit n° 16 ajoute seulement
+la petite table `payer_versions`.
 
 ## Phases (faites sur la branche)
 
@@ -117,6 +125,9 @@ colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
 7. Avenant du 2026-12-09 : marques `payer` et `buche`, choix du client sur le site, temps 1 par la
    page « Payer » ; corrections de l'essai réel ; textes, mode d'emploi, nouveautés, coréen ;
    essais repassés.
+8. Audit n° 16 (2026-12-09, « Tout corriger, bouton éteint ») : les 7 constats corrigés dans une
+   version (C16-01 à C16-07), essais repassés avec les nouveaux cas, bouton du mail éteint jusqu'à
+   la décision d'Olivier.
 
 ## Ce qu'il faut hors du code
 
@@ -135,3 +146,5 @@ colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
 | Commande confirmée et reçu envoyé sans Youngmi | Décision d'Olivier du 2026-12-07 (« pas besoin d'échange de confirmation ») | Liens Stripe collés à la main dans la confirmation (plus d'échanges en pleine saison) |
 | Nombre de bûches par jour obligatoire | Seule garde contre trop de bûches un même jour sans Youngmi dans la boucle | Compter seulement les plages (ne dit rien de la production) |
 | Colonnes `qonto_*` qui gardent des identifiants Stripe | Aucune migration à quelques jours de Noël | Renommer les colonnes (migration et risque) |
+| Table `payer_versions` (audit n° 16) | Révoquer le lien « Payer en ligne » d'une seule commande | Changer le sel de toute la gestion (tous les liens et jetons tombent ; écarté par l'audit) |
+| Page intermédiaire avant Stripe (audit n° 16) | Le formulaire « Payer » ne peut pas être redirigé vers Stripe sous `form-action 'self'` dans Chrome | Élargir la politique de sécurité du site à Stripe (écarté par l'audit, sans besoin) |

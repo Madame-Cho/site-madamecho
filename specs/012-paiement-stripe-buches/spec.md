@@ -1,7 +1,8 @@
 # Feature Specification: Stripe pour le paiement direct, bûches payées dès la réservation
 
 *Avenant du 2026-12-09 : tous les gâteaux de la carte se réservent en payant sur le site, et le bouton « Payer en ligne »
-du mail de confirmation revient (voir la session de clarification du 2026-12-09, FR-008 à FR-013, FR-017 et l'User Story 4).*
+du mail de confirmation revient (voir la session de clarification du 2026-12-09, FR-008 à FR-013, FR-017 et l'User Story 4).
+Audit n° 16 du 2026-12-09 : la page « Payer » du bouton du mail est corrigée (FR-017, FR-022, User Story 4, cas limites).*
 
 **Feature Branch**: `012-paiement-stripe-buches` (branche de travail `claude/project-thread-na63tp`)
 
@@ -12,8 +13,11 @@ de l'audit n° 15) ; clé limitée et secret des notifications collés dans la g
 (01:15 et 01:17) ; « Réserver et payer » allumé par Olivier à 01:37 (100 bûches par jour) ; essai
 réel d'Olivier réussi à 01:51 (une bûche, 42 €, un seul mail, commande ensuite annulée et à
 rembourser par Youngmi dans Stripe). Avenant du 2026-12-09 (gâteaux de la carte, bouton du mail,
-corrections de l'essai réel) écrit et codé sur la branche, essais repassés (gestion 175/175, site
-37/37, écrans FR/KO 51/51), à publier sur le feu vert d'Olivier (R-19).
+corrections de l'essai réel) publié le 2026-12-09 à 02:26 (211d61e), bouton du mail éteint jusqu'à
+l'audit n° 16. Audit n° 16 rendu le 2026-12-09 (7 constats, tous justes) ; décision d'Olivier (03:01) :
+« Tout corriger, bouton éteint » ; corrigé sur la branche (374936d), essais repassés (gestion
+202/202, site 37/37, écrans FR/KO 60/60), à publier sur le feu vert d'Olivier (R-19) ; le bouton du
+mail reste éteint jusqu'à sa décision.
 
 **Input**: Décision d'Olivier du 2026-12-07, 19:27 (fil « Payer les bûches en ligne avec Stripe ») :
 « on part sur stripe alors uniquement pour le paiement direct, on garde Qonto sur le reste
@@ -79,6 +83,15 @@ rien gardé à l'annulation, reçu automatique) restent.
   le prix payé devient le prix final de la commande (plus « pas encore fixé ») ; la ligne de la
   référence s'appelle « Stripe », pas « Qonto » ; mode d'emploi de la gestion et spécifications à
   jour, et l'assistant lit cette spécification (demandes d'Olivier, 01:52 à 01:57).
+
+### Session 2026-12-09, audit n° 16 (Olivier, 03:01)
+
+- Q: Que faire des 7 constats de l'audit n° 16 (bouton « Payer en ligne » du mail, version 211d61e) ?
+  → A : « Tout corriger, bouton éteint » : les 7 dans une seule version, textes du site compris, tous
+  les essais repassés, puis le feu vert d'Olivier pour publier ; le bouton du mail reste éteint
+  jusqu'à sa décision. Consignes de l'audit gardées : jamais changer le sel de toute la gestion pour
+  révoquer un lien, jamais imposer un compte client, ne pas élargir la politique de sécurité du site
+  sans besoin.
 
 ### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
 
@@ -182,15 +195,22 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
 1. **Given** l'interrupteur du bouton allumé et une commande confirmée d'un particulier, avec prix
    final, pas payée, **When** Youngmi ouvre « Envoyer la confirmation au client », **Then** la case
    du bouton est cochée d'office et l'aperçu montre « Payer en ligne · X € ».
-2. **Given** le mail envoyé, **When** le client touche le bouton, **Then** rien n'est encore créé
-   chez Stripe : la page montre le récapitulatif, le retrait et le montant dû du moment.
-3. **Given** la page « Payer », **When** le client touche « Payer X € en ligne », **Then** une page
-   de paiement de Stripe neuve s'ouvre (ou la même, si elle est encore ouverte depuis ce lien, du bon
-   montant, pour au moins 10 minutes).
+2. **Given** le mail envoyé, **When** le client touche le bouton (ou un robot de messagerie ouvre le
+   lien), **Then** rien n'est encore créé chez Stripe : la page montre la référence, les gâteaux de
+   la carte, le retrait et le montant dû du moment, sans la plaque ni la personnalisation.
+3. **Given** la page « Payer », **When** le client touche « Payer X € en ligne » (un formulaire),
+   **Then** une page de paiement de Stripe neuve s'ouvre, par une page intermédiaire (ou la même, si
+   elle est encore ouverte depuis ce lien, du bon montant, pour au moins 10 minutes).
 4. **Given** le paiement réussi, **When** le client revient, **Then** la commande est « Payé · En
    ligne », un reçu part une seule fois, et la page dit « Commande payée, merci ».
 5. **Given** une commande payée, annulée ou retirée, **When** le client rouvre le lien, **Then** la
-   page le dit et ne propose pas de payer.
+   page le dit et ne propose pas de payer ; payée en ligne puis annulée : elle dit le remboursement.
+6. **Given** un paiement fini chez Stripe mais pas encore confirmé, ou Stripe qui ne répond pas,
+   **When** le client rouvre le lien, **Then** la page dit « Paiement en cours de vérification » et ne
+   propose pas de payer une deuxième fois.
+7. **Given** un lien transféré ou à remplacer, **When** Youngmi touche « Changer le lien » dans le
+   cadre « Paiement en ligne », **Then** l'ancien lien ne marche plus (404), la page de Stripe ouverte
+   depuis lui est fermée, et le nouveau lien marche.
 
 ### Edge Cases
 
@@ -219,7 +239,19 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
 - Bouton du mail, client sans email : Youngmi copie le lien depuis le cadre « Paiement en ligne »
   (SMS, WhatsApp) ; pas de reçu automatique, la commande le dit.
 - Lien du mail modifié ou inventé : jeton signé faux, « Ce lien de paiement n'est plus valable »
-  (404), sans rien dire de la commande.
+  (404), sans rien dire de la commande. Même réponse pour un lien changé par « Changer le lien », et
+  7 jours après le jour du retrait (audit n° 16, C16-03).
+- Bouton du mail, robot de messagerie ou antivirus qui ouvre le lien (GET, HEAD, même `…/aller`) :
+  rien n'est créé ni fermé chez Stripe ; seul l'envoi du formulaire « Payer » crée une page de
+  paiement ; un envoi depuis un autre site est refusé (C16-02).
+- Bouton du mail, l'ancienne page de Stripe payée juste avant d'être remplacée : Stripe refuse de la
+  fermer, la relecture constate le paiement, et rien de neuf n'est créé ; commande changée (payée à
+  la main, annulée, prix changé) pendant que Stripe crée la page neuve : elle est fermée aussitôt
+  (C16-01).
+- Bouton du mail, Stripe en panne au toucher : la page le dit sans promettre « rien de débité »
+  (« Si vous venez de payer, ne payez pas une deuxième fois ») (C16-04).
+- Bouton du mail : l'adresse du lien, qui porte le jeton, n'est jamais envoyée à une autre page
+  (`Referrer-Policy: no-referrer`) (C16-05).
 
 ## Requirements *(mandatory)*
 
@@ -245,8 +277,9 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
 - **FR-006**: La notification signée arrive sur `?p=stripe-notification` (sans session) : en-tête
   `Stripe-Signature` (`t`, un ou plusieurs `v1`), HMAC-SHA256 de « t.corps » avec le secret `whsec_`,
   écart d'heure de 5 minutes au plus, comparaison à temps constant ; format « instantané »
-  (`data.object.id`) ou « léger » (`related_object.id`) ; réponse 200 tout de suite, relecture
-  ensuite ; session inconnue : 200 sans effet.
+  (`data.object.id`) ou « léger » (`related_object.id`) ; relecture de la session d'abord, puis
+  200 (paiement noté s'il est fait), ou 503 si Stripe ne répond pas, pour que Stripe renvoie la
+  notification plus tard (audit n° 15, C15-03) ; session inconnue : 200 sans effet.
 - **FR-007**: Les secours de la 006 restent : la page de suivi du site, l'ouverture de la commande et
   la tâche de chaque heure relisent les sessions ouvertes.
 
@@ -294,16 +327,29 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
   sa propre case « Bouton « Payer en ligne » dans le mail de confirmation ». À l'envoi de la
   confirmation d'une commande confirmée, avec prix final, pas payée, d'un particulier, au moins du
   minimum, la case « Avec le bouton « Payer en ligne » (X €) » est cochée d'office. Le bouton mène à
-  `madamecho.com/payer/<id>-<jeton>` (jeton signé avec le sel de la gestion, qui ne périme pas) :
-  une page publique de la gestion, sans session ni cookie, qui revérifie tout à chaque visite et
-  montre le récapitulatif et « Payer X € en ligne ». Ce bouton est un lien (`…/aller`), pas un
-  formulaire (la politique du site n'envoie un formulaire que vers le site) : sous un verrou, il
-  reprend la page de Stripe déjà ouverte depuis ce lien si elle a le bon montant et vit encore
-  10 minutes, sinon il en crée une neuve (60 minutes, montant dû du moment), puis redirige vers
-  Stripe ; le retour (`…/fait`) relit la session. Rien n'est créé chez Stripe à l'envoi du mail. Le
-  paiement constaté passe la commande à « Payé · En ligne » et envoie un simple reçu. Commande payée,
-  annulée, retirée, effacée, sous le minimum, ou interrupteur éteint : pas de paiement, la page le
-  dit. Le même lien se copie depuis le cadre « Paiement en ligne » pour un SMS.
+  `madamecho.com/payer/<id>-<jeton>` (jeton signé avec le sel de la gestion et le numéro du lien de
+  la commande) : une page publique de la gestion, sans session ni cookie, qui revérifie tout à chaque
+  visite. Le lien est personnel : il ne marche plus 7 jours après le jour du retrait, et « Changer le
+  lien » (cadre « Paiement en ligne ») le remplace, sans toucher au sel de toute la gestion. La page
+  montre le nécessaire seulement : la référence, les gâteaux de la carte, le retrait et le montant dû
+  du moment (ni plaque, ni personnalisation, ni demande écrite). « Payer X € en ligne » est un
+  formulaire (POST vers `…/aller`) : ouvrir le lien, même `…/aller`, ne crée rien ; un envoi depuis
+  un autre site est refusé. Sous le verrou des réservations du site, la commande est relue et
+  revérifiée ; la page de Stripe déjà ouverte depuis ce lien est reprise si elle a le bon montant et
+  vit encore 10 minutes ; sinon l'ancienne est fermée (un paiement arrivé dessus est constaté, et rien
+  de neuf n'est créé), puis une neuve est créée (60 minutes, montant dû du moment, sans l'email du
+  client : la page de Stripe le demande au payeur), et la commande est relue encore : changée
+  pendant la création, la page neuve est fermée aussitôt. La page de Stripe s'ouvre par une page
+  intermédiaire (rafraîchissement immédiat et bouton), jamais par une redirection du formulaire
+  (la politique du site n'envoie un formulaire que vers le site, et Chrome l'applique aussi aux
+  redirections). Le retour (`…/fait`) relit la session. Dans l'ordre, la page dit : commande annulée
+  (avec le remboursement d'un paiement en ligne, à venir ou fait), payée, paiement en cours de
+  vérification (paiement fini mais pas encore « payé », ou Stripe muet : jamais de second bouton),
+  indisponible (et pourquoi), sinon le récapitulatif. Stripe en panne : la page le dit, sans
+  promettre que rien n'a été débité. L'adresse du lien n'est jamais envoyée à une autre page
+  (`Referrer-Policy: no-referrer`). Rien n'est créé chez Stripe à l'envoi du mail. Le paiement
+  constaté passe la commande à « Payé · En ligne » et envoie un simple reçu. Le même lien se copie
+  depuis le cadre « Paiement en ligne » pour un SMS (audit n° 16, C16-01 à C16-05).
 - **FR-018**: Remboursement par Youngmi dans le tableau de bord de Stripe, jamais par la gestion ;
   puis « J'ai remboursé dans Stripe » (comme la 006).
 - **FR-019**: Les versements de Stripe sur le compte du Crédit Mutuel, lu à travers Qonto (libellé
@@ -323,11 +369,14 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
   Stripe), cases « « Réserver et payer » sur le site, pour les gâteaux de la carte » et « Bouton
   « Payer en ligne » dans le mail de confirmation », bûches au plus par jour, minimum, place retenue,
   barème ; « Couper le paiement en ligne » ; « Effacer les clés de Stripe ».
-- **FR-022**: Mêmes tables que la 006 (aucune migration) : `liens_paiement.qonto_id` garde
-  l'identifiant de la session (`cs_…`), `paiement_qonto_id` et `commandes.qonto_ref` celui du
-  paiement (`pi_…`) ; noms de colonnes gardés (dette notée). Envoyé à Stripe : référence, gâteaux,
-  montants, email du client (pour la page de paiement) ; gardé de Stripe : date, montant, moyen,
-  identifiant du paiement ; l'email du payeur n'est pas gardé.
+- **FR-022**: Mêmes tables que la 006 : `liens_paiement.qonto_id` garde l'identifiant de la session
+  (`cs_…`), `paiement_qonto_id` et `commandes.qonto_ref` celui du paiement (`pi_…`) ; noms de
+  colonnes gardés (dette notée). Une table de plus depuis l'audit n° 16 : `payer_versions` (numéro du
+  lien « Payer en ligne » de chaque commande, 0 sans ligne ; repère `schema_paiement` 2). Envoyé à
+  Stripe depuis le site : référence, gâteaux, montants, email du client (pour la page de paiement) ;
+  depuis le bouton du mail : une ligne « Commande <référence> · Madame Cho » et le montant
+  seulement. Gardé de Stripe : date, montant, moyen, identifiant du paiement ; l'email du payeur
+  n'est pas gardé.
 
 ### Key Entities
 
@@ -354,7 +403,8 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
 - **SC-005**: Un panier sans bûche peut toujours partir en demande, sans payer ; Qonto reste en
   lecture seule (avant l'avenant : « rien ne change pour les autres gâteaux »).
 - **SC-006**: Le bouton du mail ne fait jamais payer une commande payée, annulée ou retirée, ni un
-  autre montant que le montant dû du moment.
+  autre montant que le montant dû du moment ; aucune page de paiement n'est créée sans que le client
+  envoie le formulaire « Payer » ; un paiement incertain n'offre jamais un second bouton.
 
 ## Assumptions
 

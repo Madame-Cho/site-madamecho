@@ -9,10 +9,10 @@ le message d'erreur de Stripe n'est jamais repris (il peut citer la fin de la cl
 | Appel | Quand | Droit |
 | --- | --- | --- |
 | `GET v1/checkout/sessions?limit=1` | essai d'une clé avant de l'enregistrer | lecture |
-| `GET v1/balance`, `GET v1/customers?limit=1`, `GET v1/charges?limit=1` | même essai : si l'un répond 200, la clé a trop de droits (avertissement) | lecture |
+| `GET v1/balance`, `GET v1/customers?limit=1`, `GET v1/charges?limit=1` | même essai : si l'un répond 200, la clé a trop de droits et elle est refusée, rien n'est enregistré (audit n° 15) | lecture |
 | `POST v1/checkout/sessions` | « Réserver et payer » ; « Payer X € en ligne » de la page « Payer » (temps 1) | écriture |
 | `GET v1/checkout/sessions/{cs_…}` | relecture (notification, suivi, fin de place, tâche horaire) | lecture |
-| `POST v1/checkout/sessions/{cs_…}/expire` | fin de place, commande changée ou annulée, session différente de l'attendu, session du temps 1 remplacée (autre montant, bientôt expirée) | écriture |
+| `POST v1/checkout/sessions/{cs_…}/expire` | fin de place, commande changée ou annulée, session différente de l'attendu, session du temps 1 remplacée (autre montant, bientôt expirée), commande changée pendant la création, « Changer le lien » | écriture |
 
 Tout autre `POST` est refusé par `stripe_ecrire` avant de partir. Jamais de remboursement, de
 virement, de client, de facture ni de lien de paiement.
@@ -26,6 +26,10 @@ virement, de client, de facture ni de lien de paiement.
 `payment_intent_data[metadata][commande]=<référence>`, `expires_at` = fin de la place retenue + 5 min
 (au moins 31 min), `customer_email` si l'email est valide, `line_items[]` en `price_data` (nom du
 gâteau et taille, prix unitaire TTC en centimes, quantité).
+
+Depuis le bouton du mail (temps 1) : une seule ligne « Commande <référence> · Madame Cho » du montant
+dû, `expires_at` à 60 minutes, `success_url` = `…/payer/<c>/fait`, `cancel_url` = `…/payer/<c>`,
+et jamais `customer_email` : la page de Stripe demande l'email au payeur (audit n° 16, C16-03).
 
 Réponse acceptée seulement si : `id` en `cs_…`, `url` en `https://….stripe.com/`, `amount_total`
 égal au montant calculé par la gestion, `currency=eur`, `livemode=true` (en ligne). Sinon la session
@@ -51,7 +55,9 @@ la notification : si Stripe ne répond pas, elle renvoie 503 et Stripe renvoie l
 - Évènements utiles : `checkout.session.completed`, `checkout.session.expired`,
   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`. Format complet
   (`data.object.id`) ou léger (`related_object.id`).
-- Session inconnue de la gestion : 200, sans effet. Sinon 200 tout de suite, puis relecture.
+- Session inconnue de la gestion : 200, sans effet. Sinon la relecture d'abord : 200 une fois la
+  session relue (et le paiement noté s'il est fait) ; 503 si Stripe ne répond pas ou si le constat
+  échoue, et Stripe renvoie la notification plus tard (audit n° 15, C15-03).
 - Mauvaise signature ou trop vieille : 400, rien d'écrit.
 
 ## Site : `ma-demande/envoyer.php`
@@ -67,23 +73,38 @@ la notification : si Stripe ne répond pas, elle renvoie 503 et Stripe renvoie l
 Le jeton de suivi (32 caractères hexadécimaux) et le récapitulatif sans nom ni coordonnées restent
 dans le stockage de l'onglet (`sessionStorage`, clé `mc-suivi`), jamais dans une adresse.
 
-## Temps 1 : `https://madamecho.com/payer/<id>-<jeton>` (avenant du 2026-12-09)
+## Temps 1 : `https://madamecho.com/payer/<id>-<jeton>` (avenant du 2026-12-09, corrigé par l'audit n° 16)
 
 Réécrit par le `.htaccess` de la racine vers `gestion/index.php?p=payer&c=<id>-<jeton>[&suite=aller|fait]`
 (page publique, sans session ni cookie). `<jeton>` : 24 caractères hexadécimaux, début du
-HMAC-SHA256 de `payer|<id>|<référence>` avec le sel de la gestion ; comparé à temps constant ; il ne
-périme pas, tout est revérifié à chaque visite.
+HMAC-SHA256 de `payer|<id>|<référence>|<numéro du lien>` avec le sel de la gestion ; comparé à temps
+constant. Le numéro du lien (table `payer_versions`, 0 sans ligne) augmente quand Youngmi touche
+« Changer le lien » dans le cadre « Paiement en ligne » : l'ancien lien ne marche plus, et une page de
+Stripe ouverte depuis lui est fermée, sans toucher au sel de la gestion. Le lien ne marche plus 7 jours
+après le jour du retrait (60 jours après la commande, sans jour de retrait). Tout est revérifié à
+chaque visite. Chaque page porte `Referrer-Policy: no-referrer` et la balise
+`<meta name="referrer" content="no-referrer">`, et le `.htaccess` de la gestion pose aussi l'en-tête :
+l'adresse et son jeton ne partent jamais vers une autre page (C16-05).
 
-| Adresse | Réponse |
+Dans l'ordre :
+
+| Cas | Réponse |
 | --- | --- |
-| jeton faux, commande inconnue ou effacée | 404 « Ce lien de paiement n'est plus valable », sans rien de la commande |
+| jeton faux, lien changé ou périmé, commande inconnue ou effacée | 404 « Ce lien de paiement n'est plus valable », sans rien de la commande ni façon de payer promise |
+| `POST …/aller` venu d'un autre site (`Sec-Fetch-Site: cross-site`) | 403, rien de créé |
+| (chaque visite) | une page de Stripe ouverte depuis ce lien (origine `mail`) est relue d'abord ; si Stripe ne répond pas, le paiement reste incertain |
+| commande annulée ou sans suite | « Commande annulée » : rien à payer ; payée en ligne : remboursement à venir (« Madame Cho s'en occupe »), puis fait (« peut mettre quelques jours ») |
 | commande payée (ou paiement en ligne arrivé) | « Commande payée, merci » (ou « Paiement bien arrivé » s'il est à vérifier) |
-| commande annulée ou sans suite | « Commande annulée » : rien à payer |
+| page de Stripe du lien encore ouverte, avec retour `…/fait`, paiement fini mais pas encore « payé », ou Stripe muet | « Paiement en cours de vérification », « ne payez pas une deuxième fois », « Recharger » ; pas de bouton « Payer » |
 | interrupteur éteint, retirée, pas confirmée, pro, sans prix final, sous le minimum | « Paiement en ligne indisponible » et la raison |
-| `/payer/<c>` | récapitulatif (gâteaux, personnalisation, retrait), « À payer : X € TTC », lien « Payer X € en ligne » vers `…/aller` |
-| `/payer/<c>/aller` | sous le verrou `retenues.verrou` : session ouverte depuis ce lien (origine `mail`), du montant dû et valable encore 10 min, reprise ; sinon l'ancienne est fermée et une neuve est créée (60 min, une ligne « Commande <référence> · Madame Cho », `success_url` = `…/fait`, `cancel_url` = `/payer/<c>`) ; 303 vers Stripe ; Stripe en panne : 503, rien de débité |
-| `/payer/<c>/fait` | relecture forcée de la session ; payée : « Commande payée, merci » ; encore ouverte : « Paiement en cours de vérification » et « Recharger » |
+| `/payer/<c>` (et GET ou HEAD de `…/aller`) | récapitulatif : référence, gâteaux de la carte par leur nom (une ligne hors carte : « Gâteau sur mesure »), retrait, « À payer : X € TTC » ; ni plaque, ni personnalisation, ni demande écrite ; formulaire (POST) « Payer X € en ligne » vers `…/aller` ; rien de créé chez Stripe |
+| `POST …/aller` | sous le verrou `retenues.verrou`, commande relue et revérifiée : session ouverte depuis ce lien, du montant dû et valable encore 10 min, reprise ; session finie mais pas encore payée : rien de neuf, la page attend ; sinon l'ancienne est fermée (Stripe refuse de fermer une page payée : la relecture constate le paiement, et rien de neuf n'est créé) et une neuve est créée (voir « Session créée ») ; commande relue après la création : changée (payée, annulée, prix changé, interrupteur éteint), la page neuve est fermée aussitôt (« la commande a changé pendant l'ouverture ») ; sans page à ouvrir : 303 vers la page « Payer », qui redit l'état ; sinon 200, page intermédiaire « Ouverture du paiement sécurisé » (rafraîchissement immédiat vers Stripe et bouton « Ouvrir la page de paiement ») ; Stripe en panne : 503, « Si vous venez de payer, ne payez pas une deuxième fois », jamais « rien de débité » |
+| `/payer/<c>/fait` | relecture forcée de la session ; payée : « Commande payée, merci » ; sinon « Paiement en cours de vérification » et « Recharger » |
 
-Un lien, et non un formulaire : la politique de sécurité du site (`form-action 'self'`) bloquerait,
-dans Chrome, la redirection d'un formulaire vers Stripe. Constat comme au temps 2 (montant de la
-session et montant dû du moment) ; reçu simple, sans « confirmée ».
+Un formulaire (POST) : ouvrir le lien, ou le faire lire par un robot de messagerie, ne crée rien chez
+Stripe (C16-02). Pas de redirection du formulaire vers Stripe : la politique de sécurité du site
+(`form-action 'self'`) la bloquerait dans Chrome, qui l'applique aussi aux redirections ; la page
+intermédiaire (rafraîchissement de durée nulle, qui la remplace dans l'historique) l'évite sans
+élargir la politique. Avec `no-referrer`, le navigateur envoie le formulaire avec `Origin: null` : la
+page ne s'appuie que sur le jeton et `Sec-Fetch-Site`. Constat comme au temps 2 (montant de la session
+et montant dû du moment) ; reçu simple, sans « confirmée ».

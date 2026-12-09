@@ -11,11 +11,12 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 
 1. `bash lancer.sh <clone du dépôt> <dossier de travail>` : copie le site, rend la bûche payable dans
    la copie (allergènes et conservation d'essai), régénère, démarre le faux Stripe (8774), la copie
-   du site et de la gestion (8773) et passe les essais de la gestion (175 vérifications depuis l'avenant
-   du 2026-12-09).
+   du site et de la gestion (8773) et passe les essais de la gestion (202 vérifications depuis les
+   corrections de l'audit n° 16, le 2026-12-09).
 2. `bash lancer-ecrans.sh <dossier de travail> <dossier des captures>` : le site de bout en bout
    (37 vérifications) et les écrans de la gestion en français et en coréen, avec la page « Payer »
-   du client (51 vérifications).
+   du client, son bouton touché avec la politique de sécurité du site en ligne et la page
+   intermédiaire (60 vérifications).
 3. `node coreen-verif.js <dossier>` avec les serveurs lancés : relevé des pages en coréen.
 
 | # | Scénario | Attendu |
@@ -29,13 +30,18 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 | 6 | Nombre de bûches du jour atteint | « Il ne reste plus de bûches… », ni paiement ni demande |
 | 7 | Paiement arrivé après la fin de la place, jour devenu complet | accepté, problème signalé sur la commande |
 | 8 | Notification mal signée, vieille, ou « payée » sur une session encore ouverte | rien d'écrit |
-| 9 | Montant ou devise différents, clé refusée, Stripe en panne | jamais « payé » ; rien de débité ; erreur dans Paramètres |
+| 9 | Montant ou devise différents, clé refusée, Stripe en panne | jamais « payé » ; la page le dit, sans promettre « rien de débité » ; erreur dans Paramètres |
 | 10 | Clé secrète `sk_`, clé publiable, clé du mode test en ligne | refusées à l'enregistrement |
 | 11 | Commande payée puis annulée | « À rembourser » en entier, puis « Remboursé dans Stripe » |
 | 12 | Interrupteur éteint, ou pas de nombre de bûches par jour | rien sur le site, comme avant |
 | 13 | Coréen, téléphone 320 et 390 px | textes traduits ; aucun défilement de côté |
-| 14 | Bouton « Payer en ligne » du mail (avenant) | case cochée d'office ; page « Payer » ; une page de Stripe au toucher, reprise ensuite ; payée : « Payé · En ligne », reçu simple |
+| 14 | Bouton « Payer en ligne » du mail (avenant) | case cochée d'office ; page « Payer » (ni plaque ni personnalisation) ; une page de Stripe à l'envoi du formulaire « Payer », par une page intermédiaire, reprise ensuite ; payée : « Payé · En ligne », reçu simple |
 | 15 | Lien du mail : prix changé, commande annulée, retirée, payée, jeton faux | prix du moment ; « Commande annulée » ; indisponible ; « Commande payée, merci » ; 404 |
+| 16 | Lien du mail (audit n° 16) : ouvert par un robot (GET, HEAD, même `…/aller`), formulaire venu d'un autre site | rien de créé chez Stripe ; 403 |
+| 17 | Lien du mail : ancienne page payée pendant son remplacement ; commande annulée pendant la création chez Stripe | paiement constaté, rien de neuf ; page neuve fermée aussitôt, « Commande annulée » |
+| 18 | Lien du mail : « Changer le lien » ; 8e jour après le retrait | ancien lien 404, page de Stripe ouverte fermée, nouveau lien valable ; 404 |
+| 19 | Lien du mail : payée puis annulée ; paiement fini mais pas encore « payé » ; Stripe muet à la relecture | remboursement à venir puis fait ; « Paiement en cours de vérification », sans bouton « Payer » |
+| 20 | Bouton touché avec la politique de sécurité du site en ligne | la page de Stripe s'ouvre ; aucun référent vers Stripe ; retour arrière sur la page « Payer » |
 
 ## Mise en service, dans l'ordre
 
@@ -82,6 +88,7 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
   est reconnu dans le rapprochement et les Statistiques (« Versé par Stripe »).
 - Retirer de l'appli Qonto « Gestion Madame Cho » les portées `payment_link.*` et `webhook`, si
   elles y avaient été ajoutées.
-- Le temps 1 (bouton du mail de confirmation) est repris par l'avenant du 2026-12-09 : après la
-  publication, Olivier coche « Bouton « Payer en ligne » dans le mail de confirmation » dans
+- Le temps 1 (bouton du mail de confirmation) est repris par l'avenant du 2026-12-09 : publié
+  éteint (211d61e), corrigé après l'audit n° 16 ; une fois les corrections publiées, et sur sa
+  décision seulement, Olivier coche « Bouton « Payer en ligne » dans le mail de confirmation » dans
   Paramètres › Paiement en ligne, puis « Enregistrer ».
