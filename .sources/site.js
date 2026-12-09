@@ -137,6 +137,25 @@
     var p = CAT.produits[l.p];
     return p.mode === 'taille' ? p.tailles[l.t].libelle : p.parfums[l.v].libelle;
   }
+  /* Offre Duo de bûches (CAT.duo : la remise par bûche d'une paire, selon la taille). Les bûches vont par deux, parfums mélangés ;
+     en nombre impair, la bûche seule au plein tarif est celle dont la remise serait la plus petite. Même calcul dans envoyer.php
+     et dans la gestion (remise_duo). */
+  function buchesDuo(ls) {
+    var r = [];
+    if (!CAT.duo) return r;
+    ls.forEach(function (l) {
+      var p = CAT.produits[l.p];
+      if (p && p.duo && l.t && CAT.duo[l.t]) for (var i = 0; i < l.q; i++) r.push(CAT.duo[l.t]);
+    });
+    return r;
+  }
+  function remiseDuo(ls) {
+    var r = buchesDuo(ls).sort(function (a, b) { return b - a; }), t = 0;
+    if (r.length % 2) r.pop();
+    r.forEach(function (x) { t += x; });
+    return t;
+  }
+  var DUO_NOM = 'Offre Duo de bûches';
   /* Totaux par produit à quantité minimale (choux, cookies, petits gâteaux) */
   function manques(ls) {
     var tot = {}, out = [];
@@ -472,9 +491,20 @@
         }
         panier.appendChild(div);
       });
+      var duo = remiseDuo(ls), nbDuo = buchesDuo(ls).length;
+      if (duo) {
+        var rd = document.createElement('div'); rd.className = 'remise';
+        rd.innerHTML = '<span></span><span></span>'; rd.firstChild.textContent = DUO_NOM; rd.lastChild.textContent = '−\u00a0' + euros(duo);
+        panier.appendChild(rd); total -= duo;
+      }
       var s = document.createElement('div'); s.className = 'somme';
       s.innerHTML = '<span>Total indicatif, TTC</span><span></span>'; s.lastChild.textContent = euros(total);
       panier.appendChild(s);
+      if (nbDuo % 2) {
+        var ad = document.createElement('p'); ad.className = 'duo-astuce';
+        ad.textContent = DUO_NOM + '\u00a0: ajoutez une ' + (nbDuo > 1 ? 'autre' : 'deuxième') + ' bûche, le prix des deux baisse.';
+        panier.appendChild(ad);
+      }
       var ms = manques(ls);
       if (ms.length) { var a = document.createElement('p'); a.className = 'avert'; a.textContent = ms.join(' '); panier.appendChild(a); }
       majDate(); majPayer();
@@ -501,6 +531,8 @@
         t.push('- ' + l.q + ' × ' + p.nom + ', ' + libelle(l) + '\u00a0: ' + euros(prixLigne(l)) + (plaques[k] ? ' (plaque\u00a0: «\u00a0' + plaques[k].trim() + '\u00a0»)' : ''));
         total += prixLigne(l);
       });
+      var duo = remiseDuo(ls);
+      if (duo) { t.push('- ' + DUO_NOM + '\u00a0: −\u00a0' + euros(duo)); total -= duo; }
       if (ls.length) t.push('Total indicatif\u00a0: ' + euros(total) + ' TTC');
       if (f.perso.value.trim()) t.push('Personnalisation\u00a0: ' + f.perso.value.trim());
       if (f.date.value) t.push('Retrait souhaité\u00a0: ' + dateFr(f.date.value) + ', ' + (CAT.plages[f.plage.value] || '').toLowerCase());
@@ -522,7 +554,7 @@
     var AIDE_RETRAIT_PAYER = AIDE_RETRAIT.replace('Madame Cho vous la confirme dans sa réponse', 'elle vous est réservée dès le paiement');
     var AIDE_RETRAIT_CHOIX = AIDE_RETRAIT.replace('Madame Cho vous la confirme dans sa réponse', 'elle vous est réservée dès le paiement en ligne, sinon Madame Cho vous la confirme dans sa réponse');
     var ouDemande = $('[data-ou-demande]');
-    function totalPanier(ls) { var t = 0; ls.forEach(function (l) { t += prixLigne(l); }); return t; }
+    function totalPanier(ls) { var t = 0; ls.forEach(function (l) { t += prixLigne(l); }); return t - remiseDuo(ls); }
     function payable(l) { var p = produit(l); return !!p && p.payer === true; }
     function buche(l) { var p = produit(l); return !!p && p.buche === true; }
     function majPayer() {
@@ -554,6 +586,7 @@
       if (ok) {
         var t = [];
         ls.forEach(function (l) { var k = cleLigne(l); t.push(l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + '\u00a0: ' + euros(prixLigne(l)) + (plaques[k] && plaques[k].trim() ? ' (plaque\u00a0: «\u00a0' + plaques[k].trim() + '\u00a0»)' : '')); });
+        if (remiseDuo(ls)) t.push(DUO_NOM + '\u00a0: −\u00a0' + euros(remiseDuo(ls)));
         t.push('Total à payer\u00a0: ' + euros(totalPanier(ls)) + ' TTC');
         t.push('Retrait\u00a0: ' + dateFr(f.date.value) + ', ' + (f.plage.value ? (CAT.plages[f.plage.value] || '').toLowerCase() : 'plage horaire à choisir plus haut'));
         t.push('Annulation\u00a0: par écrit ou au 06 61 31 17 79\u00a0; une commande payée en ligne puis annulée est remboursée en entier.');
@@ -610,6 +643,7 @@
     function recapPaiement(ref) {
       var ls = lignes(), t = ['Commande ' + ref];
       ls.forEach(function (l) { t.push('- ' + l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + ' : ' + euros(prixLigne(l))); });
+      if (remiseDuo(ls)) t.push('- ' + DUO_NOM + ' : − ' + euros(remiseDuo(ls)));
       t.push('Total : ' + euros(totalPanier(ls)) + ' TTC');   // jamais « payé » ici : ce texte sert aussi quand le paiement n'aboutit pas (C15-01)
       var rt = retraitTexte(); if (rt) t.push('Retrait ' + rt);
       return t.join('\n');

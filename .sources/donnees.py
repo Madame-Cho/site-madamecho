@@ -350,3 +350,19 @@ PRODUITS.insert(1, dict(
  carte_pour="5 à 8 personnes", carte_prix="dès 42 €",
  saison=dict(debut="2026-12-07", fin="2026-12-24", cloture="2026-12-21", heures=48)))
 SEO_PRODUITS["buche-chocolat-noisette"] = ("Bûche chocolat-noisette à Meudon", "Bûche au chocolat noir, chocolat au lait et noisette. 18 cm pour 5–6 personnes : 42 € ; 24 cm pour 7–8 personnes : 54 €. Retrait du 7 au 24 décembre.")
+
+# Offre Duo de bûches (texte et tarifs de Youngmi, mail du 09/12/2026 ; règles validées par Olivier le 09/12/2026) :
+# dès que des bûches sont commandées par deux, chaque bûche d'une paire coûte moins cher : « remises » donne la remise par bûche,
+# en centimes, selon la taille (18 cm : 3 € ; 24 cm : 5 €). Soit 78 € au lieu de 84 €, 88 € au lieu de 96 €, 98 € au lieu de 108 €.
+# Les parfums se mélangent ; la remise va par paire (4 bûches : 2 duos ; 3 bûches : 1 duo, la bûche seule au plein tarif est celle
+# dont la remise serait la plus petite) ; elle vaut jusqu'à la dernière commande de bûches (21 décembre), sur le site comme pour une
+# commande notée dans la gestion (téléphone, virement). Le panier, envoyer.php et la gestion font le même calcul.
+# actif=False éteint l'offre partout (textes, panier, gestion) à la génération suivante.
+DUO = dict(
+ actif=True,
+ remises={"18": 300, "24": 500},
+ titre="Offre Duo de bûches",
+ texte="Parce que les fêtes sont faites pour être partagées, profitez d’un tarif préférentiel en commandant vos bûches en duo.",
+ fin="Deux fois plus de gourmandise à partager !",
+ petit="Parfums au choix. La remise s’applique toute seule dans votre demande, pour toute commande passée jusqu’au 21 décembre.",
+)

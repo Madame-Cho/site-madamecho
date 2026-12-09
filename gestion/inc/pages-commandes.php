@@ -399,6 +399,8 @@ function page_commande(): void {
         $rows .= '<tr><td>' . (int)$l['q'] . ' ×</td><td><b translate="no">' . h($l['nom']) . '</b>' . (($l['libelle'] ?? '') !== '' ? '<br><span class="petit"><span translate="no">' . h($l['libelle']) . '</span>' . (isset($l['ht']) ? ' · ' . h(euros((int)$l['ht'])) . ' HT' : '') . '</span>' : '')
                . (($l['plaque'] ?? '') !== '' ? '<br><span class="plaque">Plaque : « ' . h($l['plaque']) . ' »</span>' : '') . '</td><td class="nombre">' . h($montant) . '</td></tr>';
     }
+    $duo = $pro ? 0 : remise_duo_commande($k);
+    if ($duo > 0) $rows .= '<tr><td></td><td>Offre Duo de bûches</td><td class="nombre">' . h('− ' . euros($duo)) . '</td></tr>';
     $pied = $pro ? '<tr><td></td><td>Total HT</td><td class="nombre">' . h(euros($ht)) . '</td></tr><tr><td></td><td>Total TTC (TVA comprise)</td><td class="nombre">' . h(euros((int)$k['total_indicatif'])) . '</td></tr>'
                  : '<tr><td></td><td>' . ($carte ? 'Total indicatif (prix de la carte)' : 'Total des lignes') . '</td><td class="nombre">' . h(euros((int)$k['total_indicatif'])) . '</td></tr>';
     $contenu = $rows !== '' ? '<table class="tableau lignes-cmd"><tbody>' . $rows . '</tbody><tfoot>' . $pied . '</tfoot></table>' : '';

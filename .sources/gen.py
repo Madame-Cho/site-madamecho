@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-09-paiement-carte"
+VERSION = "2026-12-09-offre-duo"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -224,6 +224,36 @@ def carte_items(prof, h="h3"):
 </a>''')
     return "\n".join(out)
 
+# ---------- Offre Duo de bûches (DUO, donnees.py) ----------
+def duo_formules():
+    """Les trois formules de l'offre, calculées depuis les tarifs des bûches : (texte, prix Duo, prix de la carte)."""
+    buches = [p for p in PRODUITS if p.get("paiement_direct") and p["mode"] == "taille"]
+    tailles = {c: (pour, prix) for c, _, pour, prix in buches[0]["tailles"]}
+    for p in buches:   # l'offre annonce un seul tarif par taille : les bûches doivent avoir les mêmes prix
+        assert {c: (pour, prix) for c, _, pour, prix in p["tailles"]} == tailles, "Offre Duo : les bûches n'ont pas toutes les mêmes tailles et prix"
+    assert set(DUO["remises"]) == set(tailles), "Offre Duo : une remise par taille de bûche"
+    codes = sorted(tailles, key=lambda c: tailles[c][1])
+    out = []
+    for i, c1 in enumerate(codes):
+        for c2 in codes[i:]:
+            plein = tailles[c1][1] + tailles[c2][1]
+            duo = plein - DUO["remises"][c1] - DUO["remises"][c2]
+            texte = f"2 bûches de {tailles[c1][0]}" if c1 == c2 else f"1 bûche de {tailles[c1][0]} + 1 bûche de {tailles[c2][0]}"
+            pc = f"{(plein - duo) * 100 / plein:.1f}".replace(".", ",")
+            out.append((texte, euros(duo), euros(plein), pc))
+    return out
+
+def duo_bloc(titre="h2", lien_carte=""):
+    """L'encart de l'offre (accueil et fiches des bûches) ; vide quand l'offre est éteinte."""
+    if not DUO["actif"]: return ""
+    li = "".join(f"<li>{E(t)} : <b>{E(d)}</b> au lieu de {E(pl)} <span>(−{pc} %)</span></li>" for t, d, pl, pc in duo_formules())
+    bouton = f'<a class="bouton" href="{lien_carte}">Voir les bûches</a>' if lien_carte else ""
+    return f'''<div class="offre-duo"><{titre} class="etiquette">{E(DUO["titre"])}</{titre}>
+ <p>{E(DUO["texte"])}</p>
+ <ul>{li}</ul>
+ <p>{E(DUO["fin"])}</p>
+ <p class="petit">{E(DUO["petit"])}</p>{bouton}</div>'''
+
 # ---------- Accueil ----------
 def accueil(prof=0):
     a = lien("ma-demande/", prof)
@@ -247,6 +277,8 @@ def accueil(prof=0):
  {offre}</div>
  <div>{img("professionnels-desserts", prof, "Assortiment de desserts : tarte aux fruits à coque, pâtisseries individuelles et gâteau aux carottes", "(min-width: 860px) 45vw, 100vw", grand="professionnels-final-grand.webp", petit="professionnels-final-600.webp")}</div>
 </div></section>'''
+    # Offre Duo de bûches (DUO, donnees.py), juste sous la carte
+    duo = f'<section class="bloc" id="offre-duo" aria-label="{E(DUO["titre"])}"><div class="large">{duo_bloc("h2", "#carte")}</div></section>\n' if DUO["actif"] else ""
     # Bûches de Noël (NOEL, donnees.py) : la section n'existe que si elle est allumée
     noel = ""
     if NOEL["actif"]:
@@ -270,7 +302,7 @@ def accueil(prof=0):
  <div class="grille">{carte_items(prof)}</div>
  <p class="petit centre">{E(TRACES)}</p>
 </section>
-{noel}<section class="bloc anniversaires-selecteur" id="anniversaires" aria-labelledby="t-anniversaires"><div class="heading"><span class="etiquette">Anniversaires &amp; moments à partager</span><h2 id="t-anniversaires">À chaque fête, son gâteau.</h2><p>Choisissez la création qui vous ressemble.</p></div>
+{duo}{noel}<section class="bloc anniversaires-selecteur" id="anniversaires" aria-labelledby="t-anniversaires"><div class="heading"><span class="etiquette">Anniversaires &amp; moments à partager</span><h2 id="t-anniversaires">À chaque fête, son gâteau.</h2><p>Choisissez la création qui vous ressemble.</p></div>
 <div class="choices" role="tablist" aria-label="Choisir un gâteau">
 <button id="tab-carre" class="choice" role="tab" aria-selected="true" aria-controls="panel-carre" data-cake="carre"><img src="assets/photos/carre-dessus.png" alt="Gâteau carré aux fruits et à la crème"><span class="card-text"><strong>Le Carré à partager</strong><span>Facile à découper, généreux à partager.</span><b>À partir de 45 €</b></span><span class="selected-mark" aria-hidden="true">✓</span></button>
 <button id="tab-number" class="choice" role="tab" aria-selected="false" aria-controls="number-cake" tabindex="-1" data-cake="number"><img src="assets/photos/number-cake-dessus-grand.webp" alt="Number Cake façon Saint-Honoré"><span class="card-text"><strong>Number Cake</strong><span>Le Saint-Honoré, à votre chiffre.</span><b>À partir de 40 €</b></span><span class="selected-mark" aria-hidden="true">✓</span></button>
@@ -426,7 +458,7 @@ def fiche(p):
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
         retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
-        choix = choix.replace('<div class="quantite-ligne">', retrait + '<div class="quantite-ligne">')
+        choix = choix.replace('<div class="quantite-ligne">', retrait + duo_bloc("h2") + '<div class="quantite-ligne">')
     conclusion = f'<p class="phrase">{E(p["conclusion"])}</p>' if p.get("conclusion") else ""
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
 <article class="fiche" data-produit="{p['id']}">
@@ -859,6 +891,8 @@ def catalogue():
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
         if p.get("saison"): d["saison"] = p["saison"]
+        # Offre Duo de bûches (DUO, donnees.py) : les bûches comptent pour l'offre, payables en ligne ou non
+        if DUO["actif"] and p.get("paiement_direct") and p["mode"] == "taille": d["duo"] = True
         # Paiement en ligne (spécification 012, avenant du 09/12/2026, décision d'Olivier : « on fait tout ce qu'on avait dit ») : toute
         # fiche de la carte se paie en ligne si ses allergènes et sa conservation sont remplis (information du consommateur avant l'achat,
         # règlement INCO). Les bûches (paiement_direct) se réservent SEULEMENT en payant, et comptent dans le nombre de bûches par jour.
@@ -873,7 +907,9 @@ def catalogue():
     return {"version": VERSION, "produits": prods, "plages": dict(PLAGES), "fermes": JOURS_FERMES, "plagesSpeciales": PLAGES_SPECIALES, "fermesSemaine": JOURS_SEMAINE_FERMES, "delaiPerso": 2, "delaiPro": DELAI_PRO,
             # demandes déjà commencées (ENVIES) : textes pour la page, « origine » pour l'email et la gestion ; « connu » : réponses acceptées
             "envies": {c: {k: v for k, v in e.items() if k != "evenement"} for c, e in ENVIES.items()},
-            "connu": dict(CONNU)}
+            "connu": dict(CONNU),
+            # Offre Duo de bûches : la remise par bûche d'une paire, en centimes, selon la taille (vide : pas d'offre)
+            "duo": dict(DUO["remises"]) if DUO["actif"] else {}}
 
 def catalogue_gestion():
     """Carte pour l'espace de gestion : la même, plus les textes publics des fiches (comparaison des allergènes, R-39)."""

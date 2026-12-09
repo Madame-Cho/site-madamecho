@@ -524,6 +524,7 @@ function lignes_email(array $k): string {
         $t[] = '- ' . $l['q'] . ' × ' . $l['nom'] . ', ' . $l['libelle'] . ' : ' . euros($l['prix'] * $l['q']);
         if (($l['plaque'] ?? '') !== '') $t[] = '  Plaque en chocolat : « ' . $l['plaque'] . ' »';
     }
+    if (($duo = remise_duo_commande($k, true)) > 0) $t[] = '- Offre Duo de bûches : − ' . euros($duo);
     if ($k['perso'] !== '') $t[] = '- Gâteau personnalisé : ' . $k['perso'];
     if ($k['besoin'] !== '') $t[] = '- ' . $k['besoin'];
     return implode("\n", $t);
@@ -704,6 +705,7 @@ function mail_recap(array $k, string $type, \Closure $S): string {
         $l .= '<tr><td' . $td . '>' . h($x['q'] . ' × ' . $x['nom'] . ($x['libelle'] !== '' ? ', ' . $x['libelle'] : '')) . '</td><td align="right"' . $td . '>' . h(euros($x['prix'] * $x['q'])) . '</td></tr>';
         if (($x['plaque'] ?? '') !== '') $l .= '<tr><td colspan="2"' . $S($F . 'font-size:13px;line-height:20px;color:' . $DX . ';padding:0 0 2px') . '>Plaque en chocolat : « ' . h($x['plaque']) . ' »</td></tr>';
     }
+    if (($duo = remise_duo_commande($k, true)) > 0) $l .= '<tr><td' . $td . '>Offre Duo de bûches</td><td align="right"' . $td . '>' . h('− ' . euros($duo)) . '</td></tr>';
     if ($k['perso'] !== '') $l .= '<tr><td colspan="2"' . $td . '>' . nl2br(h($k['perso']), false) . '</td></tr>';
     $total = montant_commande($k);
     $acompte = (int)$k['acompte'];

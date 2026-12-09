@@ -238,6 +238,18 @@ foreach ($brut as $l) {
     $lignes[] = ['nom' => $p['nom'], 'libelle' => $libelle, 'q' => $q, 'prix' => $prix, 'plaque' => $plaque, 'p' => $pid, 'c' => $p['mode'] === 'taille' ? $tid : $vid];
     $total += $prix; $delai = max($delai, $p['delai']);
 }
+/* Offre Duo de bûches ($CAT['duo'] : la remise par bûche d'une paire, selon la taille) : les bûches vont par deux, parfums mélangés ;
+   en nombre impair, la bûche seule au plein tarif est celle dont la remise serait la plus petite. Même calcul dans site.js et dans
+   la gestion (remise_duo). Le total est le total remisé : c'est lui que le client voit, accepte et paie. */
+$remiseDuo = 0;
+if (!empty($CAT['duo'])) {
+    $r = [];
+    foreach ($lignes as $l) if (!empty($CAT['produits'][$l['p']]['duo']) && isset($CAT['duo'][$l['c']])) for ($i = 0; $i < $l['q']; $i++) $r[] = (int)$CAT['duo'][$l['c']];
+    rsort($r);
+    if (count($r) % 2) array_pop($r);
+    $remiseDuo = array_sum($r);
+    $total -= $remiseDuo;
+}
 foreach ($parProduit as $id => $n) {
     $p = $CAT['produits'][$id];
     if ($n < $p['minimum']) $erreurs[] = $p['nom'] . ' : ' . $p['minimum'] . ' au minimum.';
@@ -406,6 +418,7 @@ if ($lignes) {
         $t[] = '- ' . $l['q'] . ' × ' . $l['nom'] . ', ' . $l['libelle'] . ' : ' . $euros($l['prix']);
         if ($l['plaque'] !== '') $t[] = '  Plaque en chocolat : « ' . $l['plaque'] . ' »';
     }
+    if ($remiseDuo > 0) $t[] = '- Offre Duo de bûches : − ' . $euros($remiseDuo);
     $t[] = 'Total indicatif : ' . $euros($total) . ' TTC';
     $t[] = '';
 }

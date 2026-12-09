@@ -354,8 +354,10 @@ function lignes_normaliser(array $brut): array {
     }
     return $out;
 }
-/** Total TTC des lignes ; pour la gamme pro, la TVA se calcule sur le total HT, comme sur une facture Qonto. */
-function lignes_total(array $lignes): int {
+/** Total TTC des lignes, offre Duo de bûches déduite ; pour la gamme pro, la TVA se calcule sur le total HT, comme sur une facture Qonto. */
+function lignes_total(array $lignes): int { return lignes_total_brut($lignes) - remise_duo($lignes); }
+/** Total TTC des lignes au prix de la carte, avant l'offre Duo de bûches. */
+function lignes_total_brut(array $lignes): int {
     $t = 0; $ht = [];
     foreach ($lignes as $l) {
         if (isset($l['ht'])) { $tva = (int)($l['tva'] ?? 55); $ht[$tva] = ($ht[$tva] ?? 0) + (int)$l['ht'] * (int)$l['q']; }
@@ -363,6 +365,42 @@ function lignes_total(array $lignes): int {
     }
     foreach ($ht as $tva => $somme) $t += ttc_de_ht($somme, (int)$tva);
     return $t;
+}
+/** Offre Duo de bûches (décembre 2026 ; « duo » du catalogue : la remise par bûche d'une paire, en centimes, selon la taille) : la
+ *  remise de chaque bûche qui compte pour l'offre, une valeur par bûche. Les lignes viennent de la gestion (« v » = « produit|taille »)
+ *  ou du formulaire du site (« p » et « c ») ; une ligne de la gamme pro (« ht ») ne compte jamais. */
+function duo_buches(array $lignes): array {
+    $cat = catalogue(); $duo = $cat['duo'] ?? [];
+    $r = [];
+    if (!$duo) return $r;
+    foreach ($lignes as $l) {
+        if (!is_array($l) || isset($l['ht'])) continue;
+        $v = explode('|', (string)($l['v'] ?? ''));
+        $p = (string)($l['p'] ?? $v[0]); $c = (string)($l['c'] ?? ($v[1] ?? ''));
+        if (empty($cat['produits'][$p]['duo']) || !isset($duo[$c])) continue;
+        for ($i = 0, $q = min(999, max(0, (int)($l['q'] ?? 0))); $i < $q; $i++) $r[] = (int)$duo[$c];
+    }
+    return $r;
+}
+/** La remise de l'offre Duo, en centimes : les bûches vont par deux, parfums mélangés ; en nombre impair, la bûche seule au plein tarif
+ *  est celle dont la remise serait la plus petite (règles validées par Olivier le 09/12/2026). Même calcul que site.js et envoyer.php. */
+function remise_duo(array $lignes): int {
+    $r = duo_buches($lignes);
+    rsort($r);
+    if (count($r) % 2) array_pop($r);
+    return (int)array_sum($r);
+}
+/** La remise Duo gardée avec une commande : l'écart entre ses lignes au prix de la carte et son total, quand elle compte au moins
+ *  deux bûches ; 0 sinon (commande d'avant l'offre, offre éteinte depuis). $pourMontant : 0 aussi quand le prix final n'est plus ce total. */
+function remise_duo_commande(array $k, bool $pourMontant = false): int {
+    $lignes = $k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []);
+    $r = lignes_total_brut($lignes) - (int)($k['total_indicatif'] ?? 0);
+    if ($r <= 0) return 0;
+    $n = 0;
+    foreach ($lignes as $l) if (is_array($l) && !isset($l['ht']) && str_starts_with((string)($l['v'] ?? ''), 'buche-')) $n += (int)($l['q'] ?? 0);
+    if ($n < 2) return 0;
+    if ($pourMontant && ($k['prix_final'] ?? null) !== null && (int)$k['prix_final'] !== (int)$k['total_indicatif']) return 0;
+    return $r;
 }
 function commande_contenu_texte(array $k, bool $court = false): string {
     $l = isset($k['lignes_tab']) ? $k['lignes_tab'] : (json_decode($k['lignes'] ?? '[]', true) ?: []);

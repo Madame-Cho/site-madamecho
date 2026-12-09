@@ -93,6 +93,19 @@ rien gardé à l'annulation, reçu automatique) restent.
   révoquer un lien, jamais imposer un compte client, ne pas élargir la politique de sécurité du site
   sans besoin.
 
+### Session 2026-12-09, offre Duo de bûches (Youngmi par mail à 09:35, Olivier dans le fil à 09:39)
+
+- Demande de Youngmi : « Offre Duo de bûches » affichée sur le site. 2 bûches de 5–6 personnes :
+  78 € au lieu de 84 € ; 1 bûche de 5–6 + 1 bûche de 7–8 personnes : 88 € au lieu de 96 € ; 2 bûches
+  de 7–8 personnes : 98 € au lieu de 108 €. Une seule règle donne les trois tarifs : 3 € de moins
+  par bûche de 18 cm et 5 € de moins par bûche de 24 cm, dès qu'elles vont par deux.
+- Quatre points tranchés par Olivier (« oui aux 4 ») : 1) les parfums se mélangent ; 2) la remise va
+  par paire (4 bûches : 2 duos ; 3 bûches : 1 duo, et la bûche seule au plein tarif est celle dont
+  la remise serait la plus petite) ; 3) l'offre vaut jusqu'à la dernière commande de bûches, le
+  21 décembre ; 4) même remise pour une commande par téléphone payée par virement, notée par
+  Youngmi dans la gestion.
+- Audit par le ChatGPT d'Olivier demandé à la fin (P-26), avant toute publication (R-19).
+
 ### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
 
 - Une bûche réservée sans paiement abouti (client qui abandonne, carte refusée) n'est pas réservée :
@@ -320,6 +333,20 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
   adresse ; « Reprendre le paiement » ramène à la même page de Stripe tant qu'elle est ouverte.
 - **FR-016**: Stripe injoignable ou qui refuse : rien n'est créé ni débité, la page le dit et la même
   demande peut partir sans payer ; la dernière erreur de Stripe est montrée dans Paramètres.
+- **FR-023** (offre Duo de bûches, 2026-12-09): `DUO` de `.sources/donnees.py` porte l'offre (allumée
+  ou éteinte, remise par bûche d'une paire selon la taille, textes de Youngmi). Le catalogue généré
+  la donne au panier (`site.js`), à `envoyer.php` et à la gestion (`remise_duo`), qui font le même
+  calcul : les bûches, tous parfums confondus, vont par deux ; en nombre impair, la bûche laissée
+  au plein tarif est celle dont la remise est la plus petite. Les lignes gardent le prix de la
+  carte ; la remise est une ligne « Offre Duo de bûches » et le total est le total remisé : sur
+  l'accueil et les fiches des bûches (les trois tarifs, calculés depuis les prix de la carte), dans
+  le panier, dans le récapitulatif avant de payer, dans le total vu et accepté (FR de l'audit n° 11),
+  dans le mail à Madame Cho, dans la commande de la gestion (total des lignes), dans les mails de
+  proposition, de confirmation et le reçu tant que le prix final est ce total. Chez Stripe, qui
+  n'accepte pas de ligne négative, les bûches d'une paire partent à leur prix remisé, sur une ligne
+  « (offre Duo) », et le total annoncé par Stripe doit être le total remisé. Une commande de la
+  gamme pro (lignes HT) n'a jamais la remise. Éteindre l'offre (`actif=False`) puis régénérer la
+  retire partout ; les commandes déjà enregistrées gardent leur total.
 
 ### Temps 1, rembourser, compter
 
