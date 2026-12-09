@@ -1,250 +1,258 @@
 {
-"entremets-grand.webp": [
-1149,
-1149
-],
-"entremets-600.webp": [
-600,
-600
-],
-"charlotte-grand.webp": [
-1200,
-1200
-],
-"charlotte-600.webp": [
-600,
-600
-],
-"tarte-grand.webp": [
-1200,
-1200
-],
-"tarte-600.webp": [
-600,
-600
-],
-"cookies-grand.webp": [
-941,
-941
-],
-"cookies-600.webp": [
-600,
-600
-],
-"gouter-grand.webp": [
-1200,
-1200
-],
-"gouter-600.webp": [
-600,
-600
-],
-"ouverture-1600.webp": [
-1600,
-800
-],
-"ouverture-800.webp": [
-800,
-400
-],
-"youngmi-900.webp": [
-900,
-1599
-],
-"youngmi-450.webp": [
-450,
-800
-],
-"gouter-large-1600.webp": [
-1600,
-900
-],
-"gouter-large-800.webp": [
-800,
-450
-],
-"choux-parfums-grand.webp": [
-629,
-629
-],
-"choux-parfums-600.webp": [
-600,
-600
-],
-"anniversaire-grand.webp": [
-1200,
-1200
-],
-"anniversaire-600.webp": [
-600,
-600
-],
-"professionnels-desserts-1600.webp": [
-1600,
-1067
-],
-"professionnels-desserts-800.webp": [
-800,
-533
-],
-"professionnels-final-grand.webp": [
-1536,
-1024
-],
-"professionnels-final-600.webp": [
-600,
-400
-],
-"evenement-biscuits-grand.webp": [
-1254,
-1254
-],
-"evenement-biscuits-600.webp": [
-600,
-600
-],
-"evenement-fantomes-grand.webp": [
-1254,
-1254
-],
-"evenement-fantomes-600.webp": [
-600,
-600
-],
-"atelier-grand.webp": [
-852,
-1186
-],
-"atelier-600.webp": [
-600,
-835
-],
-"halloween-triptyque-grand.webp": [
-2172,
-724
-],
-"halloween-triptyque-600.webp": [
-900,
-300
-],
-"number-cake-detail-grand.webp": [
-941,
-941
-],
-"number-cake-detail-600.webp": [
-600,
-600
-],
-"number-cake-dessus-grand.webp": [
-1086,
-1086
-],
-"number-cake-dessus-600.webp": [
-600,
-600
-],
-"number-cake-perspective-grand.webp": [
-1086,
-1086
-],
-"number-cake-perspective-600.webp": [
-600,
-600
-],
-"charlotte-dessus-grand.webp": [
-941,
-941
-],
-"charlotte-dessus-600.webp": [
-600,
-600
-],
-"charlotte-profil-grand.webp": [
-1200,
-1200
-],
-"charlotte-profil-600.webp": [
-600,
-600
-],
-"framboisier-grand.webp": [
-1254,
-1254
-],
-"framboisier-600.webp": [
-600,
-600
-],
-"framboisier-dessus-grand.webp": [
-1020,
-1020
-],
-"framboisier-dessus-600.webp": [
-600,
-600
-],
-"entremets-hiver-grand.webp": [
-1200,
-1200
-],
-"entremets-hiver-600.webp": [
-600,
-600
-],
-"entremets-hiver-sans-support-grand.webp": [
-1200,
-1200
-],
-"entremets-hiver-sans-support-600.webp": [
-600,
-600
-],
-"buche-exotique-coupe-grand.webp": [
-1200,
-1200
-],
-"buche-exotique-coupe-600.webp": [
-600,
-600
-],
-"buche-exotique-entiere-grand.webp": [
-1200,
-1200
-],
-"buche-exotique-entiere-600.webp": [
-600,
-600
-],
-"buche-exotique-assiette-grand.webp": [
-1200,
-1200
-],
-"buche-exotique-assiette-600.webp": [
-600,
-600
-],
-"buche-chocolat-noisette-entiere-grand.webp": [
-1200,
-1200
-],
-"buche-chocolat-noisette-entiere-600.webp": [
-600,
-600
-],
-"buche-chocolat-noisette-coupe-grand.webp": [
-1200,
-1200
-],
-"buche-chocolat-noisette-coupe-600.webp": [
-600,
-600
-],
-"buche-chocolat-noisette-assiette-grand.webp": [
-1200,
-1200
-],
-"buche-chocolat-noisette-assiette-600.webp": [
-600,
-600
-]
+ "entremets-grand.webp": [
+  1149,
+  1149
+ ],
+ "entremets-600.webp": [
+  600,
+  600
+ ],
+ "charlotte-grand.webp": [
+  1200,
+  1200
+ ],
+ "charlotte-600.webp": [
+  600,
+  600
+ ],
+ "tarte-grand.webp": [
+  1200,
+  1200
+ ],
+ "tarte-600.webp": [
+  600,
+  600
+ ],
+ "cookies-grand.webp": [
+  941,
+  941
+ ],
+ "cookies-600.webp": [
+  600,
+  600
+ ],
+ "gouter-grand.webp": [
+  1200,
+  1200
+ ],
+ "gouter-600.webp": [
+  600,
+  600
+ ],
+ "ouverture-1600.webp": [
+  1600,
+  800
+ ],
+ "ouverture-800.webp": [
+  800,
+  400
+ ],
+ "youngmi-900.webp": [
+  900,
+  1599
+ ],
+ "youngmi-450.webp": [
+  450,
+  800
+ ],
+ "gouter-large-1600.webp": [
+  1600,
+  900
+ ],
+ "gouter-large-800.webp": [
+  800,
+  450
+ ],
+ "choux-parfums-grand.webp": [
+  629,
+  629
+ ],
+ "choux-parfums-600.webp": [
+  600,
+  600
+ ],
+ "anniversaire-grand.webp": [
+  1200,
+  1200
+ ],
+ "anniversaire-600.webp": [
+  600,
+  600
+ ],
+ "professionnels-desserts-1600.webp": [
+  1600,
+  1067
+ ],
+ "professionnels-desserts-800.webp": [
+  800,
+  533
+ ],
+ "professionnels-final-grand.webp": [
+  1536,
+  1024
+ ],
+ "professionnels-final-600.webp": [
+  600,
+  400
+ ],
+ "evenement-biscuits-grand.webp": [
+  1254,
+  1254
+ ],
+ "evenement-biscuits-600.webp": [
+  600,
+  600
+ ],
+ "evenement-fantomes-grand.webp": [
+  1254,
+  1254
+ ],
+ "evenement-fantomes-600.webp": [
+  600,
+  600
+ ],
+ "atelier-grand.webp": [
+  852,
+  1186
+ ],
+ "atelier-600.webp": [
+  600,
+  835
+ ],
+ "halloween-triptyque-grand.webp": [
+  2172,
+  724
+ ],
+ "halloween-triptyque-600.webp": [
+  900,
+  300
+ ],
+ "number-cake-detail-grand.webp": [
+  941,
+  941
+ ],
+ "number-cake-detail-600.webp": [
+  600,
+  600
+ ],
+ "number-cake-dessus-grand.webp": [
+  1086,
+  1086
+ ],
+ "number-cake-dessus-600.webp": [
+  600,
+  600
+ ],
+ "number-cake-perspective-grand.webp": [
+  1086,
+  1086
+ ],
+ "number-cake-perspective-600.webp": [
+  600,
+  600
+ ],
+ "charlotte-dessus-grand.webp": [
+  941,
+  941
+ ],
+ "charlotte-dessus-600.webp": [
+  600,
+  600
+ ],
+ "charlotte-profil-grand.webp": [
+  1200,
+  1200
+ ],
+ "charlotte-profil-600.webp": [
+  600,
+  600
+ ],
+ "framboisier-grand.webp": [
+  1254,
+  1254
+ ],
+ "framboisier-600.webp": [
+  600,
+  600
+ ],
+ "framboisier-dessus-grand.webp": [
+  1020,
+  1020
+ ],
+ "framboisier-dessus-600.webp": [
+  600,
+  600
+ ],
+ "entremets-hiver-grand.webp": [
+  1200,
+  1200
+ ],
+ "entremets-hiver-600.webp": [
+  600,
+  600
+ ],
+ "entremets-hiver-sans-support-grand.webp": [
+  1200,
+  1200
+ ],
+ "entremets-hiver-sans-support-600.webp": [
+  600,
+  600
+ ],
+ "buche-exotique-coupe-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-exotique-coupe-600.webp": [
+  600,
+  600
+ ],
+ "buche-exotique-entiere-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-exotique-entiere-600.webp": [
+  600,
+  600
+ ],
+ "buche-exotique-assiette-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-exotique-assiette-600.webp": [
+  600,
+  600
+ ],
+ "buche-chocolat-noisette-entiere-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-chocolat-noisette-entiere-600.webp": [
+  600,
+  600
+ ],
+ "buche-chocolat-noisette-coupe-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-chocolat-noisette-coupe-600.webp": [
+  600,
+  600
+ ],
+ "buche-chocolat-noisette-assiette-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-chocolat-noisette-assiette-600.webp": [
+  600,
+  600
+ ],
+ "buche-duo-grand.webp": [
+  1200,
+  1200
+ ],
+ "buche-duo-600.webp": [
+  600,
+  600
+ ]
 }
