@@ -11,16 +11,19 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 
 1. `bash lancer.sh <clone du dépôt> <dossier de travail>` : copie le site, rend la bûche payable dans
    la copie (allergènes et conservation d'essai), régénère, démarre le faux Stripe (8774), la copie
-   du site et de la gestion (8773) et passe les essais de la gestion (131 vérifications).
+   du site et de la gestion (8773) et passe les essais de la gestion (175 vérifications depuis l'avenant
+   du 2026-12-09).
 2. `bash lancer-ecrans.sh <dossier de travail> <dossier des captures>` : le site de bout en bout
-   (32 vérifications) et les écrans de la gestion en français et en coréen (36 vérifications).
+   (37 vérifications) et les écrans de la gestion en français et en coréen, avec la page « Payer »
+   du client (51 vérifications).
 3. `node coreen-verif.js <dossier>` avec les serveurs lancés : relevé des pages en coréen.
 
 | # | Scénario | Attendu |
 | --- | --- | --- |
 | 1 | Bûche seule, jour libre | seul « Réserver et payer 42 € » ; récapitulatif, plage, annulation remboursée |
-| 2 | Bûche personnalisée, ou bûche et entremets | demande classique, phrase qui dit pourquoi |
-| 3 | Entremets seul | parcours de demande inchangé, aucune phrase de paiement |
+| 2 | Bûche personnalisée, ou bûche et gâteau qui ne se paie pas en ligne | demande classique, phrase qui dit pourquoi et que la bûche se paie d'avance |
+| 3 | Entremets seul (avenant) | « Réserver et payer » et « Envoyer ma demande, sans engagement » ; la demande part sans payer |
+| 3 bis | Bûche et entremets (avenant) | seul « Réserver et payer », pour tout le panier ; une bûche comptée |
 | 4 | Payer chez Stripe | retour « Commande confirmée et payée », reçu, commande « Confirmée · Payé · En ligne » |
 | 5 | Retour sans payer, puis « Reprendre le paiement » | « Paiement non terminé », rien de débité, même page de Stripe |
 | 6 | Nombre de bûches du jour atteint | « Il ne reste plus de bûches… », ni paiement ni demande |
@@ -31,6 +34,8 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 | 11 | Commande payée puis annulée | « À rembourser » en entier, puis « Remboursé dans Stripe » |
 | 12 | Interrupteur éteint, ou pas de nombre de bûches par jour | rien sur le site, comme avant |
 | 13 | Coréen, téléphone 320 et 390 px | textes traduits ; aucun défilement de côté |
+| 14 | Bouton « Payer en ligne » du mail (avenant) | case cochée d'office ; page « Payer » ; une page de Stripe au toucher, reprise ensuite ; payée : « Payé · En ligne », reçu simple |
+| 15 | Lien du mail : prix changé, commande annulée, retirée, payée, jeton faux | prix du moment ; « Commande annulée » ; indisponible ; « Commande payée, merci » ; 404 |
 
 ## Mise en service, dans l'ordre
 
@@ -77,5 +82,6 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
   est reconnu dans le rapprochement et les Statistiques (« Versé par Stripe »).
 - Retirer de l'appli Qonto « Gestion Madame Cho » les portées `payment_link.*` et `webhook`, si
   elles y avaient été ajoutées.
-- Après Noël : une spécification suivante reprendra le temps 1 (bouton du mail de confirmation)
-  avec Stripe.
+- Le temps 1 (bouton du mail de confirmation) est repris par l'avenant du 2026-12-09 : après la
+  publication, Olivier coche « Bouton « Payer en ligne » dans le mail de confirmation » dans
+  Paramètres › Paiement en ligne, puis « Enregistrer ».

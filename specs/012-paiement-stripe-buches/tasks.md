@@ -72,5 +72,5 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 - [x] T037 Corrections de l'essai réel : prix payé devenu prix final ; ligne « Stripe » dans « Montant et paiement » ; référence du paiement en petit sous la ligne du reçu
 - [x] T038 Mails : une commande avec une bûche dit qu'elle se paie d'avance (en ligne ou par virement) ; page « Payer » : commande annulée, retirée, client sans email
 - [x] T039 Mode d'emploi (Paiement en ligne, Confirmée), « Quoi de neuf » (`2026-12-paiement-en-ligne`), Paramètres, coréen ; l'assistant lit cette spécification (demande d'Olivier) ; specs 001 et 002 à jour
-- [ ] T040 Essais repassés (gestion, site, écrans FR/KO) avec les nouveaux cas : gâteau de la carte payé, choix du client, bûche et autre gâteau, nombre de bûches, bouton du mail
+- [x] T040 Essais repassés (gestion, site, écrans FR/KO) avec les nouveaux cas : gâteau de la carte payé, choix du client, bûche et autre gâteau, nombre de bûches, bouton du mail : 175 sur 175, 37 sur 37, 51 sur 51 (2026-12-09)
 - [ ] T041 Feu vert d'Olivier sur la version exacte (R-19), publication, vérification en ligne ; puis case du bouton du mail allumée par Olivier dans Paramètres

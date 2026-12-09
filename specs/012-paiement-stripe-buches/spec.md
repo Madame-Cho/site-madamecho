@@ -12,8 +12,8 @@ de l'audit n° 15) ; clé limitée et secret des notifications collés dans la g
 (01:15 et 01:17) ; « Réserver et payer » allumé par Olivier à 01:37 (100 bûches par jour) ; essai
 réel d'Olivier réussi à 01:51 (une bûche, 42 €, un seul mail, commande ensuite annulée et à
 rembourser par Youngmi dans Stripe). Avenant du 2026-12-09 (gâteaux de la carte, bouton du mail,
-corrections de l'essai réel) écrit et codé sur la branche, à publier sur le feu vert d'Olivier
-(R-19) ; essais repassés avant.
+corrections de l'essai réel) écrit et codé sur la branche, essais repassés (gestion 175/175, site
+37/37, écrans FR/KO 51/51), à publier sur le feu vert d'Olivier (R-19).
 
 **Input**: Décision d'Olivier du 2026-12-07, 19:27 (fil « Payer les bûches en ligne avec Stripe ») :
 « on part sur stripe alors uniquement pour le paiement direct, on garde Qonto sur le reste
