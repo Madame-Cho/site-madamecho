@@ -1,16 +1,19 @@
 # Feature Specification: Stripe pour le paiement direct, bûches payées dès la réservation
 
+*Avenant du 2026-12-09 : tous les gâteaux de la carte se réservent en payant sur le site, et le bouton « Payer en ligne »
+du mail de confirmation revient (voir la session de clarification du 2026-12-09, FR-008 à FR-013, FR-017 et l'User Story 4).*
+
 **Feature Branch**: `012-paiement-stripe-buches` (branche de travail `claude/project-thread-na63tp`)
 
 **Created**: 2026-12-07 · **Updated**: 2026-12-09
 
-**Status**: Spécification écrite et code sur la branche, éteint par défaut ; essais passés le
-2026-12-07 (gestion 130/130, site 32/32, écrans FR/KO 36/36), repassés le 2026-12-09 après la
-fusion de la version en ligne (gestion 131/131, site 32/32, écrans 36/36) ; rien de publié. Compte
-Stripe de Madame Cho « Actif » (2026-12-08), clé limitée et notifications créées (2026-12-09) ;
-réponses de Youngmi reçues (2026-12-08) ; bûches publiées avec leurs allergènes et leur
-conservation (2026-12-08 et 2026-12-09). Attend l'audit n° 15 (P-26) et le feu vert de publication
-d'Olivier (R-19).
+**Status**: Publié éteint le 2026-12-09 (6375a80 à 01:10, puis 9a46ebc à 01:27 avec les corrections
+de l'audit n° 15) ; clé limitée et secret des notifications collés dans la gestion par Olivier
+(01:15 et 01:17) ; « Réserver et payer » allumé par Olivier à 01:37 (100 bûches par jour) ; essai
+réel d'Olivier réussi à 01:51 (une bûche, 42 €, un seul mail, commande ensuite annulée et à
+rembourser par Youngmi dans Stripe). Avenant du 2026-12-09 (gâteaux de la carte, bouton du mail,
+corrections de l'essai réel) écrit et codé sur la branche, à publier sur le feu vert d'Olivier
+(R-19) ; essais repassés avant.
 
 **Input**: Décision d'Olivier du 2026-12-07, 19:27 (fil « Payer les bûches en ligne avec Stripe ») :
 « on part sur stripe alors uniquement pour le paiement direct, on garde Qonto sur le reste
@@ -31,15 +34,17 @@ rien gardé à l'annulation, reçu automatique) restent.
 - Q: Qonto garde-t-il un rôle dans le paiement en ligne ? → A : non. Stripe remplace les liens de
   paiement de Qonto dans le code de la 006 ; Qonto redevient strictement en lecture seule
   (facturation, Tap to Pay, rapprochement), sans aucune portée d'écriture.
-- Q: Qu'est-ce qui se paie dès la réservation ? → A : la bûche seulement. Un panier fait seulement
+- Q: Qu'est-ce qui se paie dès la réservation ? → A : la bûche seulement (*élargi le 2026-12-09 aux
+  gâteaux de la carte : voir plus bas*). Un panier fait seulement
   de bûches, quand l'interrupteur est allumé, se réserve en payant en ligne (carte, Apple Pay,
   Google Pay) ; la commande est confirmée sans Youngmi et le reçu part tout seul.
 - Q: Un panier qui mêle une bûche et un autre gâteau ? → A : une demande classique (proposition,
-  puis confirmation par Youngmi).
+  puis confirmation par Youngmi). *Remplacé le 2026-12-09 : voir plus bas.*
 - Q: Les autres gâteaux ? → A : rien ne change pour eux. « Commander et payer » (temps 2 de la 006)
-  ne leur est plus proposé.
+  ne leur est plus proposé. *Remplacé le 2026-12-09 : voir plus bas.*
 - Q: Le bouton « Payer en ligne » du mail de confirmation (temps 1 de la 006) ? → A : éteint jusqu'à
-  après Noël ; une spécification suivante le reprendra avec Stripe.
+  après Noël ; une spécification suivante le reprendra avec Stripe. *Remplacé le 2026-12-09 : voir
+  plus bas.*
 
 ### Session 2026-12-08 et 2026-12-09 (Youngmi par mail, Olivier dans le fil)
 
@@ -53,6 +58,27 @@ rien gardé à l'annulation, reçu automatique) restent.
   toutes deux marquées `paiement_direct`.
 - Q: Comment parler de Stripe ? → A : « paiements en ligne », pas seulement les bûches (Olivier,
   2026-12-09 00:09).
+
+### Session 2026-12-09, après l'essai réel (Olivier, 01:39 à 01:57)
+
+- Q: Les autres gâteaux et le bouton du mail ? → A : « finalement on fait tout ce qu'on avait dit »,
+  « maintenant » (01:42) : les décisions des 2026-11-21 et 2026-11-27 (spécification 006) reviennent,
+  avec Stripe.
+- Q: Quels gâteaux se réservent en payant sur le site ? → A : tous ceux de la carte dont la fiche
+  donne les allergènes et la conservation, sans personnalisation, pour un particulier, à partir du
+  minimum. Sans bûche, le client choisit : « Réserver et payer », ou « Envoyer ma demande, sans
+  engagement » (réponse de Madame Cho sous 24 heures). Avec une bûche, il réserve seulement en
+  payant. Le nombre au plus par jour ne compte que les bûches.
+- Q: Une bûche dans un panier qui ne peut pas se payer en ligne (personnalisation, gâteau sans
+  allergènes) ? → A : une demande, comme avant ; la page dit que la bûche se paie d'avance, avant le
+  retrait, et le mail de confirmation le redit (en ligne par le bouton, ou par virement).
+- Q: Le bouton « Payer en ligne » du mail de confirmation ? → A : il revient (temps 1), avec Stripe :
+  un lien fixe, qui ouvre une page de paiement neuve quand le client le touche, au prix du moment ;
+  une case dans Paramètres l'allume, à part de « Réserver et payer ».
+- Q: Après l'essai réel ? → A : la référence du paiement en petit et en gris sous la ligne du reçu ;
+  le prix payé devient le prix final de la commande (plus « pas encore fixé ») ; la ligne de la
+  référence s'appelle « Stripe », pas « Qonto » ; mode d'emploi de la gestion et spécifications à
+  jour, et l'assistant lit cette spécification (demandes d'Olivier, 01:52 à 01:57).
 
 ### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
 
@@ -92,11 +118,16 @@ Youngmi reçoit « Commande payée en ligne » et n'a rien à répondre.
 2. **Given** le paiement réussi chez Stripe, **When** Stripe notifie la gestion ou que la cliente
    revient sur le site, **Then** la commande est « Confirmée · Payé · En ligne », la place est
    prise, le reçu part une seule fois et Youngmi reçoit le mail interne.
-3. **Given** une bûche et des cookies au panier, **When** la cliente regarde la page, **Then** le
-   bouton est « Envoyer ma demande » et une phrase dit que la bûche se réserve seule en payant en
-   ligne.
+3. **Given** une bûche et un gâteau personnalisé au panier, **When** la cliente regarde la page,
+   **Then** le bouton est « Envoyer ma demande » et une phrase dit que le paiement en ligne n'est pas
+   proposé pour ce panier et que la bûche se paie d'avance, avant le retrait (avenant du 2026-12-09).
 4. **Given** la cliente revient de Stripe sans payer, **When** la page s'affiche, **Then** elle dit
    que rien n'est payé, propose « Reprendre le paiement » et l'heure de fin de la place retenue.
+5. **Given** un panier de gâteaux de la carte sans bûche, **When** la cliente regarde la page,
+   **Then** elle a le choix : « Réserver et payer X € » (confirmée tout de suite) ou « Envoyer ma
+   demande, sans engagement » (avenant du 2026-12-09).
+6. **Given** une bûche et un autre gâteau de la carte, sans personnalisation, **When** la cliente
+   regarde la page, **Then** seul « Réserver et payer » est proposé, pour tout le panier.
 
 ---
 
@@ -134,6 +165,33 @@ remboursé dans Stripe ».
 1. **Given** une commande payée en ligne, **When** elle est annulée, **Then** « À rembourser » montre
    le montant entier et les étapes dans Stripe ; la gestion ne rembourse jamais elle-même.
 
+### User Story 4 - Payer par le bouton du mail de confirmation (Priority: P2, avenant du 2026-12-09)
+
+Youngmi confirme une commande (demande, commande sur mesure, téléphone) et envoie la confirmation :
+la case « Avec le bouton « Payer en ligne » (X €) » est cochée d'office. Le client touche le bouton
+du mail, voit sa commande et « À payer : X € TTC », touche « Payer X € en ligne », paie sur la page
+de Stripe et revient : « Commande payée, merci ». La commande passe toute seule à « Payé · En
+ligne » et le client reçoit un reçu.
+
+**Independent Test**: faux Stripe d'essai : confirmation avec bouton, page « Payer », session créée
+au toucher, reprise de la même session, paiement, retour, reçu, commande payée ; refus quand la
+commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éteint.
+
+**Acceptance Scenarios**:
+
+1. **Given** l'interrupteur du bouton allumé et une commande confirmée d'un particulier, avec prix
+   final, pas payée, **When** Youngmi ouvre « Envoyer la confirmation au client », **Then** la case
+   du bouton est cochée d'office et l'aperçu montre « Payer en ligne · X € ».
+2. **Given** le mail envoyé, **When** le client touche le bouton, **Then** rien n'est encore créé
+   chez Stripe : la page montre le récapitulatif, le retrait et le montant dû du moment.
+3. **Given** la page « Payer », **When** le client touche « Payer X € en ligne », **Then** une page
+   de paiement de Stripe neuve s'ouvre (ou la même, si elle est encore ouverte depuis ce lien, du bon
+   montant, pour au moins 10 minutes).
+4. **Given** le paiement réussi, **When** le client revient, **Then** la commande est « Payé · En
+   ligne », un reçu part une seule fois, et la page dit « Commande payée, merci ».
+5. **Given** une commande payée, annulée ou retirée, **When** le client rouvre le lien, **Then** la
+   page le dit et ne propose pas de payer.
+
 ### Edge Cases
 
 - La cliente paie puis ferme l'onglet avant le retour : la notification de Stripe suffit ; sinon la
@@ -154,6 +212,14 @@ remboursé dans Stripe ».
 - Montant, devise ou mode (test) différents de l'attendu : jamais « payé » ; « Paiement à
   vérifier » (comme la 006).
 - Double toucher ou deux onglets : même référence, même page de paiement (garde de la 006).
+- Bouton du mail, prix changé après l'envoi : la page de Stripe déjà ouverte est fermée ; le lien
+  demande toujours le montant dû du moment ; Youngmi renvoie la confirmation pour que le mail montre
+  le bon montant.
+- Bouton du mail, double toucher : un verrou ; une seule page de Stripe ouverte par commande.
+- Bouton du mail, client sans email : Youngmi copie le lien depuis le cadre « Paiement en ligne »
+  (SMS, WhatsApp) ; pas de reçu automatique, la commande le dit.
+- Lien du mail modifié ou inventé : jeton signé faux, « Ce lien de paiement n'est plus valable »
+  (404), sans rien dire de la commande.
 
 ## Requirements *(mandatory)*
 
@@ -186,22 +252,29 @@ remboursé dans Stripe ».
 
 ### Les bûches
 
-- **FR-008**: Une fiche de la carte peut porter « paiement direct ». Elle n'est payable en ligne que
-  si ses allergènes et sa conservation sont remplis ; sinon le générateur l'écrit en avertissement
-  et le site la traite comme les autres gâteaux.
+- **FR-008**: Une fiche de la carte est payable en ligne (marque `payer`) quand ses allergènes et sa
+  conservation sont remplis (avenant du 2026-12-09 ; avant : seulement les fiches « paiement
+  direct »). « Paiement direct » marque désormais une bûche (marque `buche`) : elle se réserve
+  seulement en payant et compte dans le nombre par jour. Une fiche « paiement direct » sans allergènes
+  ou sans conservation est écrite en avertissement par le générateur.
 - **FR-009**: Interrupteur allumé, Stripe prêt et demandes du site enregistrées : un panier fait
   seulement de fiches payables en ligne, d'un particulier, sans personnalisation ni besoin écrit, au
-  moins du montant minimum, sur une plage libre, se réserve seulement en payant : un seul bouton
-  « Réserver et payer X € », après la case des conditions.
-- **FR-010**: Un panier qui mêle une fiche payable en ligne et un autre gâteau reste une demande
-  classique ; la page dit que la bûche se réserve seule en payant en ligne.
-- **FR-011**: Les autres gâteaux gardent le parcours de demande ; « Commander et payer » ne leur est
-  plus proposé.
+  moins du montant minimum, sur une plage libre, peut se réserver en payant : « Réserver et payer
+  X € », après la case des conditions. Sans bûche, « Envoyer ma demande, sans engagement » reste
+  proposé à côté ; avec une bûche, seul « Réserver et payer » l'est.
+- **FR-010**: Un panier qui compte une fiche non payable en ligne, une personnalisation ou un besoin
+  écrit, ou un client professionnel, reste une demande classique ; la page dit pourquoi le paiement
+  en ligne n'est pas proposé et, s'il compte une bûche, qu'elle se paie d'avance, avant le retrait.
+  Le mail de confirmation d'une commande avec une bûche le redit (en ligne ou par virement).
+- **FR-011**: Le temps 2 de la 006 revient ainsi pour tous les gâteaux de la carte, sous le nom
+  « Réserver et payer » (avenant du 2026-12-09 ; avant : bûches seules). Le prix payé devient le prix
+  final de la commande.
 - **FR-012**: Paiement constaté : commande « Confirmée · Payé · En ligne » sans Youngmi, place prise,
   reçu automatique qui vaut confirmation (exception à R-01 du 2026-11-27), mail interne,
   notification au téléphone (comme la 006).
-- **FR-013**: Nombre de fiches payables en ligne au plus par jour de retrait : réglage obligatoire
-  pour allumer. On compte les retraits confirmés ou remis et les places retenues en cours. Un panier
+- **FR-013**: Nombre de bûches au plus par jour de retrait : réglage obligatoire pour allumer. On
+  compte les bûches des retraits confirmés ou remis et des places retenues en cours ; les autres
+  gâteaux ne sont pas comptés (avenant du 2026-12-09). Un panier
   qui dépasserait est refusé avant Stripe ; un paiement arrivé en retard au-delà est accepté et
   signalé sur la commande ; une confirmation à la main au-delà est signalée à Youngmi.
 - **FR-014**: Place retenue : réglage de la 006, désormais de 30 à 60 minutes (30 par défaut), car
@@ -217,9 +290,20 @@ remboursé dans Stripe ».
 
 ### Temps 1, rembourser, compter
 
-- **FR-017**: Le temps 1 de la 006 (bouton « Payer en ligne » du mail de confirmation, lien créé
-  depuis la commande) est suspendu : ni case, ni bouton, ni lien ; le code reste pour une
-  spécification suivante.
+- **FR-017**: Le temps 1 revient avec Stripe (avenant du 2026-12-09 ; avant : suspendu), derrière
+  sa propre case « Bouton « Payer en ligne » dans le mail de confirmation ». À l'envoi de la
+  confirmation d'une commande confirmée, avec prix final, pas payée, d'un particulier, au moins du
+  minimum, la case « Avec le bouton « Payer en ligne » (X €) » est cochée d'office. Le bouton mène à
+  `madamecho.com/payer/<id>-<jeton>` (jeton signé avec le sel de la gestion, qui ne périme pas) :
+  une page publique de la gestion, sans session ni cookie, qui revérifie tout à chaque visite et
+  montre le récapitulatif et « Payer X € en ligne ». Ce bouton est un lien (`…/aller`), pas un
+  formulaire (la politique du site n'envoie un formulaire que vers le site) : sous un verrou, il
+  reprend la page de Stripe déjà ouverte depuis ce lien si elle a le bon montant et vit encore
+  10 minutes, sinon il en crée une neuve (60 minutes, montant dû du moment), puis redirige vers
+  Stripe ; le retour (`…/fait`) relit la session. Rien n'est créé chez Stripe à l'envoi du mail. Le
+  paiement constaté passe la commande à « Payé · En ligne » et envoie un simple reçu. Commande payée,
+  annulée, retirée, effacée, sous le minimum, ou interrupteur éteint : pas de paiement, la page le
+  dit. Le même lien se copie depuis le cadre « Paiement en ligne » pour un SMS.
 - **FR-018**: Remboursement par Youngmi dans le tableau de bord de Stripe, jamais par la gestion ;
   puis « J'ai remboursé dans Stripe » (comme la 006).
 - **FR-019**: Les versements de Stripe sur le compte du Crédit Mutuel, lu à travers Qonto (libellé
@@ -230,13 +314,15 @@ remboursé dans Stripe ».
 ### Textes, réglages, données
 
 - **FR-020**: Textes du site (bloc de paiement, suivi, conditions de commande, confidentialité,
-  pratique et questions une fois allumé) et de la gestion (Paramètres, cadre « Paiement en ligne »,
-  mode d'emploi, nouveautés, assistant), en français et en coréen : Stripe au lieu de Qonto et
-  Mollie.
+  pratique et questions une fois allumé), de la page « Payer » du bouton du mail, et de la gestion
+  (Paramètres, cadre « Paiement en ligne », mode d'emploi, nouveautés, assistant), en français et en
+  coréen : Stripe au lieu de Qonto et Mollie. L'assistant de la gestion lit cette spécification
+  (demande d'Olivier du 2026-12-09).
 - **FR-021**: Paramètres › Paiement en ligne : étapes (clé limitée vérifiée chez Stripe à
   l'enregistrement par une lecture seule, secret des notifications avec l'adresse à donner à
-  Stripe), interrupteur « Réserver et payer les bûches », nombre au plus par jour, minimum, place
-  retenue, barème ; « Couper le paiement en ligne » ; « Effacer les clés Stripe ».
+  Stripe), cases « « Réserver et payer » sur le site, pour les gâteaux de la carte » et « Bouton
+  « Payer en ligne » dans le mail de confirmation », bûches au plus par jour, minimum, place retenue,
+  barème ; « Couper le paiement en ligne » ; « Effacer les clés de Stripe ».
 - **FR-022**: Mêmes tables que la 006 (aucune migration) : `liens_paiement.qonto_id` garde
   l'identifiant de la session (`cs_…`), `paiement_qonto_id` et `commandes.qonto_ref` celui du
   paiement (`pi_…`) ; noms de colonnes gardés (dette notée). Envoyé à Stripe : référence, gâteaux,
@@ -245,13 +331,14 @@ remboursé dans Stripe ».
 
 ### Key Entities
 
-- **Session de paiement** (table `liens_paiement`, ligne « origine site ») : identifiant `cs_…`,
+- **Session de paiement** (table `liens_paiement`, origine `site` pour le temps 2, `mail` pour le
+  bouton du mail) : identifiant `cs_…`,
   adresse de la page Stripe, montant, état (open, processing, paid, expired, canceled), place
   retenue, jeton de suivi, paiement constaté (`pi_…`, date, montant, moyen), reçu, remboursement.
-- **Fiche payable en ligne** (catalogue) : marque `payer`, posée par le générateur si « paiement
-  direct » et allergènes et conservation remplis.
+- **Fiche payable en ligne** (catalogue) : marque `payer`, posée par le générateur quand allergènes
+  et conservation sont remplis ; marque `buche` en plus pour une fiche « paiement direct ».
 - **Réglages** (`parametres`) : `stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`,
-  `paiement_temps2`, `paiement_direct_max_jour`, et ceux de la 006 (`paiement_minimum`,
+  `paiement_temps2`, `paiement_temps1`, `paiement_direct_max_jour`, et ceux de la 006 (`paiement_minimum`,
   `paiement_retenue_minutes`, `paiement_bareme`).
 
 ## Success Criteria *(mandatory)*
@@ -264,7 +351,10 @@ remboursé dans Stripe ».
   fermer une session.
 - **SC-004**: Les essais passent : gestion (faux Stripe), écrans en français et en coréen, site de
   bout en bout.
-- **SC-005**: Rien ne change pour les autres gâteaux ni pour Qonto en lecture seule.
+- **SC-005**: Un panier sans bûche peut toujours partir en demande, sans payer ; Qonto reste en
+  lecture seule (avant l'avenant : « rien ne change pour les autres gâteaux »).
+- **SC-006**: Le bouton du mail ne fait jamais payer une commande payée, annulée ou retirée, ni un
+  autre montant que le montant dû du moment.
 
 ## Assumptions
 

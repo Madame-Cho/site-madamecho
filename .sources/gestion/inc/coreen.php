@@ -2152,7 +2152,7 @@ Pas d'email pour ce client : pas de reçu automatique. | 이 고객은 이메일
 Reçu en cours d'envoi. | 영수증 보내는 중이에요.
 Fermer la page de paiement | 결제 페이지 닫기
 Fermer cette page de paiement ? Le client ne pourra plus payer avec. | 이 결제 페이지를 닫을까요? 고객이 더 이상 이 페이지로 결제할 수 없어요.
-Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Stripe au moment de l'envoi. | 고객은 픽업 때나 이체로도 결제할 수 있어요. 이메일에 그렇게 적혀 있어요. 링크는 보낼 때 Stripe에서 만들어져요.
+Le client peut aussi payer au retrait ou par virement : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise. | 고객은 픽업 때나 이체로도 결제할 수 있어요. 이메일에 그렇게 적혀 있어요. 고객이 버튼을 누르면 그때의 가격으로 Stripe 결제 페이지가 열려요. 주문이 결제, 취소, 픽업 완료되면 더 이상 쓸 수 없어요.
 Cette page de paiement n'est plus ouverte : rechargez la page. | 이 결제 페이지는 더 이상 열려 있지 않아요. 페이지를 새로 고치세요.
 Trop tard : le client venait de payer. Le paiement est noté. | 늦었어요. 고객이 방금 결제했어요. 결제를 기록했어요.
 Page de paiement fermée : le client ne peut plus payer avec. | 결제 페이지를 닫았어요. 고객이 더 이상 이 페이지로 결제할 수 없어요.
@@ -2164,7 +2164,7 @@ Rien à rembourser sur cette commande : rechargez la page. | 이 주문은 환�
 Confirmation envoyée au client. | 고객에게 확정 이메일을 보냈어요.
 Une copie arrive dans contact@madamecho.com. | 사본이 contact@madamecho.com으로 와요.
 Confirmation envoyée au client, avec le bouton « Payer en ligne ». | 고객에게 « Payer en ligne » 버튼과 함께 확정 이메일을 보냈어요.
-Stripe n'a pas répondu : elle est partie sans le bouton « Payer en ligne ». | Stripe가 응답하지 않아서 « Payer en ligne » 버튼 없이 보냈어요.
+Elle est partie sans le bouton « Payer en ligne », qui n'a pas pu être ajouté. | « Payer en ligne » 버튼을 넣지 못해서 버튼 없이 보냈어요.
 Une page de paiement en ligne n'a pas pu être fermée (Stripe ne répond pas) : rien n'a été supprimé, réessayez dans un moment. | 온라인 결제 페이지를 닫지 못했어요 (Stripe가 응답하지 않아요). 아무것도 삭제하지 않았어요. 잠시 뒤에 다시 해 보세요.
 Le client a payé en ligne : la commande reste pour les comptes. | 고객이 온라인으로 결제했어요. 회계를 위해 주문을 남겨 둬요.
 Annulez-la plutôt. | 대신 취소하세요.
@@ -2189,7 +2189,7 @@ Payée en ligne au-delà du nombre de bûches du jour. | 하루 뷔슈 수를 �
 Appelez le client si besoin. | 필요하면 고객에게 전화하세요.
 Reçu du paiement en ligne pas parti : à renvoyer depuis la commande | 온라인 결제 영수증이 나가지 않았어요. 주문에서 다시 보내세요
 (effacé) | (삭제됨)
-Les bûches se réservent en payant en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. La gestion peut seulement ouvrir une page de paiement et la fermer : ni remboursement, ni virement. Rien n'est proposé aux clients tant que l'interrupteur est éteint. | 뷔슈는 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 하면서 예약해요. 관리 화면은 결제 페이지를 열고 닫는 것만 할 수 있어요. 환불도 이체도 하지 않아요. 스위치가 꺼져 있는 동안에는 고객에게 아무것도 보이지 않아요.
+Les clients paient en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe : sur le site, en réservant les gâteaux de la carte (une commande avec une bûche se réserve seulement ainsi), ou par le bouton « Payer en ligne » du mail de confirmation. La gestion peut seulement ouvrir une page de paiement et la fermer : ni remboursement, ni virement. Rien n'est proposé aux clients tant que les interrupteurs sont éteints. | 고객은 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 해요. 사이트에서 메뉴의 케이크를 예약하면서 결제하거나(뷔슈가 든 주문은 이렇게만 예약돼요), 확정 이메일의 « Payer en ligne » 버튼으로 결제해요. 관리 화면은 결제 페이지를 열고 닫는 것만 할 수 있어요. 환불도 이체도 하지 않아요. 스위치가 꺼져 있는 동안에는 고객에게 아무것도 보이지 않아요.
 Clé limitée de Stripe | Stripe 제한 키
 Remplacer la clé limitée | 제한 키 바꾸기
 Gardée hors du site, jamais réaffichée. | 사이트 밖에 보관되고 다시 보이지 않아요.
@@ -2197,17 +2197,18 @@ Vérifier et enregistrer | 확인하고 저장
 Clé secrète de signature | 서명 비밀 키
 Remplacer la clé secrète de signature | 서명 비밀 키 바꾸기
 Interrupteur et réglages | 스위치와 설정
-L'interrupteur s'allume une fois la clé et la clé secrète de signature enregistrées, et le nombre de bûches par jour donné. | 키와 서명 비밀 키를 저장하고 하루 뷔슈 수를 적으면 스위치를 켤 수 있어요.
-« Réserver et payer » sur le site, pour un panier de bûches seulement | 사이트의 « Réserver et payer » (뷔슈만 담은 장바구니)
+Les interrupteurs s'allument une fois la clé et la clé secrète de signature enregistrées ; « Réserver et payer » attend aussi le nombre de bûches par jour. | 키와 서명 비밀 키를 저장하면 스위치를 켤 수 있어요. « Réserver et payer »는 하루 뷔슈 수도 적어야 켜져요.
+« Réserver et payer » sur le site, pour les gâteaux de la carte | 사이트의 « Réserver et payer » (메뉴의 케이크)
+Bouton « Payer en ligne » dans le mail de confirmation | 확정 이메일의 « Payer en ligne » 버튼
 « Réserver et payer » attend aussi que les demandes du site s'enregistrent dans la gestion. | « Réserver et payer »는 사이트 문의가 관리 화면에 저장되어야 작동해요.
 Bûches au plus par jour de retrait | 픽업 날 하루 최대 뷔슈 수
 Montant minimum (€) | 최소 금액 (€)
 Place retenue pendant le paiement (minutes) | 결제하는 동안 자리 잡아 두는 시간 (분)
 Frais estimés : pourcentage | 예상 수수료: 퍼센트
 Frais estimés : fixe par paiement (€) | 예상 수수료: 결제당 고정 (€)
-Le nombre de bûches compte les retraits confirmés et les paiements en cours ; au-delà, le site ne propose plus de payer pour ce jour-là. Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont dans le tableau de bord de Stripe. | 뷔슈 수에는 확정된 픽업과 결제 중인 주문이 들어가요. 그 수를 넘으면 그날은 사이트에서 결제를 받지 않아요. 요율은 결제마다 수수료를 어림하는 데만 써요. 실제 수수료는 Stripe 대시보드에 있어요.
+Le nombre de bûches compte celles des retraits confirmés et des paiements en cours ; au-delà, le site ne propose plus de réserver de bûche pour ce jour-là (les autres gâteaux ne sont pas comptés). Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont dans le tableau de bord de Stripe. | 뷔슈 수에는 확정된 픽업과 결제 중인 주문의 뷔슈가 들어가요. 그 수를 넘으면 그날은 사이트에서 뷔슈 예약을 받지 않아요(다른 케이크는 세지 않아요). 요율은 결제마다 수수료를 어림하는 데만 써요. 실제 수수료는 Stripe 대시보드에 있어요.
 Couper le paiement en ligne | 온라인 결제 끄기
-Couper le paiement en ligne ? Le site ne propose plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu'à leur fin. | 온라인 결제를 끌까요? 사이트에서 더 이상 결제를 받지 않아요. 이미 열린 결제 페이지는 끝날 때까지 계속 확인해요.
+Couper le paiement en ligne ? Ni le site ni le bouton des mails ne proposent plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu'à leur fin. | 온라인 결제를 끌까요? 사이트와 이메일 버튼에서 더 이상 결제를 받지 않아요. 이미 열린 결제 페이지는 끝날 때까지 계속 확인해요.
 Effacer les clés de Stripe | Stripe 키 지우기
 Effacer la clé et la clé secrète de Stripe de la gestion ? Le paiement en ligne s'éteint. | 관리 화면에서 Stripe 키와 서명 비밀 키를 지울까요? 온라인 결제가 꺼져요.
 Clé non enregistrée : elle a plus de droits que nécessaire. Dans Stripe, créez une clé limitée avec seulement « Checkout Sessions » sur « Écrire », tout le reste sur « Aucune », puis collez-la ici ; supprimez l'autre clé dans Stripe. | 키를 저장하지 않았어요. 필요한 것보다 권한이 많아요. Stripe에서 « Checkout Sessions »만 « 쓰기 », 나머지는 모두 « 없음 »으로 둔 제한 키를 새로 만들어 여기에 붙여 넣고, 원래 키는 Stripe에서 삭제하세요.
@@ -2227,8 +2228,10 @@ Paiement en ligne : clés de Stripe effacées, interrupteur éteint | 온라인 
 Paiement en ligne coupé (interrupteur éteint) | 온라인 결제 끔 (스위치 꺼짐)
 Paiement en ligne : « Réserver et payer » allumé | 온라인 결제: « Réserver et payer » 켬
 Paiement en ligne : « Réserver et payer » éteint | 온라인 결제: « Réserver et payer » 끔
-Les bûches payées en ligne | 온라인으로 결제하는 뷔슈
-Les bûches de Noël pourront se réserver en payant en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Une bûche payée arrive déjà confirmée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Vous choisissez le nombre de bûches au plus par jour. Les autres gâteaux restent des demandes. Le paiement en ligne reste éteint tant qu'il n'est pas allumé dans Paramètres › Paiement en ligne. | 이제 크리스마스 뷔슈는 사이트에서 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 하면서 예약할 수 있어요. 결제된 뷔슈는 시간대와 함께 이미 확정된 상태로 들어오고, 고객은 영수증이 되는 확정 이메일을 자동으로 받아요. 답장할 것은 없어요. 하루 최대 뷔슈 수는 직접 정해요. 다른 케이크는 계속 문의로 들어와요. 온라인 결제는 설정 › 온라인 결제에서 켜기 전까지 꺼져 있어요.
+Paiement en ligne : bouton « Payer en ligne » du mail de confirmation allumé | 온라인 결제: 확정 이메일의 « Payer en ligne » 버튼 켬
+Paiement en ligne : bouton « Payer en ligne » du mail de confirmation éteint | 온라인 결제: 확정 이메일의 « Payer en ligne » 버튼 끔
+Le paiement en ligne | 온라인 결제
+Les clients peuvent payer en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Sur le site, les gâteaux de la carte, sans personnalisation, se réservent en payant : la commande arrive déjà confirmée et payée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Une commande avec une bûche se réserve seulement ainsi ; vous choisissez le nombre de bûches au plus par jour. Quand vous confirmez une autre commande, le mail de confirmation peut porter un bouton « Payer en ligne » (case cochée d'office). Le paiement en ligne reste éteint tant qu'il n'est pas allumé dans Paramètres › Paiement en ligne. | 고객이 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 할 수 있어요. 사이트에서는 맞춤 내용 없는 메뉴의 케이크를 결제하면서 예약해요. 주문은 시간대와 함께 이미 확정·결제된 상태로 들어오고, 고객은 영수증이 되는 확정 이메일을 자동으로 받아요. 답장할 것은 없어요. 뷔슈가 든 주문은 이렇게만 예약되고, 하루 최대 뷔슈 수는 직접 정해요. 다른 주문을 확정할 때는 확정 이메일에 « Payer en ligne » 버튼을 넣을 수 있어요(미리 체크되어 있어요). 온라인 결제는 설정 › 온라인 결제에서 켜기 전까지 꺼져 있어요.
 # Historique de la spécification 006 (liens de paiement de Qonto, jamais allumés) : textes gardés pour les événements déjà écrits
 Paiement en ligne : abonnement aux notifications de Qonto activé | 온라인 결제: Qonto 알림 구독 켬
 Paiement en ligne : droits des liens demandés à Qonto | 온라인 결제: Qonto에 링크 권한 요청
@@ -2259,9 +2262,9 @@ const KO_PAIEMENT_RAISONS = ['commande annulée' => '주문 취소', 'commande r
                              'nouveau lien pour un autre montant' => '다른 금액의 새 링크', 'erreur technique au moment du paiement' => '결제할 때 기술 오류',
                              'lien expiré chez Qonto' => 'Qonto에서 링크 만료', 'lien annulé' => '링크 취소됨', 'commande effacée' => '삭제된 주문',
                              'les professionnels paient sur facture' => '업체는 청구서로 결제해요', 'déjà payée' => '이미 결제됨', 'un paiement en ligne est déjà arrivé' => '온라인 결제가 이미 들어왔어요',
-                             'la commande n\'est pas confirmée' => '주문이 확정되지 않았어요', 'pas encore de prix final' => '아직 최종 가격이 없어요',
+                             'la commande n\'est pas confirmée' => '주문이 확정되지 않았어요', 'commande déjà retirée' => '이미 픽업한 주문', 'pas encore de prix final' => '아직 최종 가격이 없어요',
                              'le client est en train de payer avec le lien déjà envoyé : attendez quelques minutes' => '고객이 이미 보낸 링크로 결제하는 중이에요. 몇 분 기다리세요',
-                             'page de paiement expirée chez Stripe' => 'Stripe에서 결제 페이지 만료', 'le paiement en ligne depuis la commande est suspendu' => '주문에서 하는 온라인 결제는 잠시 멈췄어요'];
+                             'page de paiement expirée chez Stripe' => 'Stripe에서 결제 페이지 만료', 'remplacée par une nouvelle page de paiement' => '새 결제 페이지로 바뀜', 'le bouton « Payer en ligne » est éteint dans les Paramètres' => '설정에서 « Payer en ligne » 버튼이 꺼져 있어요', 'le paiement en ligne depuis la commande est suspendu' => '주문에서 하는 온라인 결제는 잠시 멈췄어요'];
 /** Les erreurs de Stripe et les refus de clé (paiement.php : stripe_erreur, stripe_cle_refus, stripe_secret_refus), en clair. */
 const KO_STRIPE_ERREURS = ['clé refusée par Stripe (supprimée, expirée ou mal copiée)' => 'Stripe가 키를 거부했어요 (삭제됐거나, 만료됐거나, 잘못 복사됐어요)',
                            'la clé n\'a pas le droit « Checkout Sessions : écriture » chez Stripe' => '이 키에는 Stripe의 « Checkout Sessions: 쓰기 » 권한이 없어요',
@@ -2502,6 +2505,9 @@ function coreen_motifs(): array {
         ['/^Payé le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 결제됨' : null],
         ['/^lien créé le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 링크 만듦' : null],
         ['/^commandé sur le site le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 사이트에서 주문' : null],
+        ['/^ouvert depuis le mail le (.+)$/u', fn($m) => ($d = coreen_date($m[1])) ? $d . ' 이메일에서 열림' : null],
+        ['/^Lien « Payer en ligne » du client \((' . $E . ')\), à copier pour un SMS ou WhatsApp :$/u', fn($m) => '고객의 « Payer en ligne » 링크 (' . $m[1] . '). 문자나 WhatsApp으로 보낼 때 복사하세요:'],
+        ['/^Le client ouvre une page de paiement en ligne depuis le mail de confirmation \((' . $E . ')\)$/u', fn($m) => '고객이 확정 이메일에서 온라인 결제 페이지를 열었어요 (' . $m[1] . ')'],
         ['/^Envoyer le reçu à (\S+) \?$/u', fn($m) => $m[1] . '로 영수증을 보낼까요?'],
         ['/^À rembourser : (' . $E . ')$/u', fn($m) => '환불할 금액: ' . $m[1]],
         ['/^Le remboursement de (' . $E . ') est bien fait dans Stripe \?$/u', fn($m) => 'Stripe에서 ' . $m[1] . ' 환불을 마쳤나요?'],

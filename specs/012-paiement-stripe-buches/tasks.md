@@ -29,7 +29,7 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 - [x] T009 `panier_paiement_direct`, `paiement_site_refus` : bûches seules, sans personnalisation, minimum ; temps 2 seulement pour ces paniers
 - [x] T010 Nombre de bûches au plus par jour (obligatoire pour allumer) : compté sous verrou avant Stripe (refus `complet`), paiement tardif accepté et signalé, avertissement à la confirmation à la main
 - [x] T011 Place retenue de 30 à 60 minutes ; session fermée 5 minutes après ; fin sans paiement : demande ordinaire (reprise de la 006)
-- [x] T012 Temps 1 suspendu : ni case, ni bouton, ni lien
+- [x] T012 Temps 1 suspendu : ni case, ni bouton, ni lien (repris par l'avenant du 2026-12-09 : T036)
 
 ## Phase 4 : le site (US1)
 
@@ -42,7 +42,7 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 
 - [x] T017 Paramètres › Paiement en ligne : étapes Stripe, clé, secret, interrupteur, bûches au plus par jour, place retenue, minimum, barème, « Couper le paiement en ligne », « Effacer les clés de Stripe »
 - [x] T018 Cadre « Paiement en ligne » de la commande, bûches du jour dans le cadre Retrait, « Remboursé dans Stripe », Statistiques « Versé par Stripe », rapprochement des versements « STRIPE »
-- [x] T019 [P] Mode d'emploi, « Quoi de neuf » (`2026-12-paiement-buches`, date à remettre à la publication), assistant (lecture seule), coréen
+- [x] T019 [P] Mode d'emploi, « Quoi de neuf » (`2026-12-paiement-buches`, date à remettre à la publication ; remplacé par `2026-12-paiement-en-ligne` dans l'avenant), assistant (lecture seule), coréen
 
 ## Phase 6 : preuves
 
@@ -59,6 +59,18 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 - [x] T027 Feu vert d'Olivier sur la version exacte (R-19) ; dates « mise à jour » et « Quoi de neuf » remises au jour de la publication ; publication éteinte (6375a80, le 2026-12-09 ; corrections de l'audit publiées ensuite, sur le feu vert d'Olivier donné d'avance)
 - [x] T028 Compte Stripe de Madame Cho ouvert et vérifié (créé par Olivier avec contact@, Youngmi représentante, envoyé à la vérification le 2026-12-07 à 22:13 ; « Actif », versements activés, aucune tâche, le 2026-12-08 à 23:42 ; versements chaque lundi sur le Crédit Mutuel ; Radar Lite ; Stripe Tax et Climate non activés ; Google Pay activé le 2026-12-08)
 - [x] T029 Clé limitée et destination des notifications créées (fait le 2026-12-09 : clé rangée dans Bitwarden, destination « Instantanée » active), collées dans Paramètres après la publication (fait le 2026-12-09 par Olivier : clé vérifiée par la gestion, sans droit en trop ; clé secrète enregistrée) ; « Paiements réussis » désactivé dans les e-mails clients de Stripe (fait)
-- [ ] T030 Allergènes et conservation des bûches dans `donnees.py` (fait : bûche exotique publiée par Youngmi le 2026-12-08, bûche chocolat-noisette et Framboisier publiés le 2026-12-09 dans e4ccfae ; les deux bûches portent `paiement_direct`), `PAIEMENT_EN_LIGNE = True`, régénération, publication sur feu vert
-- [ ] T031 Nombre de bûches au plus par jour réglé (100 : réponse de Youngmi du 2026-12-08) ; essai réel d'Olivier ; allumage décidé par Olivier
+- [ ] T030 Allergènes et conservation des bûches dans `donnees.py` (fait : bûche exotique publiée par Youngmi le 2026-12-08, bûche chocolat-noisette et Framboisier publiés le 2026-12-09 dans e4ccfae ; les deux bûches portent `paiement_direct`), `PAIEMENT_EN_LIGNE = True` (1cf3297), régénération, publication avec l'avenant sur feu vert
+- [x] T031 Nombre de bûches au plus par jour réglé (100 : réponse de Youngmi du 2026-12-08) ; allumage par Olivier (2026-12-09, 01:37) ; essai réel d'Olivier réussi (01:51, une bûche, 42 €), commande annulée, remboursement par Youngmi dans Stripe
 - [ ] T032 Portées `payment_link.*` et `webhook` retirées de l'appli Qonto, si elles y ont été ajoutées
+
+## Phase 8 : avenant du 2026-12-09 (« finalement on fait tout ce qu'on avait dit »)
+
+- [x] T033 Catalogue : marque `payer` pour toute fiche avec allergènes et conservation, marque `buche` pour une fiche « paiement direct » ; `buches_nombre` et le nombre par jour ne comptent que les bûches
+- [x] T034 Site : sans bûche, « Réserver et payer » et « Envoyer ma demande, sans engagement » ; avec une bûche, « Réserver et payer » seul ; phrases du panier mêlé ; chapô et aide ; `VERSION` de `gen.py`
+- [x] T035 Textes du site : Conditions (articles 1 et 5), Pratique, Questions ; `envoyer.php` (commentaires)
+- [x] T036 Temps 1 avec Stripe : case « Bouton « Payer en ligne » dans le mail de confirmation », lien fixe `madamecho.com/payer/<id>-<jeton>`, page « Payer » (récapitulatif, `…/aller`, `…/fait`, refus), session reprise ou neuve sous verrou, lien à copier dans le cadre « Paiement en ligne », réécriture du `.htaccess`
+- [x] T037 Corrections de l'essai réel : prix payé devenu prix final ; ligne « Stripe » dans « Montant et paiement » ; référence du paiement en petit sous la ligne du reçu
+- [x] T038 Mails : une commande avec une bûche dit qu'elle se paie d'avance (en ligne ou par virement) ; page « Payer » : commande annulée, retirée, client sans email
+- [x] T039 Mode d'emploi (Paiement en ligne, Confirmée), « Quoi de neuf » (`2026-12-paiement-en-ligne`), Paramètres, coréen ; l'assistant lit cette spécification (demande d'Olivier) ; specs 001 et 002 à jour
+- [ ] T040 Essais repassés (gestion, site, écrans FR/KO) avec les nouveaux cas : gâteau de la carte payé, choix du client, bûche et autre gâteau, nombre de bûches, bouton du mail
+- [ ] T041 Feu vert d'Olivier sur la version exacte (R-19), publication, vérification en ligne ; puis case du bouton du mail allumée par Olivier dans Paramètres

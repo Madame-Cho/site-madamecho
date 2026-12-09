@@ -288,7 +288,10 @@ Confidentialité, une nouvelle visite n'apparaît plus ; aucun cookie n'est dép
 ## Assumptions
 
 - Version 1 sans paiement en ligne ni livraison : on retire sa commande sur rendez-vous à
-  Meudon ; la commande et le paiement en ligne viendront dans une version 2.
+  Meudon ; la commande et le paiement en ligne viendront dans une version 2. *Depuis le
+  2026-12-09, le paiement en ligne par Stripe existe (spécification 012) : « Réserver et payer »
+  pour les gâteaux de la carte sans personnalisation (obligatoire pour une bûche), et bouton
+  « Payer en ligne » du mail de confirmation. Toujours pas de livraison.*
 - Youngmi lit les demandes chaque jour et répond sous 24 heures ; Olivier prend le relais quand
   elle est absente (décision d'Olivier du 02/11/2026).
 - Les photos de lancement sont de vraies photos des gâteaux, retouchées (lumière et fond) ;

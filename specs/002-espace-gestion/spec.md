@@ -711,8 +711,10 @@ commandes remises ; la fiche de production ne contient ni email ni téléphone.
 - Le miroir pour le Drive (copie réduite pour les agents) est prêt mais pas branché, et le point
   commandes de l'agent Mathieu est prévu mais pas en place : ils ne font pas partie de cette
   version.
-- La double authentification, le paiement en ligne et la lettre d'information viendront plus
-  tard ; l'accord pour la lettre est seulement prévu dans la fiche client.
+- La double authentification et la lettre d'information viendront plus tard ; l'accord pour la
+  lettre est seulement prévu dans la fiche client. Le paiement en ligne est venu ensuite, par Stripe
+  (spécifications 006 et 012 ; cadre « Paiement en ligne » de la commande, Paramètres › Paiement en
+  ligne).
 - Ce que Youngmi envoie depuis son Gmail personnel « en tant que » contact@ ne passe pas par la
   boîte contact@ et ne revient donc pas dans la gestion.
 - Deux demandes d'Olivier du 07/11/2026 sont à cadrer avant toute spécification : un assistant

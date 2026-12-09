@@ -259,8 +259,9 @@
     if (!form) return;
     var panier = $('[data-panier]'), dateIn = $('[data-date]'), dateAide = $('[data-date-aide]');
     var erreurs = $('[data-erreurs]'), envoyer = $('[data-envoyer]'), perso = $('[data-perso]');
-    // « Réserver et payer » (spécifications 006 et 012) : pour un panier fait seulement de bûches (fiches « payer » de la carte), quand le
-    // site le permet pour le jour choisi (réponse de « verifier ») ; la bûche se réserve alors seulement en payant. Le serveur revérifie tout
+    // « Réserver et payer » (spécifications 006 et 012, avenant du 09/12/2026) : pour un panier de gâteaux de la carte (fiches « payer »),
+    // quand le site le permet pour le jour choisi (réponse de « verifier ») ; avec une bûche, la commande se réserve seulement en payant.
+    // Le serveur revérifie tout
     var payerBloc = $('[data-payer]'), payerNon = $('[data-payer-non]'), payerBouton = $('[data-commander-payer]'), payerJour = null;
     var TEXTE_ENVOYER = 'Envoyer ma demande, sans engagement', texteEnvoyer = TEXTE_ENVOYER;
     var envoiEnCours = false;
@@ -509,38 +510,47 @@
       return t.join('\n');
     }
 
-    // Le bloc « Réserver et payer » : le récapitulatif (bûches, prix TTC, jour et plage, annulation), ou la phrase qui dit pourquoi le
-    // paiement en ligne n'est pas proposé pour ce panier (seulement quand il l'est pour ce jour-là). Une bûche seule se réserve seulement
-    // en payant : le bouton de la demande sans engagement est alors caché (décision d'Olivier du 07/12/2026)
+    // Le bloc « Réserver et payer » : le récapitulatif (gâteaux, prix TTC, jour et plage, annulation), ou la phrase qui dit pourquoi le
+    // paiement en ligne n'est pas proposé pour ce panier (seulement quand il l'est pour ce jour-là). Sans bûche, le client choisit : payer
+    // maintenant, ou envoyer sa demande (bouton au contour, en second) ; avec une bûche, la commande se réserve seulement en payant : le
+    // bouton de la demande sans engagement est caché (décisions d'Olivier du 07/12/2026 et du 09/12/2026)
     // Le haut de la page et l'aide du retrait disent le parcours choisi : réservée dès le paiement, ou proposition sous 24 heures (C15-06)
     var chapo = $('.demande .chapo'), CHAPO = chapo ? chapo.textContent : '';
-    var CHAPO_PAYER = 'Vos bûches se réservent en payant en ligne : votre commande est confirmée dès le paiement, avec sa plage de retrait, et un mail de confirmation, qui vaut reçu, vous arrive.';
+    var CHAPO_PAYER = 'Avec une bûche, votre commande se réserve en payant en ligne : elle est confirmée dès le paiement, avec sa plage de retrait, et un mail de confirmation, qui vaut reçu, vous arrive.';
+    var CHAPO_CHOIX = 'Deux façons de commander : réservez et payez en ligne, et votre commande est confirmée tout de suite, avec sa plage de retrait ; ou envoyez votre demande sans engagement, et Madame Cho vous répond sous 24 heures.';
     var aideRetrait = $('[data-retrait-aide]'), AIDE_RETRAIT = aideRetrait ? aideRetrait.textContent : '';
     var AIDE_RETRAIT_PAYER = AIDE_RETRAIT.replace('Madame Cho vous la confirme dans sa réponse', 'elle vous est réservée dès le paiement');
+    var AIDE_RETRAIT_CHOIX = AIDE_RETRAIT.replace('Madame Cho vous la confirme dans sa réponse', 'elle vous est réservée dès le paiement en ligne, sinon Madame Cho vous la confirme dans sa réponse');
+    var ouDemande = $('[data-ou-demande]');
     function totalPanier(ls) { var t = 0; ls.forEach(function (l) { t += prixLigne(l); }); return t; }
     function payable(l) { var p = produit(l); return !!p && p.payer === true; }
+    function buche(l) { var p = produit(l); return !!p && p.buche === true; }
     function majPayer() {
       if (!payerBloc || !envoyer) return;
-      var f = form.elements, ls = lignes(), pourquoi = '', seul = false;
+      var f = form.elements, ls = lignes(), pourquoi = '', seul = false, ok = false;
       var possible = !!payerJour && payerJour.date === f.date.value;
+      var avecBuche = ls.some(buche);
+      var suite = avecBuche ? '\u00a0; la bûche s’y paie d’avance, avant le retrait.' : '.';
       if (possible && ls.some(payable)) {
         if (!ls.every(payable))
-          pourquoi = 'La bûche se réserve seule, en payant en ligne : pour la réserver tout de suite, faites une demande à part, sans les autres gâteaux. Pour cette demande, Madame Cho vous répond sous 24 heures ; la bûche s’y paie d’avance, par virement avant le retrait.';
+          pourquoi = 'Le paiement en ligne n’est pas proposé pour tous les gâteaux de ce panier\u00a0: pour votre demande, Madame Cho vous répond sous 24 heures' + suite;
         else if ((f.pro && f.pro.checked) || f.perso.value.trim() || manques(ls).length)
-          pourquoi = 'Le paiement en ligne est proposé seulement pour un panier de bûches, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures ; la bûche s’y paie d’avance, par virement avant le retrait.';
+          pourquoi = 'Le paiement en ligne est proposé pour les gâteaux de la carte, sans personnalisation\u00a0: pour votre demande, Madame Cho vous répond sous 24 heures' + suite;
         else if (totalPanier(ls) < payerJour.minimum)
-          pourquoi = 'Le paiement en ligne commence à ' + euros(payerJour.minimum) + '\u00a0: envoyez votre demande, Madame Cho vous répond sous 24 heures ; la bûche se paie d’avance, par virement avant le retrait.';
-        else {
+          pourquoi = 'Le paiement en ligne commence à ' + euros(payerJour.minimum) + '\u00a0: envoyez votre demande, Madame Cho vous répond sous 24 heures' + suite;
+        else if (avecBuche && payerJour.complet) {
           seul = true;
-          if (payerJour.complet) pourquoi = 'Il ne reste plus de bûches à réserver pour ce jour-là\u00a0: choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.';
+          pourquoi = 'Il ne reste plus de bûches à réserver pour ce jour-là\u00a0: choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.';
         }
+        else { ok = true; seul = avecBuche; }
       }
-      var ok = seul && !payerJour.complet;
       payerBloc.hidden = !ok;
-      if (chapo) chapo.textContent = ok ? CHAPO_PAYER : CHAPO;
-      if (aideRetrait) aideRetrait.textContent = ok ? AIDE_RETRAIT_PAYER : AIDE_RETRAIT;
+      if (chapo) chapo.textContent = ok ? (seul ? CHAPO_PAYER : CHAPO_CHOIX) : CHAPO;
+      if (aideRetrait) aideRetrait.textContent = ok ? (seul ? AIDE_RETRAIT_PAYER : AIDE_RETRAIT_CHOIX) : AIDE_RETRAIT;
       if (payerNon) { payerNon.hidden = !pourquoi; payerNon.textContent = pourquoi; }
+      if (ouDemande) ouDemande.hidden = !(ok && !seul);
       envoyer.hidden = seul;
+      envoyer.classList.toggle('plein', !(ok && !seul));
       if (ok) {
         var t = [];
         ls.forEach(function (l) { var k = cleLigne(l); t.push(l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + '\u00a0: ' + euros(prixLigne(l)) + (plaques[k] && plaques[k].trim() ? ' (plaque\u00a0: «\u00a0' + plaques[k].trim() + '\u00a0»)' : '')); });
@@ -802,7 +812,7 @@
         })
         .catch(function () { clearTimeout(minuterie); echec('L’envoi n’a pas abouti (connexion interrompue ?).'); });
     }
-    // Bûches seules : elles ne partent qu'en payant, par le bouton « Réserver et payer » ; la touche Entrée n'envoie jamais une demande
+    // Avec une bûche : la commande ne part qu'en payant, par le bouton « Réserver et payer » ; la touche Entrée n'envoie jamais une demande
     // ordinaire à la place, ni un paiement qu'on n'a pas touché, ni une demande pour un jour complet (audit n° 15, C15-05)
     form.addEventListener('submit', function (e) {
       e.preventDefault();

@@ -20,6 +20,19 @@ bûches au plus par jour de retrait est obligatoire pour allumer. Bûche et autr
 classique ; autres gâteaux : rien ne change. Le temps 1 (bouton du mail de confirmation) est
 suspendu. Qonto redevient strictement en lecture seule.
 
+**Avenant du 2026-12-09** (Olivier, après l'essai réel : « finalement on fait tout ce qu'on avait
+dit ») : la marque `payer` vaut pour toute fiche de la carte dont les allergènes et la conservation
+sont remplis, et « paiement direct » devient la marque `buche`. Sans bûche, le site propose
+« Réserver et payer » à côté d'« Envoyer ma demande, sans engagement » ; avec une bûche, seulement
+« Réserver et payer » ; le nombre par jour ne compte que les bûches. Le temps 1 revient : le bouton
+du mail mène à une page publique de la gestion (`madamecho.com/payer/<id>-<jeton>`, jeton HMAC qui
+ne périme pas), qui crée la session Stripe au toucher de « Payer » (lien `…/aller`, car la
+politique du site interdit un formulaire vers Stripe), la reprend si elle est encore ouverte, et
+relit au retour (`…/fait`) ; une case à part l'allume dans Paramètres. Corrections de l'essai
+réel : prix payé devenu prix final, ligne « Stripe » dans « Montant et paiement », référence du
+paiement discrète dans le reçu. Mode d'emploi, nouveautés et spécifications à jour ; l'assistant
+lit cette spécification.
+
 ## Technical Context
 
 **Language/Version** : PHP 8 (OVH mutualisé), JavaScript sans bibliothèque, Python 3 pour la génération.
@@ -101,6 +114,9 @@ colonnes gardés, dette notée en FR-022) ; seul le prestataire change.
 4. Site : même onglet, retour `?paiement=fait|annule`, suivi dans le stockage de l'onglet, textes.
 5. Gestion : Paramètres, cadre de la commande, Statistiques, mode d'emploi, Quoi de neuf, coréen.
 6. Essais complets ; puis audit, rulebook, publication, mise en service ([quickstart.md](./quickstart.md)).
+7. Avenant du 2026-12-09 : marques `payer` et `buche`, choix du client sur le site, temps 1 par la
+   page « Payer » ; corrections de l'essai réel ; textes, mode d'emploi, nouveautés, coréen ;
+   essais repassés.
 
 ## Ce qu'il faut hors du code
 

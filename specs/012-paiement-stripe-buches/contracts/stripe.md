@@ -10,9 +10,9 @@ le message d'erreur de Stripe n'est jamais repris (il peut citer la fin de la cl
 | --- | --- | --- |
 | `GET v1/checkout/sessions?limit=1` | essai d'une clé avant de l'enregistrer | lecture |
 | `GET v1/balance`, `GET v1/customers?limit=1`, `GET v1/charges?limit=1` | même essai : si l'un répond 200, la clé a trop de droits (avertissement) | lecture |
-| `POST v1/checkout/sessions` | « Réserver et payer » | écriture |
+| `POST v1/checkout/sessions` | « Réserver et payer » ; « Payer X € en ligne » de la page « Payer » (temps 1) | écriture |
 | `GET v1/checkout/sessions/{cs_…}` | relecture (notification, suivi, fin de place, tâche horaire) | lecture |
-| `POST v1/checkout/sessions/{cs_…}/expire` | fin de place, commande changée ou annulée, session différente de l'attendu | écriture |
+| `POST v1/checkout/sessions/{cs_…}/expire` | fin de place, commande changée ou annulée, session différente de l'attendu, session du temps 1 remplacée (autre montant, bientôt expirée) | écriture |
 
 Tout autre `POST` est refusé par `stripe_ecrire` avant de partir. Jamais de remboursement, de
 virement, de client, de facture ni de lien de paiement.
@@ -66,3 +66,24 @@ la notification : si Stripe ne répond pas, elle renvoie 503 et Stripe renvoie l
 
 Le jeton de suivi (32 caractères hexadécimaux) et le récapitulatif sans nom ni coordonnées restent
 dans le stockage de l'onglet (`sessionStorage`, clé `mc-suivi`), jamais dans une adresse.
+
+## Temps 1 : `https://madamecho.com/payer/<id>-<jeton>` (avenant du 2026-12-09)
+
+Réécrit par le `.htaccess` de la racine vers `gestion/index.php?p=payer&c=<id>-<jeton>[&suite=aller|fait]`
+(page publique, sans session ni cookie). `<jeton>` : 24 caractères hexadécimaux, début du
+HMAC-SHA256 de `payer|<id>|<référence>` avec le sel de la gestion ; comparé à temps constant ; il ne
+périme pas, tout est revérifié à chaque visite.
+
+| Adresse | Réponse |
+| --- | --- |
+| jeton faux, commande inconnue ou effacée | 404 « Ce lien de paiement n'est plus valable », sans rien de la commande |
+| commande payée (ou paiement en ligne arrivé) | « Commande payée, merci » (ou « Paiement bien arrivé » s'il est à vérifier) |
+| commande annulée ou sans suite | « Commande annulée » : rien à payer |
+| interrupteur éteint, retirée, pas confirmée, pro, sans prix final, sous le minimum | « Paiement en ligne indisponible » et la raison |
+| `/payer/<c>` | récapitulatif (gâteaux, personnalisation, retrait), « À payer : X € TTC », lien « Payer X € en ligne » vers `…/aller` |
+| `/payer/<c>/aller` | sous le verrou `retenues.verrou` : session ouverte depuis ce lien (origine `mail`), du montant dû et valable encore 10 min, reprise ; sinon l'ancienne est fermée et une neuve est créée (60 min, une ligne « Commande <référence> · Madame Cho », `success_url` = `…/fait`, `cancel_url` = `/payer/<c>`) ; 303 vers Stripe ; Stripe en panne : 503, rien de débité |
+| `/payer/<c>/fait` | relecture forcée de la session ; payée : « Commande payée, merci » ; encore ouverte : « Paiement en cours de vérification » et « Recharger » |
+
+Un lien, et non un formulaire : la politique de sécurité du site (`form-action 'self'`) bloquerait,
+dans Chrome, la redirection d'un formulaire vers Stripe. Constat comme au temps 2 (montant de la
+session et montant dû du moment) ; reçu simple, sans « confirmée ».

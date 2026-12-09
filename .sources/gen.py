@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-09-paiement-audit15"
+VERSION = "2026-12-09-paiement-carte"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -563,18 +563,20 @@ def demande():
   <p class="notice">Vos coordonnées servent seulement à répondre à votre demande ; elles ne sont ni vendues ni utilisées pour de la publicité. <a href="{lien('confidentialite/', prof)}">Confidentialité</a> · <a href="{lien('conditions-de-commande/', prof)}">Conditions de commande</a></p>
   <p class="erreurs" id="erreurs" data-erreurs role="alert" tabindex="-1" hidden></p>
   <p class="aide" data-sans-stockage hidden>Votre navigateur ne garde pas la demande d'une page à l'autre. Si vous voulez d'autres gâteaux, ajoutez-les depuis leur page juste avant d'envoyer, ou écrivez-les dans « Votre envie ».</p>
-  <!-- « Réserver et payer » (spécifications 006 et 012) : montré seulement quand Madame Cho l'a allumé, pour un panier fait seulement de
-       bûches (fiches « payer » de la carte), sans personnalisation, d'un particulier, un jour ouvert et une plage libre ; la bûche se
-       réserve alors seulement en payant (le bouton de la demande sans engagement est caché) ; le serveur revérifie tout -->
+  <!-- « Réserver et payer » (spécifications 006 et 012, avenant du 09/12/2026) : montré seulement quand Madame Cho l'a allumé, pour un
+       panier de gâteaux de la carte (fiches « payer »), sans personnalisation, d'un particulier, un jour ouvert et une plage libre. Sans
+       bûche, le client choisit : payer maintenant, ou envoyer sa demande sans engagement ; avec une bûche, la commande se réserve
+       seulement en payant (le bouton de la demande est caché). Le serveur revérifie tout -->
   <div class="payer" data-payer hidden>
    <h2 class="sous-titre">Réserver et payer maintenant</h2>
-   <p class="aide">La bûche se réserve en payant en ligne : votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
+   <p class="aide">En payant maintenant, votre commande est confirmée tout de suite, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
    <pre class="recap" data-payer-recap></pre>
    <label class="case"><input type="checkbox" name="conditions" value="1" data-conditions> <span>J'ai lu et j'accepte les <a href="{lien('conditions-de-commande/', prof)}" target="_blank" rel="noopener">conditions de commande</a>, et je m'engage à payer cette commande.</span></label>
    <button class="bouton plein envoyer" type="button" data-commander-payer>Réserver et payer</button>
    <p class="aide">Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s'ouvre à la place de celle-ci, puis vous revenez ici. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
   </div>
   <p class="aide" data-payer-non hidden></p>
+  <p class="aide ou-demande" data-ou-demande hidden>Ou, sans payer maintenant : envoyez votre demande, Madame Cho vous répond sous 24 heures et vous payez au retrait.</p>
   <button class="bouton plein envoyer" type="submit" data-envoyer>Envoyer ma demande, sans engagement</button>
   <p class="aide centre">Un souci ? Appelez Madame Cho au <a href="tel:{TEL_LIEN}">{TEL}</a> ou écrivez à {EMAIL_HTML}.</p>
  </form>
@@ -698,12 +700,13 @@ CONFID = [
 CONDITIONS = [
  ("Madame Cho", [f"MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, {E(ADRESSE)}. Téléphone : <a href=\"tel:{TEL_LIEN}\">{TEL}</a>. Email : {EMAIL_HTML}."]),
  ("1. La demande", ["Le formulaire du site envoie une demande sans engagement. Elle ne vaut ni commande ni réservation d'un créneau.",
-   "Lorsque le site le propose, certains gâteaux de la carte, comme les bûches de Noël, commandés seuls et sans personnalisation, se réservent en payant en ligne : le client vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et touche « Réserver et payer ». La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
+   "Lorsque le site le propose, les gâteaux de la carte commandés sans personnalisation peuvent aussi se réserver en payant en ligne ; s'ils comprennent une bûche de Noël, la commande se réserve seulement ainsi. Le client vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et touche « Réserver et payer ». La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
  ("2. La proposition et l'acceptation", ["Madame Cho répond sous 24 heures par une proposition écrite : gâteaux, tailles, personnalisation, prix TTC total, jour et plage horaire du retrait. Le client l'accepte par écrit (réponse à l'email ou message) ; la commande est conclue quand Madame Cho la confirme par écrit."]),
  ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]),
  ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi. Le client vérifie sa commande au retrait."]),
  ("5. Le paiement", ["Au retrait, par carte bancaire, virement ou espèces. Aucun acompte n'est demandé.",
-   "Pour les gâteaux qui se réservent en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande.",
+   "Pour une commande réservée en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande.",
+   "Pour une commande confirmée par Madame Cho (article 2), l'email de confirmation peut porter un bouton « Payer en ligne » : le client peut alors payer le prix total en ligne avant le retrait, de la même façon, ou payer au retrait.",
    "Les bûches de Noël se paient toujours d'avance : en ligne comme ci-dessus ou, à défaut, par virement avant le retrait, par exemple pour une commande passée par téléphone."]),
  # Délai d'annulation fixé par Youngmi le 04/11/2026 (réponse au mail du 03/11) : 24 heures avant le retrait ; depuis les plages
  # (audit n° 10, décision d'Olivier du 28/11/2026) : avant le début de la plage, ou avant l'heure convenue
@@ -782,7 +785,11 @@ def htaccess():
               "# Retrait dans l'agenda du client (email de confirmation, demande d'Olivier du 07/11/2026) : adresses courtes madamecho.com/rdv/…,",
               "# servies par la gestion (?p=rdv, jeton secret) sans changer l'adresse affichée",
               "RewriteRule ^rdv/([0-9]+-[0-9a-f]{24})/google/?$ /gestion/index.php?p=rdv&c=$1&vers=google [L]",
-              "RewriteRule ^rdv/([0-9]+-[0-9a-f]{24})/?$ /gestion/index.php?p=rdv&c=$1 [L]"]
+              "RewriteRule ^rdv/([0-9]+-[0-9a-f]{24})/?$ /gestion/index.php?p=rdv&c=$1 [L]", "",
+              "# Bouton « Payer en ligne » de l'email de confirmation (spécification 012, avenant du 09/12/2026) : adresse courte madamecho.com/payer/…,",
+              "# servie par la gestion (?p=payer, jeton secret) : …/aller ouvre une page de paiement de Stripe neuve, …/fait est le retour de Stripe",
+              "RewriteRule ^payer/([0-9]+-[0-9a-f]{24})/(aller|fait)/?$ /gestion/index.php?p=payer&c=$1&suite=$2 [L]",
+              "RewriteRule ^payer/([0-9]+-[0-9a-f]{24})/?$ /gestion/index.php?p=payer&c=$1 [L]"]
     if ESSAI:
         l += ["", "# Version d'essai : le dossier atelier-site/ refuse les .js (scripts de feuille) ; ici, les scripts du site",
               "# (panier et formulaire) doivent être servis. Le reste des règles d'atelier-site/ s'applique.",
@@ -852,11 +859,14 @@ def catalogue():
             d["parfums"] = {c: {"libelle": l} for c, l, _ in p["parfums"]}
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
         if p.get("saison"): d["saison"] = p["saison"]
-        # Paiement direct (spécification 012) : la fiche se réserve en payant en ligne seulement si ses allergènes et sa conservation
-        # sont remplis (information du consommateur avant l'achat, règlement INCO) ; sinon elle reste une demande, avec un avertissement
-        if p.get("paiement_direct"):
-            if p.get("allergenes", "").strip() and p.get("conservation", "").strip(): d["payer"] = True
-            elif p["id"] not in _AVERTIS:
+        # Paiement en ligne (spécification 012, avenant du 09/12/2026, décision d'Olivier : « on fait tout ce qu'on avait dit ») : toute
+        # fiche de la carte se paie en ligne si ses allergènes et sa conservation sont remplis (information du consommateur avant l'achat,
+        # règlement INCO). Les bûches (paiement_direct) se réservent SEULEMENT en payant, et comptent dans le nombre de bûches par jour.
+        if (p.get("allergenes") or "").strip() and (p.get("conservation") or "").strip():
+            d["payer"] = True
+            if p.get("paiement_direct"): d["buche"] = True
+        elif p.get("paiement_direct"):
+            if p["id"] not in _AVERTIS:
                 _AVERTIS.add(p["id"])
                 print(f"Attention : « {p['id']} » porte paiement_direct, mais ses allergènes ou sa conservation sont vides : pas de paiement en ligne pour elle.", file=sys.stderr)
         prods[p["id"]] = d

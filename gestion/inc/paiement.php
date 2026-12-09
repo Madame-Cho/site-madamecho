@@ -5,11 +5,16 @@
  * le reste (facturation, tap to pay). Pour les bûches on part sur un paiement direct dès la réservation, pas besoin d'échange de
  * confirmation (juste pour les bûches) ». Qonto ne sert plus au paiement en ligne : il reste en lecture seule (qonto.php).
  *
- * Ce qui s'allume (Paramètres › Paiement en ligne, éteint par défaut) : « Réserver et payer » sur le site, pour un panier fait seulement
- * de fiches payables en ligne (les bûches : marque « payer » du catalogue, posée par gen.py quand allergènes et conservation sont remplis).
- * La place est retenue 30 minutes, le client paie sur la page de Stripe (même onglet) et revient sur le site ; la commande arrive
- * confirmée et payée sans Youngmi (décision du 27/11/2026), dans la limite d'un nombre de bûches par jour de retrait. Le bouton « Payer en
- * ligne » du mail de confirmation (temps 1 de la 006) est suspendu jusqu'à une spécification suivante.
+ * Ce qui s'allume (Paramètres › Paiement en ligne, éteint par défaut ; avenant du 09/12/2026, Olivier : « finalement on fait tout ce qu'on
+ * avait dit », c'est-à-dire les décisions des 21 et 27/11/2026) :
+ * - temps 2, « Réserver et payer » sur le site, pour un panier de gâteaux de la carte (marque « payer » du catalogue, posée par gen.py
+ *   quand allergènes et conservation sont remplis), sans personnalisation. La place est retenue 30 minutes, le client paie sur la page de
+ *   Stripe (même onglet) et revient sur le site ; la commande arrive confirmée et payée sans Youngmi (décision du 27/11/2026). Sans bûche,
+ *   le client peut aussi envoyer sa demande sans payer ; avec une bûche (marque « buche »), il réserve seulement en payant, dans la limite
+ *   d'un nombre de bûches par jour de retrait ;
+ * - temps 1, le bouton « Payer en ligne » du mail de confirmation, pour une commande que Youngmi confirme : le lien du mail ne périme pas
+ *   (madamecho.com/payer/<id>-<jeton>, signé avec le sel de la gestion) et ouvre une page de paiement de Stripe neuve quand le client
+ *   touche « Payer » (une session vit 24 heures au plus), tant que la commande est confirmée, pas payée, et vaut au moins le minimum.
  * Le paiement n'est noté que sur la foi de Stripe : une notification signée (?p=stripe-notification) déclenche une relecture de la session
  * chez Stripe ; en secours, la page de suivi du site, l'ouverture de la commande et la tâche planifiée relisent aussi les sessions ouvertes.
  *
@@ -71,9 +76,16 @@ function stripe_secret_refus(string $s): string {
 }
 /** Tout est prêt chez Stripe : une clé limitée acceptée et le secret des notifications. */
 function paiement_pret(): bool { return stripe_cle_refus(stripe_cle()) === '' && stripe_secret_refus(stripe_secret()) === ''; }
-/** Un temps est-il allumé (et prêt) ? 1 : bouton « Payer en ligne » du mail de confirmation, suspendu (spécification 012 : une session
- *  Stripe vit 24 heures au plus, trop peu pour un mail) ; 2 : « Réserver et payer » sur le site, qui attend aussi le nombre de bûches par jour. */
-function paiement_temps(int $n): bool { return $n === 2 && parametre('paiement_temps2', '0') === '1' && paiement_pret() && paiement_direct_max_jour() > 0; }
+/** Un temps est-il allumé (et prêt) ? 1 : bouton « Payer en ligne » du mail de confirmation (son lien ouvre une session neuve à chaque
+ *  fois : une session de Stripe vit 24 heures au plus) ; 2 : « Réserver et payer » sur le site, qui attend aussi le nombre de bûches par jour. */
+function paiement_temps(int $n): bool {
+    if (!paiement_pret()) return false;
+    return match ($n) {
+        1 => parametre('paiement_temps1', '0') === '1',
+        2 => parametre('paiement_temps2', '0') === '1' && paiement_direct_max_jour() > 0,
+        default => false,
+    };
+}
 /** Le site peut-il proposer « Réserver et payer » ? Il faut aussi que les demandes du site s'enregistrent dans la gestion. */
 function paiement_site_actif(): bool { return gestion_base_existante() && parametre('demandes_site') === '1' && paiement_temps(2); }
 
@@ -153,11 +165,12 @@ function paiement_retour(string $quoi): string {
  * Crée la page de paiement chez Stripe (une session Checkout) et vérifie ce que Stripe annonce : montant, devise, mode réel en ligne ;
  * sinon la session est fermée aussitôt. $lignes : [nom, q, unitaire (centimes TTC)] ; $minutes : durée de vie de la page (35 à 65).
  * Envoyé à Stripe : la référence, les gâteaux et leurs prix, l'email du client (pour la page de paiement), rien d'autre.
+ * $retours : [adresse après paiement, adresse si le client renonce] ; par défaut, la page « Ma demande » du site (temps 2).
  * Renvoie [identifiant cs_…, adresse de la page, échéance] ; rien n'est écrit dans la base ici.
  */
-function stripe_session_nouvelle(array $lignes, int $montant, string $ref, string $email, int $minutes): array {
+function stripe_session_nouvelle(array $lignes, int $montant, string $ref, string $email, int $minutes, array $retours = []): array {
     $champs = ['mode' => 'payment', 'locale' => 'fr', 'submit_type' => 'pay', 'allowed_payment_method_types' => ['card'],
-               'success_url' => paiement_retour('fait'), 'cancel_url' => paiement_retour('annule'),
+               'success_url' => $retours[0] ?? paiement_retour('fait'), 'cancel_url' => $retours[1] ?? paiement_retour('annule'),
                'client_reference_id' => $ref, 'metadata' => ['commande' => $ref],
                'payment_intent_data' => ['description' => 'Commande ' . $ref . ' · Madame Cho', 'metadata' => ['commande' => $ref]],
                'expires_at' => time() + max(31, $minutes) * 60, 'line_items' => []];
@@ -186,19 +199,20 @@ function lien_ouvert(int $commande): ?array { return ligne("SELECT * FROM liens_
 function lien_paye(int $commande): ?array { return ligne("SELECT * FROM liens_paiement WHERE commande_id = ? AND paiement_qonto_id IS NOT NULL ORDER BY id DESC LIMIT 1", [$commande]); }
 /** Ce que le client doit encore : le prix final, moins un ancien acompte déjà reçu. */
 function montant_du(array $k): int { return max(0, montant_commande($k) - (($k['paiement'] ?? '') === 'acompte_recu' ? (int)$k['acompte'] : 0)); }
-/** Pourquoi une commande ne peut pas recevoir de lien au temps 1 ('' : elle pourrait ; le temps 1 est suspendu, voir paiement_temps). */
+/** Pourquoi une commande ne peut pas être payée par le bouton du mail (temps 1) ('' : elle peut ; l'interrupteur compte aussi, voir paiement_temps). */
 function lien_refus(array $k): string {
     if (!empty($k['efface_le'])) return 'commande effacée';
     if (($k['client_type'] ?? '') === 'professionnel' || ($k['type'] ?? '') === 'pro') return 'les professionnels paient sur facture';
     if (in_array($k['paiement'] ?? '', ['paye', 'rembourse'], true)) return 'déjà payée';
     // un paiement en ligne déjà arrivé (même « à vérifier ») : pas de second bouton, pour ne pas faire payer deux fois
     if (!empty($k['id']) && gestion_base_existante() && lien_paye((int)$k['id'])) return 'un paiement en ligne est déjà arrivé';
+    if (($k['statut'] ?? '') === 'remise') return 'commande déjà retirée';
     if (!in_array($k['statut'] ?? '', ['confirmee'], true)) return 'la commande n\'est pas confirmée';
     if ($k['prix_final'] === null) return 'pas encore de prix final';
     if (montant_du($k) < paiement_minimum()) return 'montant sous le minimum du paiement en ligne (' . euros(paiement_minimum()) . ')';
     return '';
 }
-/** Le bouton « Payer en ligne » peut-il partir avec la confirmation de cette commande ? (toujours non tant que le temps 1 est suspendu) */
+/** Le bouton « Payer en ligne » peut-il partir avec la confirmation de cette commande ? (non tant que son interrupteur est éteint) */
 function paiement_propose(array $k): bool { return paiement_temps(1) && lien_refus($k) === ''; }
 /** Garde une session créée chez Stripe ; renvoie sa ligne. */
 function lien_garder(int $commande, string $qid, string $url, int $montant, string $origine, string $expire, ?string $retenue = null, ?string $suivi = null, ?string $par = null): array {
@@ -207,10 +221,24 @@ function lien_garder(int $commande, string $qid, string $url, int $montant, stri
       [$commande, $qid, $url, $montant, $origine, $now, $par ?? (auteur() ?: 'système'), $expire, $retenue, $suivi, $now]);
     return lien((int)db()->lastInsertId());
 }
-/** Le lien du temps 1 (bouton du mail de confirmation) : suspendu par la spécification 012 ; jamais appelé tant que paiement_propose() est
- *  faux, et refusé ici si un chemin l'appelait quand même. */
+/** Le lien du temps 1 (bouton du mail de confirmation) : l'adresse fixe de la page « Payer en ligne » de la commande ; rien n'est créé
+ *  chez Stripe à l'envoi du mail, la page de paiement s'ouvre quand le client touche « Payer » (page_payer). */
 function lien_pour_commande(array $k): array {
-    throw new \DomainException('le paiement en ligne depuis la commande est suspendu');
+    if (!paiement_temps(1)) throw new \DomainException('le bouton « Payer en ligne » est éteint dans les Paramètres');
+    $r = lien_refus($k);
+    if ($r !== '') throw new \DomainException($r);
+    return ['url' => lien_payer_client($k)];
+}
+/** Le jeton du lien « Payer en ligne » d'une commande : signé avec le sel de la gestion ; il ne périme pas, la page revérifie tout. */
+function payer_jeton(array $k): string { return substr(hash_hmac('sha256', 'payer|' . (int)$k['id'] . '|' . $k['reference'], sel()), 0, 24); }
+/** L'adresse du lien : madamecho.com/payer/<id>-<jeton> (réécrite vers ?p=payer par le .htaccess de la racine) ; $suite : 'aller' (ouvrir
+ *  la page de paiement de Stripe, par un lien et non un formulaire : la politique du site n'envoie un formulaire que vers le site) ou
+ *  'fait' (retour de Stripe). */
+function lien_payer_client(array $k, string $suite = ''): string {
+    $c = (int)$k['id'] . '-' . payer_jeton($k);
+    $suite = in_array($suite, ['aller', 'fait'], true) ? $suite : '';
+    if (GESTION_ESSAI) return gestion_adresse() . u('payer', ['c' => $c] + ($suite !== '' ? ['suite' => $suite] : []));
+    return 'https://' . GESTION_DOMAINE . '/payer/' . $c . ($suite !== '' ? '/' . $suite : '');
 }
 /** Ferme une session ouverte chez Stripe (le client ne peut plus payer avec) et la note annulée. Lève une erreur si Stripe ne répond pas :
  *  la session reste ouverte dans la gestion, et Youngmi peut réessayer depuis la commande. */
@@ -358,7 +386,9 @@ function paiement_constater(array $l, array $s): bool {
             evenement('paiement', 'Payé en ligne : ' . $detail, $liens, $k['paiement'], 'paye', 'système');
             if ($l['origine'] === 'site' && in_array($k['statut'], ['demande', 'proposition'], true)) {
                 // Réservée et payée sur le site : confirmée sans Youngmi (décision du 27/11/2026), avec sa plage
-                q("UPDATE commandes SET statut = 'confirmee', dernier_echange = ?, maj_le = ? WHERE id = ?", [$now, $now, (int)$k['id']]);
+                // Le prix payé (celui de la carte, sans personnalisation) devient le prix final : la commande ne le montre plus « indicatif »
+                // (remarque d'Olivier sur l'essai réel du 09/12/2026)
+                q("UPDATE commandes SET statut = 'confirmee', prix_final = COALESCE(prix_final, ?), dernier_echange = ?, maj_le = ? WHERE id = ?", [(int)$montant, $now, $now, (int)$k['id']]);
                 evenement('statut', 'Confirmée : payée en ligne sur le site', $liens, $k['statut'], 'confirmee', 'site');
                 $suite = 'payee';
                 $kc = commande((int)$k['id']) ?? $k;
@@ -434,19 +464,19 @@ function recu_envoyer(int $lienId, string $auteur): string {
     return 'envoye';
 }
 
-/* ---------- Les bûches : payables en ligne, nombre par jour (spécification 012) ---------- */
-/** Combien de fiches payables en ligne (les bûches) dans ces lignes : celles du site (p) ou celles d'une commande (v = « produit|code »). */
+/* ---------- Les gâteaux payables en ligne, et les bûches : nombre par jour (spécification 012) ---------- */
+/** Combien de bûches (marque « buche » du catalogue) dans ces lignes : celles du site (p) ou celles d'une commande (v = « produit|code »). */
 function buches_nombre(array $lignes): int {
     $cat = catalogue()['produits'] ?? [];
     $n = 0;
     foreach ($lignes as $x) {
         if (!is_array($x)) continue;
         $p = (string)($x['p'] ?? explode('|', (string)($x['v'] ?? ''))[0]);
-        if (!empty($cat[$p]['payer'])) $n += max(0, (int)($x['q'] ?? 0));
+        if (!empty($cat[$p]['buche'])) $n += max(0, (int)($x['q'] ?? 0));
     }
     return $n;
 }
-/** Le panier est-il fait seulement de fiches payables en ligne ? */
+/** Le panier est-il fait seulement de fiches payables en ligne (marque « payer » : les gâteaux de la carte) ? */
 function panier_paiement_direct(array $lignes): bool {
     if (!$lignes) return false;
     $cat = catalogue()['produits'] ?? [];
@@ -485,7 +515,7 @@ function retenues_du_jour(string $jour, int $sauf = 0): array {
 function paiement_site_refus(array $d): string {
     if (!paiement_site_actif()) return 'Le paiement en ligne n\'est pas proposé pour le moment : envoyez votre demande, Madame Cho vous répond sous 24 heures.';
     if (!empty($d['pro']) || trim((string)($d['perso'] ?? '')) !== '' || trim((string)($d['besoin'] ?? '')) !== '' || !panier_paiement_direct($d['lignes'] ?? []))
-        return 'Le paiement en ligne est proposé seulement pour un panier de bûches, sans autre gâteau ni personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures.';
+        return 'Le paiement en ligne est proposé pour les gâteaux de la carte, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures.';
     if ((int)($d['total'] ?? 0) < paiement_minimum()) return 'Le paiement en ligne commence à ' . euros(paiement_minimum()) . ' : envoyez votre demande, vous paierez au retrait.';
     return '';
 }
@@ -510,7 +540,8 @@ function commander_et_payer(array $d): array {
         if ($plage !== '') return ['ok' => false, 'plage' => true, 'message' => $plage];
         // Le nombre de bûches du jour (FR-013), places retenues comprises, sous le même verrou que les plages ; jamais de chiffre au client
         $max = paiement_direct_max_jour();
-        if ($max > 0 && buches_du_jour((string)$d['date']) + buches_nombre($d['lignes']) > $max)
+        $ici = buches_nombre($d['lignes']);   // un panier sans bûche ne dépend pas du nombre de bûches du jour
+        if ($max > 0 && $ici > 0 && buches_du_jour((string)$d['date']) + $ici > $max)
             return ['ok' => false, 'complet' => true, 'message' => 'Il ne reste plus assez de bûches pour un retrait le ' . date_fr((string)$d['date'], 'jour') . ' : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.'];
         $lignes = []; $somme = 0;
         foreach ($d['lignes'] as $x) {
@@ -736,7 +767,7 @@ function bloc_reglages_paiement(): string {
     $secretOk = stripe_secret_refus(stripe_secret()) === '';
     $etape = fn(bool $fait, string $texte) => '<li' . ($fait ? ' class="fait"' : '') . '>' . ($fait ? icone('valider') . ' ' : '') . $texte . '</li>';
     $chp = ['autocomplete' => 'off', 'spellcheck' => 'false', 'autocapitalize' => 'off', 'required' => true, 'maxlength' => '300'];
-    $t = '<p>' . h('Les bûches se réservent en payant en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. La gestion peut seulement ouvrir une page de paiement et la fermer : ni remboursement, ni virement. Rien n\'est proposé aux clients tant que l\'interrupteur est éteint.') . '</p>';
+    $t = '<p>' . h('Les clients paient en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe : sur le site, en réservant les gâteaux de la carte (une commande avec une bûche se réserve seulement ainsi), ou par le bouton « Payer en ligne » du mail de confirmation. La gestion peut seulement ouvrir une page de paiement et la fermer : ni remboursement, ni virement. Rien n\'est proposé aux clients tant que les interrupteurs sont éteints.') . '</p>';
     $err = explode('|', (string)parametre('stripe_erreur', ''), 2);
     if (count($err) === 2 && $err[1] !== '') $t .= '<p class="erreur">' . icone('alerte') . ' ' . h('Dernière erreur de Stripe, le ' . date_fr($err[0], 'heure') . ' : ' . $err[1] . '.') . '</p>';
     $adresse = paiement_adresse_notification();
@@ -749,13 +780,15 @@ function bloc_reglages_paiement(): string {
             . formulaire('stripe_secret', champ('stripe_secret', $secretOk ? 'Remplacer la clé secrète de signature' : 'Clé secrète de signature', '', $chp, 'Gardée hors du site, jamais réaffichée.') . bouton('Enregistrer', 'secondaire')))
         . '</ol>';
     $pret = paiement_pret();
+    $t1 = parametre('paiement_temps1', '0') === '1';
     $t2 = parametre('paiement_temps2', '0') === '1';
     $max = paiement_direct_max_jour();
     [$pc, $fixe] = paiement_bareme();
     $t .= '<h3>' . h('Interrupteur et réglages') . '</h3>'
-        . (!$pret ? '<p class="aide">' . h('L\'interrupteur s\'allume une fois la clé et la clé secrète de signature enregistrées, et le nombre de bûches par jour donné.') . '</p>' : '')
+        . (!$pret ? '<p class="aide">' . h('Les interrupteurs s\'allument une fois la clé et la clé secrète de signature enregistrées ; « Réserver et payer » attend aussi le nombre de bûches par jour.') . '</p>' : '')
         . formulaire('paiement_reglages',
-            case_a_cocher('temps2', h('« Réserver et payer » sur le site, pour un panier de bûches seulement'), $t2 && $pret && $max > 0)
+            case_a_cocher('temps2', h('« Réserver et payer » sur le site, pour les gâteaux de la carte'), $t2 && $pret && $max > 0)
+            . case_a_cocher('temps1', h('Bouton « Payer en ligne » dans le mail de confirmation'), $t1 && $pret)
             . (parametre('demandes_site') !== '1' ? '<p class="aide">' . h('« Réserver et payer » attend aussi que les demandes du site s\'enregistrent dans la gestion.') . '</p>' : '')
             . '<div class="ligne-champs">'
             . champ('max_jour', 'Bûches au plus par jour de retrait', $max > 0 ? (string)$max : '', ['type' => 'number', 'min' => '1', 'max' => '500', 'step' => '1', 'inputmode' => 'numeric'])
@@ -764,9 +797,9 @@ function bloc_reglages_paiement(): string {
             . champ('minimum', 'Montant minimum (€)', number_format(paiement_minimum() / 100, 2, ',', ''), ['inputmode' => 'decimal', 'required' => true])
             . champ('bareme_pc', 'Frais estimés : pourcentage', number_format($pc / 100, 2, ',', ''), ['inputmode' => 'decimal', 'required' => true])
             . champ('bareme_fixe', 'Frais estimés : fixe par paiement (€)', number_format($fixe / 100, 2, ',', ''), ['inputmode' => 'decimal', 'required' => true])
-            . '</div><p class="aide">' . h('Le nombre de bûches compte les retraits confirmés et les paiements en cours ; au-delà, le site ne propose plus de payer pour ce jour-là. Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont dans le tableau de bord de Stripe.') . '</p>'
+            . '</div><p class="aide">' . h('Le nombre de bûches compte celles des retraits confirmés et des paiements en cours ; au-delà, le site ne propose plus de réserver de bûche pour ce jour-là (les autres gâteaux ne sont pas comptés). Le barème sert seulement à estimer les frais de chaque paiement ; les frais réels sont dans le tableau de bord de Stripe.') . '</p>'
             . bouton('Enregistrer', 'secondaire'));
-    if ($t2) $t .= formulaire('paiement_desactiver', bouton('Couper le paiement en ligne', 'discret'), ['data-confirmer' => 'Couper le paiement en ligne ? Le site ne propose plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu\'à leur fin.']);
+    if ($t1 || $t2) $t .= formulaire('paiement_desactiver', bouton('Couper le paiement en ligne', 'discret'), ['data-confirmer' => 'Couper le paiement en ligne ? Ni le site ni le bouton des mails ne proposent plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu\'à leur fin.']);
     if (stripe_cle() !== '' || stripe_secret() !== '')
         $t .= formulaire('stripe_oublier', bouton('Effacer les clés de Stripe', 'discret'), ['data-confirmer' => 'Effacer la clé et la clé secrète de Stripe de la gestion ? Le paiement en ligne s\'éteint.']);
     return bloc('Paiement en ligne', $t, '', 'paiement-en-ligne');
@@ -819,20 +852,24 @@ function reglages_paiement_action(string $a): string {
                 break;
             }
             $avant = parametre('paiement_temps2', '0');
+            $avant1 = parametre('paiement_temps1', '0');
             $maxAvant = paiement_direct_max_jour();
             $veut = !empty($_POST['temps2']);
+            $veut1 = !empty($_POST['temps1']);
             // Pas d'interrupteur allumé d'avance : il n'agirait d'un coup qu'une fois tout prêt (audit n° 11, C11-08)
             $pret = paiement_pret();
             $apres = $veut && $pret && $max > 0 ? '1' : '0';
-            parametre_ecrire('paiement_temps1', '0');   // temps 1 suspendu (spécification 012)
+            $apres1 = $veut1 && $pret ? '1' : '0';
+            parametre_ecrire('paiement_temps1', $apres1);   // bouton « Payer en ligne » du mail de confirmation (avenant du 09/12/2026)
             parametre_ecrire('paiement_temps2', $apres);
             parametre_ecrire('paiement_direct_max_jour', (string)$max);
             parametre_ecrire('paiement_minimum', (string)$min);
             parametre_ecrire('paiement_retenue_minutes', (string)$ret);
             parametre_ecrire('paiement_bareme', $pc . ',' . $fixe);
             if ($avant !== $apres) evenement('reglage', 'Paiement en ligne : « Réserver et payer » ' . ($apres === '1' ? 'allumé' : 'éteint'));
+            if ($avant1 !== $apres1) evenement('reglage', 'Paiement en ligne : bouton « Payer en ligne » du mail de confirmation ' . ($apres1 === '1' ? 'allumé' : 'éteint'));
             if ($maxAvant !== $max) evenement('reglage', 'Paiement en ligne : bûches au plus par jour : ' . ($max > 0 ? (string)$max : 'pas de nombre'));
-            flash('ok', 'Enregistré.' . ($veut && $apres === '0' ? ($pret ? ' L\'interrupteur reste éteint : donnez d\'abord le nombre de bûches au plus par jour.' : ' L\'interrupteur reste éteint tant que la clé et la clé secrète de Stripe ne sont pas enregistrées.') : ''));
+            flash('ok', 'Enregistré.' . (($veut && $apres === '0') || ($veut1 && $apres1 === '0') ? ($pret ? ' L\'interrupteur reste éteint : donnez d\'abord le nombre de bûches au plus par jour.' : ' L\'interrupteur reste éteint tant que la clé et la clé secrète de Stripe ne sont pas enregistrées.') : ''));
             break;
     }
     return 'paiement-en-ligne';
@@ -913,7 +950,7 @@ function bloc_paiement_en_ligne(array $k): string {
     $rows = '';
     foreach (array_slice($liens, 0, 5) as $l) {
         $etat = PAIEMENT_ETATS[$l['etat']] ?? $l['etat'];
-        $quoi = '<b>' . h(euros((int)$l['montant'])) . '</b> · ' . h($etat) . ' · ' . h(($l['origine'] === 'site' ? 'commandé sur le site' : 'lien créé') . ' le ' . date_fr((string)$l['cree_le'], 'heure'));
+        $quoi = '<b>' . h(euros((int)$l['montant'])) . '</b> · ' . h($etat) . ' · ' . h(match ($l['origine']) { 'site' => 'commandé sur le site', 'mail' => 'ouvert depuis le mail', default => 'lien créé' } . ' le ' . date_fr((string)$l['cree_le'], 'heure'));
         $suite = '';
         if ($l['paiement_qonto_id'] !== null) {
             $quoi = '<b>' . h(euros((int)($l['paye_montant'] ?? $l['montant']))) . '</b> · ' . h($l['recu_etat'] === 'a_verifier' ? 'Paiement à vérifier' : 'Payé le ' . date_fr((string)$l['paye_le'], 'heure'))
@@ -938,6 +975,9 @@ function bloc_paiement_en_ligne(array $k): string {
         $rows .= '<li><p>' . $quoi . '</p>' . $suite . '</li>';
     }
     if ($rows !== '') $t .= '<ul class="liste-simple liens-paiement">' . $rows . '</ul>';
+    // Le lien « Payer en ligne » du client, à copier pour un SMS ou WhatsApp (client sans email, ou qui l'a perdu)
+    if ($temps1 && lien_refus($k) === '')
+        $t .= '<p class="aide">' . h('Lien « Payer en ligne » du client (' . euros(montant_du($k)) . '), à copier pour un SMS ou WhatsApp :') . '</p><p><code translate="no">' . h(lien_payer_client($k)) . '</code></p>';
     return $t === '' ? '' : '<div class="paiement-en-ligne" id="paiement-en-ligne"><h3>' . h('Paiement en ligne') . '</h3>' . $t . '</div>';
 }
 /** Les actions du bloc ; renvoie le message du bandeau. Youngmi seulement (l'assistant ne touche jamais au paiement, FR-025 de la 006). */
@@ -946,8 +986,6 @@ function paiement_action(string $a, array $k): array {
     $lien = fn() => ($l = lien(entier('lien', 1))) && (int)$l['commande_id'] === $id ? $l : null;
     try {
         switch ($a) {
-            case 'lien_creer':   // temps 1 suspendu (spécification 012)
-                return ['erreur', 'Pas de lien pour cette commande.'];
             case 'lien_annuler':
                 $l = $lien();
                 if (!$l || $l['etat'] !== 'open') return ['erreur', 'Cette page de paiement n\'est plus ouverte : rechargez la page.'];
@@ -1018,4 +1056,110 @@ function paiement_en_ligne_texte(array $k): string {
         return 'paiement en ligne reçu à vérifier (' . euros((int)($l['paye_montant'] ?? $l['montant'])) . ', montant différent de la commande) : rien n\'est noté payé ni confirmé, Youngmi le vérifie dans Stripe';
     if ($l['paiement_qonto_id'] !== null) return 'payée en ligne le ' . date_fr((string)$l['paye_le'], 'heure') . ' (' . euros((int)($l['paye_montant'] ?? $l['montant'])) . ')' . (($r = a_rembourser($k)) ? ', à rembourser ' . euros($r) . ' dans Stripe' : '') . ($l['rembourse_le'] !== null ? ', remboursée' : '');
     return 'page de paiement en ligne ' . mb_strtolower(PAIEMENT_ETATS[$l['etat']] ?? $l['etat']) . ' (' . euros((int)$l['montant']) . ')';
+}
+
+/* ---------- Temps 1 : la page du bouton « Payer en ligne » (?p=payer&c=<id>-<jeton>[&suite=aller|fait], publique) ---------- */
+/**
+ * Le client arrive du bouton de son mail de confirmation (ou d'un lien copié par Youngmi dans un SMS). Ni session ni cookie : le jeton
+ * signé suffit, et tout est revérifié à chaque visite (commande confirmée, pas payée, au moins le minimum, bouton allumé).
+ * - sans suite : le récapitulatif et le bouton « Payer … en ligne », un lien vers …/aller (un lien et non un formulaire : la politique
+ *   du site n'envoie un formulaire que vers le site, et Chrome l'applique aussi à la redirection vers Stripe) ;
+ * - aller : une page de paiement de Stripe déjà ouverte depuis ce lien, du bon montant et encore valable 10 minutes, est reprise ;
+ *   sinon une nouvelle est créée (60 minutes), sous un verrou pour qu'un double toucher n'en crée pas deux ; puis Stripe ;
+ * - fait : le retour de Stripe ; la page de paiement est relue aussitôt, et la page dit « Paiement reçu » ou « vérification en cours ».
+ * Le reçu part tout seul, comme pour le site (exception à R-01) ; la commande passe « Payé · En ligne » sur la foi de Stripe seulement.
+ */
+function payer_page(int $code, string $titre, string $corps): never {
+    entetes_securite();
+    http_response_code($code);
+    header('Referrer-Policy: no-referrer');
+    $base = gestion_chemin();
+    echo '<!doctype html><html lang="fr" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate">'
+       . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">'
+       . '<title>' . h($titre) . ' · Madame Cho</title><link rel="stylesheet" href="' . h($base . fichier_versionne('gestion.css')) . '"></head>'
+       . '<body class="deconnecte"><main class="page etroite payer-en-ligne">'
+       . '<p><img src="' . h($base . '../assets/logo-chocolat.svg') . '" alt="Madame Cho" width="112" height="33"></p>'
+       . '<h1>' . h($titre) . '</h1>' . $corps
+       . '<p class="aide">' . h('Une question ? 06 61 31 17 79 (appel, SMS ou WhatsApp) ou contact@madamecho.com.') . '</p>'
+       . '</main></body></html>';
+    exit;
+}
+function page_payer(): never {
+    $c = is_string($_GET['c'] ?? null) ? $_GET['c'] : '';
+    $suite = is_string($_GET['suite'] ?? null) ? $_GET['suite'] : '';
+    $k = preg_match('/^(\d{1,9})-([0-9a-f]{24})$/', $c, $m) && gestion_base_existante() ? commande((int)$m[1]) : null;
+    if (!$k || !hash_equals(payer_jeton($k), $m[2]) || !empty($k['efface_le']))
+        payer_page(404, 'Ce lien de paiement n\'est plus valable', '<p>' . h('La commande a peut-être changé ou été annulée. Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.') . '</p>');
+    $id = (int)$k['id'];
+    $ref = (string)$k['reference'];
+    // Une page de Stripe ouverte depuis ce lien est relue d'abord : un paiement fait est noté avant toute réponse
+    $ouvert = lien_ouvert($id);
+    if ($ouvert && $ouvert['origine'] === 'mail') {
+        try { $ouvert = lien_relire($ouvert, $suite === 'fait', 5); }
+        catch (\Throwable $e) { error_log('madamecho gestion paiement : relecture depuis la page « Payer » : ' . $e->getMessage()); }
+        $k = commande($id) ?? $k;
+    }
+    $paye = lien_paye($id);
+    if ($k['paiement'] === 'paye' || $paye) {
+        $verifier = $paye && $paye['recu_etat'] === 'a_verifier' && $k['paiement'] !== 'paye';
+        payer_page(200, $verifier ? 'Paiement bien arrivé' : 'Commande payée, merci', '<p>' . h($verifier
+            ? 'Votre paiement est bien arrivé. Madame Cho le vérifie et revient vers vous ; ne payez pas une deuxième fois.'
+            : 'La commande ' . $ref . ' est payée.' . (email_valide((string)$k['client_email']) ? ' Votre reçu part par mail.' : '') . ' À très bientôt chez Madame Cho !') . '</p>');
+    }
+    if ($suite === 'fait' && $ouvert && in_array($ouvert['etat'], ['open', 'processing'], true))
+        payer_page(200, 'Paiement en cours de vérification', '<p>' . h('Nous vérifions votre paiement auprès de Stripe. Rechargez cette page dans un instant' . (email_valide((string)$k['client_email']) ? ' ; votre reçu partira aussi par mail' : '') . '. Ne payez pas une deuxième fois.') . '</p>'
+            . '<p><a class="btn secondaire" href="' . h(lien_payer_client($k)) . '">' . h('Recharger') . '</a></p>');
+    if (in_array($k['statut'], ['annulee', 'sans_suite'], true))
+        payer_page(200, 'Commande annulée', '<p>' . h('La commande ' . $ref . ' est annulée : il n\'y a rien à payer.') . '</p>');
+    $refus = paiement_temps(1) ? lien_refus($k) : 'le paiement en ligne n\'est pas proposé pour le moment';
+    if ($refus !== '')
+        payer_page(200, 'Paiement en ligne indisponible', '<p>' . h('Le paiement en ligne n\'est pas possible pour la commande ' . $ref . ' (' . $refus . ').'
+            . ($k['statut'] === 'remise' ? '' : ' Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.' . buche_davance($k, false))) . '</p>');
+    $du = montant_du($k);
+    if ($suite === 'aller') {
+        $erreur = 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité. Réessayez dans quelques minutes, ou payez au retrait.';
+        $verrou = fopen(gestion_dossier() . '/retenues.verrou', 'c');
+        if ($verrou === false) payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
+        try {
+            flock($verrou, LOCK_EX);
+            $o = lien_ouvert($id);
+            // Reprise de la page déjà ouverte depuis le mail, si elle a le bon montant et vit encore au moins 10 minutes
+            if ($o && $o['origine'] === 'mail' && $o['etat'] === 'open' && (int)$o['montant'] === $du && strtotime((string)$o['expire_le']) > time() + 600) $url = (string)$o['url'];
+            else {
+                if ($o) lien_desactiver($o, 'remplacée par une nouvelle page de paiement', 'système');   // autre montant, ou bientôt expirée
+                $o = lien_ouvert($id);
+                if ($o) throw new \RuntimeException('page de paiement encore ouverte');
+                [$sid, $url, $expire] = stripe_session_nouvelle([['nom' => 'Commande ' . $ref . ' · Madame Cho', 'q' => 1, 'unitaire' => $du]], $du, $ref,
+                                                                (string)$k['client_email'], 60, [lien_payer_client($k, 'fait'), lien_payer_client($k)]);
+                lien_garder($id, $sid, $url, $du, 'mail', $expire, null, null, 'client');
+                evenement('paiement_lien', 'Le client ouvre une page de paiement en ligne depuis le mail de confirmation (' . euros($du) . ')', ['commande' => $id, 'client' => (int)$k['client_id']], '', 'open', 'client');
+            }
+        } catch (\Throwable $e) {
+            error_log('madamecho gestion paiement : page « Payer » : ' . $e->getMessage());
+            payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
+        } finally {
+            flock($verrou, LOCK_UN);
+            fclose($verrou);
+        }
+        header('Cache-Control: no-store, private');
+        header('Referrer-Policy: no-referrer');
+        header('Location: ' . $url, true, 303);
+        exit;
+    }
+    // Le récapitulatif, puis le bouton
+    $lignes = '';
+    foreach ($k['lignes_tab'] as $x) {
+        $lignes .= '<li>' . h($x['q'] . ' × ' . $x['nom'] . ', ' . $x['libelle']) . '</li>';
+        if (($x['plaque'] ?? '') !== '') $lignes .= '<li>' . h('Plaque en chocolat : « ' . $x['plaque'] . ' »') . '</li>';
+    }
+    if ((string)$k['perso'] !== '') $lignes .= '<li>' . h('Gâteau personnalisé : ' . $k['perso']) . '</li>';
+    if ((string)$k['besoin'] !== '') $lignes .= '<li>' . h((string)$k['besoin']) . '</li>';
+    payer_page(200, 'Payer votre commande en ligne',
+        '<p>' . h('Commande ' . $ref . ', confirmée par Madame Cho.') . '</p>'
+        . ($lignes !== '' ? '<ul>' . $lignes . '</ul>' : '')
+        . '<p>' . h(retrait_email($k)) . '</p>'
+        . '<p><b>' . h('À payer : ' . euros($du) . ' TTC') . '</b></p>'
+        . '<p><a class="btn principal" href="' . h(lien_payer_client($k, 'aller')) . '">' . h('Payer ' . euros($du) . ' en ligne') . '</a></p>'
+        . '<p class="aide">' . h('Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s\'ouvre, puis vous revenez ici. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.' . buche_davance($k, true) . ' Une commande payée en ligne puis annulée est remboursée en entier.') . '</p>'
+        . '<p class="aide"><a href="https://madamecho.com/conditions-de-commande/">' . h('Conditions de commande') . '</a></p>');
 }

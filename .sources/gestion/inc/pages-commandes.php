@@ -196,13 +196,13 @@ function page_commande(): void {
             case 'envoyer_confirmation':
                 if (!apercu_a_jour($k, 'confirmation')) break;
                 if ($k['statut'] !== 'confirmee' || !email_valide((string)$k['client_email'])) { flash('erreur', 'Pas d\'email pour ce client, ou la commande n\'est pas confirmée.'); break; }
-                // Le bouton « Payer en ligne » (spécification 006, temps 1) : suspendu par la spécification 012 (paiement_propose() est faux) ;
-                // s'il revient, le lien est créé au toucher d'« Envoyer », et si Stripe ne répond pas, la confirmation part sans bouton
+                // Le bouton « Payer en ligne » (temps 1, avenant du 09/12/2026) : son lien est l'adresse fixe de la page « Payer » de la commande,
+                // rien n'est créé chez Stripe à l'envoi ; s'il ne peut pas être ajouté, la confirmation part sans bouton, et le message le dit
                 $payerUrl = ''; $sansBouton = '';
                 if (!empty($_POST['payer']) && paiement_propose($k)) {
                     try { $payerUrl = (string)lien_pour_commande($k)['url']; }
                     catch (\DomainException $e) { $sansBouton = ' Elle est partie sans le bouton « Payer en ligne » : ' . $e->getMessage() . '.'; }
-                    catch (\Throwable $e) { error_log('madamecho gestion paiement : lien pour la confirmation : ' . $e->getMessage()); $sansBouton = ' Stripe n\'a pas répondu : elle est partie sans le bouton « Payer en ligne ».'; }
+                    catch (\Throwable $e) { error_log('madamecho gestion paiement : lien pour la confirmation : ' . $e->getMessage()); $sansBouton = ' Elle est partie sans le bouton « Payer en ligne », qui n\'a pas pu être ajouté.'; }
                 }
                 if (envoyer_mail_commande($k, 'confirmation', ['accueil' => texte('accueil', 1500), 'mot' => texte('mot', 1000), 'paiement_url' => $payerUrl])) {
                     flash_envoi('Confirmation envoyée au client' . ($payerUrl !== '' ? ', avec le bouton « Payer en ligne »' : '') . '. Une copie arrive dans contact@madamecho.com.' . $sansBouton);
@@ -438,7 +438,8 @@ function page_commande(): void {
                                      'Acompte' => h((int)$k['acompte'] ? euros((int)$k['acompte']) : ''), 'Paiement' => h(PAIEMENTS[$k['paiement']] ?? '') . ($k['moyen'] !== '' ? ' · ' . h(MOYENS[$k['moyen']] ?? '') : ''),
                                      'Reste à payer' => in_array($k['paiement'], ['paye', 'rembourse'], true) ? '' : h(euros($reste)),
                                      'Constaté par' => $k['paiement'] === 'aucun' ? '' : ((string)$k['paiement_par'] !== '' ? '<span translate="no">' . h($k['paiement_par']) . '</span> · ' . h(date_fr($k['paiement_le'], 'heure')) : 'Pas noté (avant le 7 novembre 2026)'),
-                                     'Qonto' => rapprochement_texte($k),
+                                     // Un paiement en ligne est constaté par Stripe, pas lu dans Qonto : la ligne porte le nom de Stripe (demande d'Olivier, 09/12/2026)
+                                     ($k['moyen'] === 'en_ligne' ? 'Stripe' : 'Qonto') => rapprochement_texte($k),
                                      'Facture Qonto' => h($k['facture'])])
         . rapprochement_formulaire($k)
         . bloc_paiement_en_ligne($k)
@@ -509,11 +510,10 @@ function bloc_mail_client(array $k, string $type, string $titre, string $avant =
          . '</details>';
 }
 function bloc_confirmation_client(array $k): string {
-    // Le bouton « Payer en ligne » (spécification 006, temps 1) : coché d'office quand le paiement en ligne est possible ; décoché, la
-    // confirmation part comme avant
+    // Le bouton « Payer en ligne » (temps 1) : coché d'office quand le paiement en ligne est possible ; décoché, la confirmation part comme avant
     $payer = paiement_propose($k)
         ? '<label class="case"><input type="checkbox" name="payer" value="1" checked data-apercu="apercu-confirmation"><span>' . h('Avec le bouton « Payer en ligne » (' . euros(montant_du($k)) . ')') . '</span></label>'
-          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement : le mail le dit. Le lien est créé chez Stripe au moment de l\'envoi.') . '</p>'
+          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise.') . '</p>'
         : '';
     return bloc_mail_client($k, 'confirmation', 'Envoyer la confirmation au client', $payer);
 }

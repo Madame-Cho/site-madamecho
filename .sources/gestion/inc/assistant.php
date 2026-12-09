@@ -28,8 +28,10 @@ const GESTION_ASSISTANT_TOURS = 6;             // allers-retours avec les outils
 const GESTION_ASSISTANT_MAX_JOUR = 60;         // questions par jour, tous comptes : garde-fou sur le coût
 const GESTION_ASSISTANT_MAX_CAR = 2000;        // longueur d'un message
 // Les spécifications des parties en ligne (le pourquoi et les règles fines), lues dans le dépôt (specs/ n'est jamais servi) ;
-// celle des factures des particuliers s'ajoutera à sa publication (demande d'Olivier du 08/11/2026)
-const GESTION_ASSISTANT_SPECS = ['001-site-madamecho' => 'Le site public', '002-espace-gestion' => 'L\'espace de gestion', '004-obligations' => 'L\'écran Obligations et l\'écran Hygiène'];
+// celle des factures des particuliers s'ajoutera à sa publication (demande d'Olivier du 08/11/2026) ; celle du paiement en ligne par Stripe
+// (012, avec son avenant) depuis le 09/12/2026, demande d'Olivier : « l'assistant a accès au spec »
+const GESTION_ASSISTANT_SPECS = ['001-site-madamecho' => 'Le site public', '002-espace-gestion' => 'L\'espace de gestion', '004-obligations' => 'L\'écran Obligations et l\'écran Hygiène',
+                                 '012-paiement-stripe-buches' => 'Le paiement en ligne (Stripe)'];
 // GESTION_ASSISTANT_MOIS (6 mois) et GESTION_RAPPORTS_MOIS (12 mois) sont dans base.php : la purge de nuit ne charge pas ce fichier (audit du 07/11, C1)
 const GESTION_ASSISTANT_PLAFOND = 10;          // plafond du mois par défaut, en dollars (réglable dans Paramètres) : garde-fou sur le coût (audit C9)
 // Prix publics d'Anthropic pour ce modèle, en dollars par million de jetons : pour l'estimation affichée à Olivier

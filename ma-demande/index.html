@@ -21,9 +21,9 @@
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
-<link rel="manifest" href="../assets/site.webmanifest?v=2026-12-09-paiement-audit15">
+<link rel="manifest" href="../assets/site.webmanifest?v=2026-12-09-paiement-carte">
 <link rel="preload" href="../assets/polices/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=2026-12-09-paiement-audit15">
+<link rel="stylesheet" href="../assets/site.css?v=2026-12-09-paiement-carte">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://madamecho.com/"}, {"@type": "ListItem", "position": 2, "name": "Ma demande", "item": "https://madamecho.com/ma-demande/"}]}</script>
 </head>
 <body class="page-demande">
@@ -83,18 +83,20 @@
   <p class="notice">Vos coordonnées servent seulement à répondre à votre demande ; elles ne sont ni vendues ni utilisées pour de la publicité. <a href="../confidentialite/">Confidentialité</a> · <a href="../conditions-de-commande/">Conditions de commande</a></p>
   <p class="erreurs" id="erreurs" data-erreurs role="alert" tabindex="-1" hidden></p>
   <p class="aide" data-sans-stockage hidden>Votre navigateur ne garde pas la demande d'une page à l'autre. Si vous voulez d'autres gâteaux, ajoutez-les depuis leur page juste avant d'envoyer, ou écrivez-les dans « Votre envie ».</p>
-  <!-- « Réserver et payer » (spécifications 006 et 012) : montré seulement quand Madame Cho l'a allumé, pour un panier fait seulement de
-       bûches (fiches « payer » de la carte), sans personnalisation, d'un particulier, un jour ouvert et une plage libre ; la bûche se
-       réserve alors seulement en payant (le bouton de la demande sans engagement est caché) ; le serveur revérifie tout -->
+  <!-- « Réserver et payer » (spécifications 006 et 012, avenant du 09/12/2026) : montré seulement quand Madame Cho l'a allumé, pour un
+       panier de gâteaux de la carte (fiches « payer »), sans personnalisation, d'un particulier, un jour ouvert et une plage libre. Sans
+       bûche, le client choisit : payer maintenant, ou envoyer sa demande sans engagement ; avec une bûche, la commande se réserve
+       seulement en payant (le bouton de la demande est caché). Le serveur revérifie tout -->
   <div class="payer" data-payer hidden>
    <h2 class="sous-titre">Réserver et payer maintenant</h2>
-   <p class="aide">La bûche se réserve en payant en ligne : votre commande est confirmée dès le paiement, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
+   <p class="aide">En payant maintenant, votre commande est confirmée tout de suite, et la plage de retrait vous est réservée. Vérifiez votre commande :</p>
    <pre class="recap" data-payer-recap></pre>
    <label class="case"><input type="checkbox" name="conditions" value="1" data-conditions> <span>J'ai lu et j'accepte les <a href="../conditions-de-commande/" target="_blank" rel="noopener">conditions de commande</a>, et je m'engage à payer cette commande.</span></label>
    <button class="bouton plein envoyer" type="button" data-commander-payer>Réserver et payer</button>
    <p class="aide">Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s'ouvre à la place de celle-ci, puis vous revenez ici. Si vous annulez votre commande, vous êtes remboursé en entier.</p>
   </div>
   <p class="aide" data-payer-non hidden></p>
+  <p class="aide ou-demande" data-ou-demande hidden>Ou, sans payer maintenant : envoyez votre demande, Madame Cho vous répond sous 24 heures et vous payez au retrait.</p>
   <button class="bouton plein envoyer" type="submit" data-envoyer>Envoyer ma demande, sans engagement</button>
   <p class="aide centre">Un souci ? Appelez Madame Cho au <a href="tel:+33661311779">06 61 31 17 79</a> ou écrivez à <span class="email"><a href="mailto:contact@madamecho.com">contact@madamecho.com</a><button type="button" class="copier-email" data-copier-email="contact@madamecho.com" aria-label="Copier l'adresse email" title="Copier l'adresse"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span class="copie-ok" aria-live="polite"></span></button></span>.</p>
  </form>
@@ -142,9 +144,9 @@
   <a href="../confidentialite/">Confidentialité</a>
  </nav>
 </footer>
-<script src="../assets/catalogue.js?v=2026-12-09-paiement-audit15"></script>
-<script src="../assets/site.js?v=2026-12-09-paiement-audit15"></script>
-<script src="../assets/mesure.js?v=2026-12-09-paiement-audit15" data-matomo="https://stats.madamecho.com/" data-site="1"></script>
+<script src="../assets/catalogue.js?v=2026-12-09-paiement-carte"></script>
+<script src="../assets/site.js?v=2026-12-09-paiement-carte"></script>
+<script src="../assets/mesure.js?v=2026-12-09-paiement-carte" data-matomo="https://stats.madamecho.com/" data-site="1"></script>
 <!-- test -->
 </body>
 </html>

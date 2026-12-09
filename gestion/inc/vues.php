@@ -574,8 +574,18 @@ function moyens_proposes(array $k): array {
  * Aperçu dans la gestion ($apercu) : sa politique de sécurité refuse les styles en ligne, chaque style devient une classe « m-… »
  * dont les règles sont dans gestion.css (bloc « Aperçu du mail », généré par apercu_mail_css() : à refaire si un style change). */
 const MAIL_TYPES = ['recu' => 'Commande reçue', 'proposition' => 'Proposition', 'confirmation' => 'Commande confirmée', 'rappel' => 'Rappel', 'message' => 'Message', 'avis' => 'Merci', 'paiement' => 'Paiement reçu'];
-// Paiement en ligne (spécification 006, temps 1, suspendu par la 012) : la phrase sous le bouton « Payer en ligne » ; le paiement reste facultatif (FR-003)
+// Paiement en ligne (temps 1 : spécification 006, repris par l'avenant du 09/12/2026 à la 012) : la phrase sous le bouton « Payer en ligne » ;
+// le paiement en ligne reste facultatif (FR-003), sauf pour une bûche, qui se paie d'avance (décision d'Olivier du 07/12/2026)
 const MAIL_PAYER_PHRASE = 'Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
+/** Une commande pas encore payée qui compte une bûche (marque « buche » du catalogue) : la phrase qui dit qu'elle se paie d'avance, avec
+ *  une espace devant ; en ligne ou par virement quand le paiement en ligne est proposé ($enLigne), par virement sinon ; '' sans bûche.
+ *  Comme sur le site et dans les Questions. */
+function buche_davance(array $k, bool $enLigne): string {
+    if (($k['paiement'] ?? '') === 'paye' || !function_exists(__NAMESPACE__ . '\\buches_nombre')) return '';
+    $n = buches_nombre($k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []));
+    if ($n === 0) return '';
+    return ' ' . ($n > 1 ? 'Les bûches se paient' : 'La bûche se paie') . ' d\'avance, ' . ($enLigne ? 'en ligne ou par virement.' : 'par virement avant le retrait.');
+}
 const MAIL_MENTIONS = 'MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, TVA FR37941761918, 4 avenue du Château, 92190 Meudon.';
 const MAIL_F = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
 function sujet_commande(array $k): string { return 'Votre commande ' . $k['reference'] . ' · Madame Cho'; }
@@ -767,15 +777,16 @@ function mail_commande(array $k, string $type, array $o = []): array {
             break;
         case 'confirmation':
             $agenda = rdv_client_possible($k) ? $p('Si vous le souhaitez, ajoutez le retrait à votre agenda : ' . $lien(lien_rdv_client($k, 'google'), 'Google Agenda') . ' ou ' . $lien(lien_rdv_client($k, 'ics'), 'iPhone, Outlook et autres') . '.', 'margin-top:20px') : '';
-            $regle = ($k['paiement'] === 'paye' ? '' : 'Paiement par carte, virement ou espèces. ') . annulation_phrase($k);
-            // Le bouton « Payer en ligne » du montant dû (spécification 006, temps 1) : le vrai lien à l'envoi, un exemple dans l'aperçu
+            $regle = ($k['paiement'] === 'paye' ? '' : 'Paiement par carte, virement ou espèces.' . buche_davance($k, false) . ' ') . annulation_phrase($k);
+            // Le bouton « Payer en ligne » du montant dû (temps 1) : le vrai lien à l'envoi, un exemple dans l'aperçu
             $payer = (string)($o['paiement_url'] ?? '');
             if ($payer === '' && $apercu && ($o['payer'] ?? true) && function_exists(__NAMESPACE__ . '\\paiement_propose') && paiement_propose($k)) $payer = '#';
             $payerHtml = ''; $payerTexte = '';
             if ($payer !== '' && $k['paiement'] !== 'paye') {
                 $du = function_exists(__NAMESPACE__ . '\\montant_du') ? montant_du($k) : montant_commande($k);
-                $payerHtml = mail_bouton($payer, 'Payer en ligne · ' . euros($du), $S) . $p(h(MAIL_PAYER_PHRASE), 'margin-top:10px');
-                $payerTexte = "\nPayer en ligne (" . euros($du) . "), par carte bancaire, Apple Pay ou Google Pay : " . $payer . "\n" . MAIL_PAYER_PHRASE . "\n";
+                $phrase = MAIL_PAYER_PHRASE . buche_davance($k, true);
+                $payerHtml = mail_bouton($payer, 'Payer en ligne · ' . euros($du), $S) . $p(h($phrase), 'margin-top:10px');
+                $payerTexte = "\nPayer en ligne (" . euros($du) . "), par carte bancaire, Apple Pay ou Google Pay : " . $payer . "\n" . $phrase . "\n";
                 $regle = annulation_phrase($k);
             }
             $html .= mail_recap($k, $type, $S) . $payerHtml . ($mot !== '' ? texte_mail_html($mot, $p, 'margin-top:20px') : '') . $agenda
@@ -789,15 +800,19 @@ function mail_commande(array $k, string $type, array $o = []): array {
             // il vaut aussi confirmation. Pas une facture : la facture suit la spécification 003, sur demande du client.
             $d = (array)($o['paiement'] ?? []) + ['montant' => montant_commande($k), 'le' => maintenant(), 'moyen' => 'carte bancaire', 'ref' => '', 'confirme' => false];
             $kp = ['paiement' => 'paye'] + $k;
-            $recu = 'Paiement reçu le ' . date_fr((string)$d['le'], 'heure') . ' : ' . euros((int)$d['montant']) . ' TTC, par ' . $d['moyen'] . ', paiement en ligne sécurisé par Stripe'
-                  . ((string)$d['ref'] !== '' ? ' (référence du paiement : ' . $d['ref'] . ')' : '') . '.';
+            // Le montant et l'heure en gras ; la référence du paiement chez Stripe en petit et en gris, en dessous (demande d'Olivier, 09/12/2026)
+            $recuGras = 'Paiement reçu le ' . date_fr((string)$d['le'], 'heure') . ' : ' . euros((int)$d['montant']) . ' TTC';
+            $recuSuite = ', par ' . $d['moyen'] . ', paiement en ligne sécurisé par Stripe.';
+            $recuRef = (string)$d['ref'] !== '' ? 'Référence du paiement : ' . $d['ref'] : '';
+            $recu = $recuGras . $recuSuite . ($recuRef !== '' ? "\n" . $recuRef : '');
             $pas = 'Ce mail tient lieu de reçu ; ce n\'est pas une facture. Besoin d\'une facture ? Répondez simplement à ce mail.';
             $annul = 'Un empêchement ? Prévenez-nous au plus tôt, en répondant à ce mail ou au 06 61 31 17 79 : une commande payée en ligne puis annulée est remboursée en entier.';
             // Les conditions acceptées, gardées par le client avec son reçu (audit n° 11, C11-12)
             $condUrl = 'https://madamecho.com/conditions-de-commande/';
             $cond = 'Nos conditions de commande (annulation, remboursement, droit de rétractation) : ';
             $agenda = $recuConfirme && rdv_client_possible($k) ? $p('Si vous le souhaitez, ajoutez le retrait à votre agenda : ' . $lien(lien_rdv_client($k, 'google'), 'Google Agenda') . ' ou ' . $lien(lien_rdv_client($k, 'ics'), 'iPhone, Outlook et autres') . '.', 'margin-top:14px') : '';
-            $html .= mail_recap($kp, 'confirmation', $S) . $p('<b>' . h($recu) . '</b>', 'margin-top:20px') . $agenda . $p(h($pas), 'margin-top:14px') . $p(h($annul), 'margin-top:14px')
+            $html .= mail_recap($kp, 'confirmation', $S) . $p('<b>' . h($recuGras) . '</b>' . h($recuSuite), 'margin-top:20px')
+                   . ($recuRef !== '' ? $p(h($recuRef), 'margin-top:4px;font-size:12px;line-height:17px;color:#736A64') : '') . $agenda . $p(h($pas), 'margin-top:14px') . $p(h($annul), 'margin-top:14px')
                    . $p(h(rtrim($cond, ' :')) . ' : ' . $lien($condUrl, 'madamecho.com/conditions-de-commande'), 'margin-top:14px')
                    . $p(h(MAIL_MENTIONS), 'margin-top:14px;font-size:13px;line-height:19px;color:#736A64');
             $texte .= lignes_email($k) . "\n\n" . total_email($kp) . "\n" . retrait_email($k) . "\n\n" . $recu . "\n" . ($recuConfirme ? rdv_client_texte($k) : '')

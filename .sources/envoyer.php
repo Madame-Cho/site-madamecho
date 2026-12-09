@@ -10,8 +10,8 @@
  * - Si une protection ne marche pas (dossier des limites, verrou, signature DKIM), aucun email ne part :
  *   la page le dit et propose le téléphone ou l'email (audit du site du 03/11/2026, C04).
  * - Une fois la demande partie, la gestion envoie au client un accusé de réception (demande d'Olivier du 09/11/2026, inc/accuse.php).
- * - « Réserver et payer » (spécifications 006 et 012, éteint tant que Youngmi ne l'allume pas) : pour un panier fait seulement de bûches,
- *   payer=1 avec les mêmes champs ; la gestion revérifie tout (panier, plage, nombre de bûches du jour), retient la place, crée la page
+ * - « Réserver et payer » (spécifications 006 et 012, avenant du 09/12/2026 ; éteint tant qu'il n'est pas allumé dans la gestion) : pour
+ *   un panier fait seulement de gâteaux de la carte payables en ligne (seule façon de réserver s'il compte une bûche), payer=1 avec les mêmes champs ; la gestion revérifie tout (panier, plage, nombre de bûches du jour), retient la place, crée la page
  *   de paiement de Stripe et renvoie son adresse ; suivi=<jeton> dit où en est le paiement, sans aucune donnée personnelle ;
  *   sans_payer=<jeton> transforme la commande en demande ordinaire.
  * - Aucun secret dans ce fichier (dépôt public, R-08). Signature DKIM : dkim.php (clé créée sur le serveur).
@@ -139,7 +139,7 @@ function plages_libres(string $date, array $CAT): array {
 if (champ('verifier', 1) === '1') {
     $r = plages_libres(champ('date', 10), $CAT);
     // « Réserver et payer » possible (interrupteur allumé, Stripe prêt, jour ouvert) : la page décide ensuite selon le panier, fait seulement
-    // de bûches (spécifications 006 et 012) ; « complet » : plus de bûches à réserver ce jour-là (jamais de chiffre)
+    // de gâteaux de la carte payables en ligne (spécifications 006 et 012) ; « complet » : plus de bûches à réserver ce jour-là (jamais de chiffre)
     $r['payer'] = $r['message'] === '' && (bool)gestion_agenda(fn() => \MadameCho\Gestion\paiement_site_actif(), false);
     if ($r['payer']) {
         $jourVu = champ('date', 10);
@@ -337,7 +337,7 @@ $etat['envois'][] = time();
 if (!ecrire_etat($fh, $etat)) indisponible('compteur non écrit', $enJson, $fh);
 
 /* ---------- « Réserver et payer » (spécifications 006 et 012) ---------- */
-// La gestion revérifie le panier (des bûches seulement), le minimum, la plage et le nombre de bûches du jour (places retenues comprises),
+// La gestion revérifie le panier (des gâteaux de la carte payables en ligne seulement), le minimum, la plage et le nombre de bûches du jour (places retenues comprises),
 // crée la page de paiement de Stripe, enregistre la commande comme une demande et retient sa place. Aucun mail à ce moment : la
 // confirmation (qui vaut reçu) part quand le paiement est constaté ; sinon la commande redevient une demande ordinaire (mail à
 // Madame Cho, accusé de réception au client).
