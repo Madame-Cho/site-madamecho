@@ -494,6 +494,18 @@
     });
   });
 
+  // Le message d'une action faite au milieu d'une page (un cadre de Paramètres, par exemple) : la page revient sur ce cadre, et le
+  // message s'affiche dans ce cadre, sous son titre, au lieu du haut de la page qu'on ne voit pas (demande d'Olivier du 09/12/2026).
+  (function () {
+    var f = d.querySelector("main > .flash"), id = "";
+    try { id = decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return; }
+    if (!f || !id || d.querySelector(".page-assistant")) return;
+    var cible = d.getElementById(id);
+    if (!cible || cible.contains(f) || !cible.matches("section.bloc")) return;
+    var titre = cible.querySelector(":scope > h2");
+    cible.insertBefore(f, titre ? titre.nextSibling : cible.firstChild);
+  })();
+
   // Bandeaux de message (vert ou rouge) : une croix pour les fermer une fois lus (demande d'Olivier du 07/11/2026).
   d.querySelectorAll(".flash").forEach(function (b) {
     var x = d.createElement("button"); x.type = "button"; x.className = "flash-fermer";

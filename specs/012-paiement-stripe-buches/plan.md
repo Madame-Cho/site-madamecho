@@ -55,10 +55,10 @@ dans le site, le client y part et en revient) ; tâche planifiée horaire exista
 | Principe | Vérification | État |
 | --- | --- | --- |
 | I. Dépôt public | Clé et secret gardés en base hors du dossier servi, jamais réaffichés ; essais sur données fictives et faux Stripe | OK |
-| II. Rien d'irréversible | Le code crée, relit et ferme des sessions, ne rembourse ni ne vire jamais ; confirmation et reçu automatiques = exceptions R-24 et R-01, **à inscrire au rulebook (v0.52) avant la publication** | OK sous condition |
+| II. Rien d'irréversible | Le code crée, relit et ferme des sessions, ne rembourse ni ne vire jamais ; confirmation et reçu automatiques = exceptions R-24 et R-01, inscrites au rulebook v0.52 (2026-12-07) | OK |
 | III. Produits | Prix recalculés depuis la carte ; montant annoncé par Stripe comparé avant d'envoyer le client ; fiche payable seulement avec allergènes et conservation | OK |
-| IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; Confidentialité à jour ; registre des traitements T12 à mettre à jour | OK sous condition |
-| V. Simple et sobre | Stripe sans abonnement (1,5 % + 0,25 € par carte européenne) ; ligne « Outils digitaux » à ajouter (v0.52) | OK sous condition |
+| IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; Confidentialité à jour ; registre des traitements T12 mis à jour (2026-12-07 et 2026-12-09), relu par Olivier avant l'allumage | OK |
+| V. Simple et sobre | Stripe sans abonnement (1,5 % + 0,25 € par carte européenne) ; ligne « Outils digitaux » ajoutée (v0.52) | OK |
 | VI. Youngmi, téléphone, coréen | Textes dans `coreen.php`, mode d'emploi et « Quoi de neuf » FR/KO ; écrans vérifiés à 320 et 390 px | OK |
 | VII. Sources, régénération, preuves | Modifications dans `.sources/`, régénération, essais avant le feu vert | OK |
 | VIII. Écritures de l'IA | L'assistant lit l'état d'un paiement, ne crée ni ne ferme de session ; aucune IA n'a d'accès à Stripe | OK |

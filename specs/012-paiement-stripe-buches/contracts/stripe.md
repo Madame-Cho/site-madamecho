@@ -33,11 +33,14 @@ est fermée aussitôt et rien n'est proposé au client.
 
 ### Paiement constaté
 
-Seulement après relecture de la session : `status=complete` et `payment_status` autre que `unpaid`.
+Seulement après relecture de la session : `status=complete` et `payment_status=paid` (FR-005 ; tout
+autre état, `no_payment_required` ou champ absent compris, attend sans rien noter : audit n° 15, C15-07).
 Noté « payé » seulement si la devise est `eur`, le mode réel (en ligne) et le montant égal à celui
 de la session et à ce que la commande vaut encore ; sinon « Paiement à vérifier », sans reçu. Gardé :
 `pi_…` (unique), heure du constat, montant, moyen (carte) ; l'email du payeur n'est pas gardé. Une
-notification seule ne fait jamais foi, même bien signée.
+notification seule ne fait jamais foi, même bien signée. La gestion relit la session avant de répondre à
+la notification : si Stripe ne répond pas, elle renvoie 503 et Stripe renvoie la notification plus tard
+(audit n° 15, C15-03).
 
 ## Notification : `https://madamecho.com/gestion/?p=stripe-notification`
 

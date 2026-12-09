@@ -512,6 +512,11 @@
     // Le bloc « Réserver et payer » : le récapitulatif (bûches, prix TTC, jour et plage, annulation), ou la phrase qui dit pourquoi le
     // paiement en ligne n'est pas proposé pour ce panier (seulement quand il l'est pour ce jour-là). Une bûche seule se réserve seulement
     // en payant : le bouton de la demande sans engagement est alors caché (décision d'Olivier du 07/12/2026)
+    // Le haut de la page et l'aide du retrait disent le parcours choisi : réservée dès le paiement, ou proposition sous 24 heures (C15-06)
+    var chapo = $('.demande .chapo'), CHAPO = chapo ? chapo.textContent : '';
+    var CHAPO_PAYER = 'Vos bûches se réservent en payant en ligne : votre commande est confirmée dès le paiement, avec sa plage de retrait, et un mail de confirmation, qui vaut reçu, vous arrive.';
+    var aideRetrait = $('[data-retrait-aide]'), AIDE_RETRAIT = aideRetrait ? aideRetrait.textContent : '';
+    var AIDE_RETRAIT_PAYER = AIDE_RETRAIT.replace('Madame Cho vous la confirme dans sa réponse', 'elle vous est réservée dès le paiement');
     function totalPanier(ls) { var t = 0; ls.forEach(function (l) { t += prixLigne(l); }); return t; }
     function payable(l) { var p = produit(l); return !!p && p.payer === true; }
     function majPayer() {
@@ -520,11 +525,11 @@
       var possible = !!payerJour && payerJour.date === f.date.value;
       if (possible && ls.some(payable)) {
         if (!ls.every(payable))
-          pourquoi = 'La bûche se réserve seule, en payant en ligne : pour la réserver tout de suite, faites une demande à part, sans les autres gâteaux. Pour cette demande, Madame Cho vous répond sous 24 heures.';
+          pourquoi = 'La bûche se réserve seule, en payant en ligne : pour la réserver tout de suite, faites une demande à part, sans les autres gâteaux. Pour cette demande, Madame Cho vous répond sous 24 heures ; la bûche s’y paie d’avance, par virement avant le retrait.';
         else if ((f.pro && f.pro.checked) || f.perso.value.trim() || manques(ls).length)
-          pourquoi = 'Le paiement en ligne est proposé seulement pour un panier de bûches, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures.';
+          pourquoi = 'Le paiement en ligne est proposé seulement pour un panier de bûches, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures ; la bûche s’y paie d’avance, par virement avant le retrait.';
         else if (totalPanier(ls) < payerJour.minimum)
-          pourquoi = 'Le paiement en ligne commence à ' + euros(payerJour.minimum) + '\u00a0: envoyez votre demande, vous paierez au retrait.';
+          pourquoi = 'Le paiement en ligne commence à ' + euros(payerJour.minimum) + '\u00a0: envoyez votre demande, Madame Cho vous répond sous 24 heures ; la bûche se paie d’avance, par virement avant le retrait.';
         else {
           seul = true;
           if (payerJour.complet) pourquoi = 'Il ne reste plus de bûches à réserver pour ce jour-là\u00a0: choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.';
@@ -532,6 +537,8 @@
       }
       var ok = seul && !payerJour.complet;
       payerBloc.hidden = !ok;
+      if (chapo) chapo.textContent = ok ? CHAPO_PAYER : CHAPO;
+      if (aideRetrait) aideRetrait.textContent = ok ? AIDE_RETRAIT_PAYER : AIDE_RETRAIT;
       if (payerNon) { payerNon.hidden = !pourquoi; payerNon.textContent = pourquoi; }
       envoyer.hidden = seul;
       if (ok) {
@@ -593,7 +600,7 @@
     function recapPaiement(ref) {
       var ls = lignes(), t = ['Commande ' + ref];
       ls.forEach(function (l) { t.push('- ' + l.q + ' × ' + CAT.produits[l.p].nom + ', ' + libelle(l) + ' : ' + euros(prixLigne(l))); });
-      t.push('Total payé en ligne : ' + euros(totalPanier(ls)) + ' TTC');
+      t.push('Total : ' + euros(totalPanier(ls)) + ' TTC');   // jamais « payé » ici : ce texte sert aussi quand le paiement n'aboutit pas (C15-01)
       var rt = retraitTexte(); if (rt) t.push('Retrait ' + rt);
       return t.join('\n');
     }
@@ -652,7 +659,7 @@
     var TITRES_SUIVI = { fait: 'Merci, nous vérifions votre paiement', annule: 'Paiement non terminé', retour: 'Votre paiement' };
     var TEXTES_SUIVI = {
       fait: 'Nous vérifions votre paiement auprès de Stripe : cette page le dira toute seule dans quelques secondes. Ne payez pas une deuxième fois.',
-      annule: 'Le paiement n’est pas fait, et rien n’a été débité. Vous pouvez le reprendre tant que votre plage est retenue.',
+      annule: 'Le paiement n’a pas été terminé sur la page de Stripe : rien n’est réservé pour l’instant. Vous pouvez le reprendre tant que votre plage est retenue ; si vous avez payé malgré tout, cette page le dira toute seule.',
       retour: 'Le paiement n’est pas terminé. Vous pouvez le reprendre tant que votre plage est retenue ; si vous venez de payer, cette page le dira toute seule.'
     };
     function suivre(etatSuivi, quoi) {
@@ -715,7 +722,7 @@
       $('[data-suivi-titre]').textContent = quoi === 'fait' ? 'Merci pour votre paiement' : 'Paiement non terminé';
       $('[data-suivi-texte]').textContent = quoi === 'fait'
         ? 'Si votre paiement est passé, le mail de confirmation, qui vaut reçu, vous arrive dans quelques minutes : regardez aussi dans vos courriers indésirables. Ne payez pas une deuxième fois. Une question ? 06 61 31 17 79.'
-        : 'Le paiement n’a pas été fait, et rien n’a été débité. Votre demande arrive quand même chez Madame Cho, qui vous répond sous 24 heures. Une question ? 06 61 31 17 79.';
+        : 'Le paiement n’a pas été terminé sur la page de Stripe. Votre demande arrive quand même chez Madame Cho, qui vous répond sous 24 heures. Si vous avez payé malgré tout, le mail de confirmation vous arrive : ne payez pas une deuxième fois. Une question ? 06 61 31 17 79.';
       $('[data-suivi-lien]').hidden = true; $('[data-suivi-delai]').textContent = '';
       var rf = $('[data-suivi-ref]'); if (rf && rf.parentNode) rf.parentNode.hidden = true;
       sv.hidden = false; sv.focus(); window.scrollTo(0, 0);
@@ -795,7 +802,20 @@
         })
         .catch(function () { clearTimeout(minuterie); echec('L’envoi n’a pas abouti (connexion interrompue ?).'); });
     }
-    form.addEventListener('submit', function (e) { e.preventDefault(); envoyerDemande(false); });
+    // Bûches seules : elles ne partent qu'en payant, par le bouton « Réserver et payer » ; la touche Entrée n'envoie jamais une demande
+    // ordinaire à la place, ni un paiement qu'on n'a pas touché, ni une demande pour un jour complet (audit n° 15, C15-05)
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (envoyer.hidden) {
+        var b = payerBloc && !payerBloc.hidden && payerBouton;
+        erreurs.hidden = false;
+        var coche = form.elements.conditions && form.elements.conditions.checked;
+        erreurs.textContent = b ? 'Pour réserver, ' + (coche ? '' : 'cochez « J’accepte les conditions de commande », puis ') + 'touchez « ' + payerBouton.textContent + ' ».' : ((payerNon && payerNon.textContent) || 'Choisissez un autre jour.');
+        erreurs.focus();
+        return;
+      }
+      envoyerDemande(false);
+    });
     if (payerBouton) payerBouton.addEventListener('click', function () { envoyerDemande(true); });
   }
 

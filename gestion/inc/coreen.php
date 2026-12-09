@@ -2210,7 +2210,7 @@ Couper le paiement en ligne | 온라인 결제 끄기
 Couper le paiement en ligne ? Le site ne propose plus de payer ; les pages de paiement déjà ouvertes restent suivies jusqu'à leur fin. | 온라인 결제를 끌까요? 사이트에서 더 이상 결제를 받지 않아요. 이미 열린 결제 페이지는 끝날 때까지 계속 확인해요.
 Effacer les clés de Stripe | Stripe 키 지우기
 Effacer la clé et la clé secrète de Stripe de la gestion ? Le paiement en ligne s'éteint. | 관리 화면에서 Stripe 키와 서명 비밀 키를 지울까요? 온라인 결제가 꺼져요.
-Clé enregistrée, mais elle a plus de droits que nécessaire : dans Stripe, ne laissez que « Checkout Sessions » sur « Écriture », puis collez-la de nouveau. | 키를 저장했지만 필요한 것보다 권한이 많아요. Stripe에서 « Checkout Sessions »만 « Écriture »(쓰기)로 두고 다시 붙여 넣으세요.
+Clé non enregistrée : elle a plus de droits que nécessaire. Dans Stripe, créez une clé limitée avec seulement « Checkout Sessions » sur « Écrire », tout le reste sur « Aucune », puis collez-la ici ; supprimez l'autre clé dans Stripe. | 키를 저장하지 않았어요. 필요한 것보다 권한이 많아요. Stripe에서 « Checkout Sessions »만 « 쓰기 », 나머지는 모두 « 없음 »으로 둔 제한 키를 새로 만들어 여기에 붙여 넣고, 원래 키는 Stripe에서 삭제하세요.
 Clé de Stripe vérifiée et enregistrée. | Stripe 키를 확인하고 저장했어요.
 Clé secrète de signature enregistrée : Stripe peut prévenir la gestion à chaque paiement. | 서명 비밀 키를 저장했어요. 이제 결제가 있을 때마다 Stripe가 관리 화면에 알려 줘요.
 Des pages de paiement sont encore ouvertes : touchez d'abord « Couper le paiement en ligne », puis revenez dans une heure. Rien n'a été effacé. | 아직 열린 결제 페이지가 있어요. 먼저 « 온라인 결제 끄기 »를 누르고 한 시간 뒤에 다시 오세요. 아무것도 지우지 않았어요.

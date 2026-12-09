@@ -180,8 +180,9 @@ function push_message(string $ev, ?int $commande, array $p, string $langue): arr
             break;
         case 'paiement':
             $verifier = !empty($p['verifier']);
-            $t = $verifier ? ($ko ? '결제 확인 필요' : 'Paiement à vérifier') : ($ko ? '결제 완료 💶' : 'Paiement reçu 💶');
-            $x = $ref . ($verifier ? ($ko ? ' · 준비 전에 확인하세요' : ' · à regarder avant de préparer') : ($ko ? ' · 온라인 결제' : ' · payé en ligne'));
+            $depasse = !$verifier && !empty($p['depasse']);   // payée et confirmée, mais au-delà du nombre du jour (audit n° 15, C15-02)
+            $t = $verifier ? ($ko ? '결제 확인 필요' : 'Paiement à vérifier') : ($depasse ? ($ko ? '결제 완료, 확인 필요' : 'Payée, à regarder') : ($ko ? '결제 완료 💶' : 'Paiement reçu 💶'));
+            $x = $ref . ($verifier ? ($ko ? ' · 준비 전에 확인하세요' : ' · à regarder avant de préparer') : ($depasse ? ($ko ? ' · 정해진 수를 넘었어요' : ' · au-delà du nombre prévu ce jour-là') : ($ko ? ' · 온라인 결제' : ' · payé en ligne')));
             break;
         case 'rappels':
             $n = (int)($p['n'] ?? 0);
@@ -206,7 +207,7 @@ function push_message(string $ev, ?int $commande, array $p, string $langue): arr
 /**
  * Une notification pour chaque appareil de Youngmi. Ne fait rien si l'interrupteur général ou la case de l'événement est éteint.
  * L'envoi a lieu à la fin de la requête (après la réponse au visiteur quand le serveur le permet) ; jamais d'exception vers l'appelant.
- * $p : ref (MC-…), commande (bool, pour « demande »), verifier (bool, pour « paiement »), n (pour « rappels »).
+ * $p : ref (MC-…), commande (bool, pour « demande »), verifier et depasse (bool, pour « paiement »), n (pour « rappels »).
  */
 function notifier(string $ev, ?int $commande = null, array $p = []): int {
     try {

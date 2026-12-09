@@ -132,7 +132,8 @@ function stripe_session(string $id): array {
     return $j;
 }
 /** Essaie une clé avant de l'enregistrer, par des lectures seules : elle doit lire les sessions ('' si oui, sinon pourquoi). $trop devient
- *  true si elle lit aussi le solde, les clients ou les paiements : elle a plus de droits que nécessaire (avertissement). */
+ *  true si elle lit aussi le solde, les clients ou les paiements : elle a plus de droits que nécessaire, et elle est refusée (audit n° 15,
+ *  C15-04). Ces trois lectures repèrent les excès les plus courants, sans tout prouver : la grille des droits se vérifie dans Stripe. */
 function stripe_essayer_cle(string $cle, ?bool &$trop = null): string {
     $trop = false;
     [$code, $j] = stripe_http('GET', 'v1/checkout/sessions', ['limit' => 1], 15, $cle);
@@ -275,10 +276,14 @@ function lien_relire(array $l, bool $forcer = false, int $intervalle = 15): ?arr
     }
     if ((string)($s['id'] ?? '') !== (string)$l['qonto_id']) throw new \RuntimeException('réponse inattendue de Stripe (session)');
     $statut = (string)($s['status'] ?? '');
-    if ($statut === 'complete' && (string)($s['payment_status'] ?? '') !== 'unpaid') { paiement_constater($l, $s); return lien((int)$l['id']); }
+    // Payée seulement quand Stripe dit « paid » (FR-005 ; audit n° 15, C15-07) : tout autre état (moyen différé, aucun paiement demandé,
+    // champ absent) attend, sans rien noter
+    $ps = $s['payment_status'] ?? null;
+    if ($statut === 'complete' && $ps === 'paid') { paiement_constater($l, $s); return lien((int)$l['id']); }
+    if ($statut === 'complete' && $ps !== 'unpaid') error_log('madamecho gestion paiement : session ' . $l['id'] . ' complète, état de paiement inattendu (' . (is_string($ps) ? preg_replace('/[^a-z_]/', '', $ps) : 'absent') . ')');
     $etat = match ($statut) {
         'open' => 'open',
-        'complete' => 'processing',   // payée par un moyen différé, pas encore reçue (jamais avec la carte seule)
+        'complete' => 'processing',   // pas encore « paid » : moyen différé (jamais avec la carte seule) ou état inattendu, à relire
         'expired' => 'expired',
         default => throw new \RuntimeException('réponse inattendue de Stripe (état de la session)'),
     };
@@ -308,6 +313,7 @@ function paiement_constater(array $l, array $s): bool {
     // L'adresse du payeur n'est pas gardée : la commande a déjà l'email du client (audit n° 11, C11-13, minimisation)
     $now = maintenant();
     $suite = '';   // après la transaction : 'payee' (commande du site confirmée), 'verifier' (à regarder avant de préparer), '' (rien de plus)
+    $alertes = [];   // payée et confirmée, mais au-delà de la plage ou du nombre de bûches du jour : dit dans le mail et la notification (C15-02)
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -360,11 +366,13 @@ function paiement_constater(array $l, array $s): bool {
                 if ($av !== '') {   // payée après la fin de la retenue, sur une plage devenue complète : acceptée, signalée
                     probleme_ajouter($kc, 'Payée en ligne sur une plage devenue complète entre-temps. ' . $av . ' Appelez le client si besoin.');
                     evenement('probleme', 'Plage dépassée par une commande payée en ligne', $liens, '', '1', 'système');
+                    $alertes[] = 'la plage était complète entre-temps (' . rtrim($av, '.') . ')';
                 }
                 $ab = buches_avertissement(commande((int)$k['id']) ?? $kc);
                 if ($ab !== '') {   // payée après la fin de la retenue, au-delà du nombre de bûches du jour (FR-013) : acceptée, signalée
                     probleme_ajouter(commande((int)$k['id']) ?? $kc, 'Payée en ligne au-delà du nombre de bûches du jour. ' . $ab . ' Appelez le client si besoin.');
                     evenement('probleme', 'Bûches du jour dépassées par une commande payée en ligne', $liens, '', '1', 'système');
+                    $alertes[] = 'elle dépasse le nombre de bûches du jour (' . rtrim($ab, '.') . ')';
                 }
             }
         }
@@ -378,10 +386,10 @@ function paiement_constater(array $l, array $s): bool {
     // Après la transaction : le reçu (une seule fois, réservé ci-dessus) ; à Madame Cho, « Commande payée en ligne » seulement pour une
     // commande du site vraiment confirmée par ce paiement, sinon « à vérifier, ne pas préparer » (audit n° 11, C11-03)
     $kp = commande((int)$l['commande_id']);
-    if ($kp) notifier('paiement', (int)$kp['id'], ['ref' => (string)$kp['reference'], 'verifier' => $suite === 'verifier']);
+    if ($kp) notifier('paiement', (int)$kp['id'], ['ref' => (string)$kp['reference'], 'verifier' => $suite === 'verifier', 'depasse' => $alertes !== []]);
     try { recu_envoyer((int)$l['id'], 'système'); } catch (\Throwable $e) { error_log('madamecho gestion paiement : reçu non envoyé : ' . $e->getMessage()); }
     if ($suite !== '') {
-        try { mail_interne_paiement((int)$l['commande_id'], $suite, $pourquoi ?? ''); } catch (\Throwable $e) { error_log('madamecho gestion paiement : mail interne non envoyé'); }
+        try { mail_interne_paiement((int)$l['commande_id'], $suite, $pourquoi ?? '', $alertes); } catch (\Throwable $e) { error_log('madamecho gestion paiement : mail interne non envoyé'); }
     }
     return true;
 }
@@ -624,12 +632,16 @@ function paiement_suivi(string $jeton, bool $sansPayer = false): array {
 
 /* ---------- Mails internes à contact@ ---------- */
 /** Le mail à Madame Cho quand une commande du site est payée en ligne, ou quand son paiement n'a pas abouti (elle redevient une demande). */
-function mail_interne_paiement(int $id, string $quoi, string $pourquoi = ''): bool {
+function mail_interne_paiement(int $id, string $quoi, string $pourquoi = '', array $alertes = []): bool {
     $k = commande($id);
     if (!$k) return false;
     $nom = commande_client_nom($k);
     $quand = $k['retrait_date'] ? ucfirst(date_fr((string)$k['retrait_date'], 'jour')) . retrait_heure_phrase($k) : 'jour à convenir';
-    if ($quoi === 'payee') {
+    if ($quoi === 'payee' && $alertes) {
+        // Payée en retard, au-delà de la plage ou du nombre de bûches du jour : acceptée, mais Youngmi doit le voir tout de suite (C15-02)
+        $sujet = 'À regarder : commande payée en ligne ' . $k['reference'] . ' au-delà du nombre prévu, retrait le ' . date('d/m', (int)strtotime((string)$k['retrait_date']));
+        $tete = 'Nouvelle commande réservée et payée en ligne sur le site madamecho.com, déjà confirmée, et le client a reçu tout seul la confirmation qui vaut reçu. ATTENTION : payée après la fin de sa place retenue, ' . implode(' ; ', $alertes) . '. Regardez si vous pouvez la préparer ; sinon, appelez le client et remboursez-le en entier dans Stripe.';
+    } elseif ($quoi === 'payee') {
         $sujet = 'Commande payée en ligne ' . $k['reference'] . ' : ' . $nom . ', retrait le ' . date('d/m', (int)strtotime((string)$k['retrait_date']));
         $tete = 'Nouvelle commande réservée et payée en ligne sur le site madamecho.com : elle est déjà confirmée, sa place est prise dans la plage, et le client a reçu tout seul la confirmation qui vaut reçu. Rien à répondre : préparez-la.';
     } elseif ($quoi === 'verifier') {
@@ -644,9 +656,10 @@ function mail_interne_paiement(int $id, string $quoi, string $pourquoi = ''): bo
     if ((string)$k['client_tel'] !== '') $t[] = 'Téléphone : ' . $k['client_tel'];
     $t[] = '';
     $t[] = 'Dans la gestion : https://' . GESTION_DOMAINE . '/gestion/?p=commande&ref=' . $k['reference'];
-    $t[] = match ($quoi) {
-        'payee' => '관리 화면에서 확인해 주세요. 이미 확정되고 결제된 주문이에요.',
-        'verifier' => '온라인 결제가 들어왔지만 확인이 필요해요. 관리 화면의 « 온라인 결제 »를 먼저 확인하고, 그 전에는 준비하지 마세요.',
+    $t[] = match (true) {
+        $quoi === 'payee' && $alertes !== [] => '확인이 필요해요. 이미 확정되고 결제된 주문이지만, 그날 정해진 수(시간대 또는 뷔슈)를 넘었어요. 준비할 수 있는지 확인하고, 안 되면 고객에게 전화한 뒤 Stripe에서 전액 환불해 주세요.',
+        $quoi === 'payee' => '관리 화면에서 확인해 주세요. 이미 확정되고 결제된 주문이에요.',
+        $quoi === 'verifier' => '온라인 결제가 들어왔지만 확인이 필요해요. 관리 화면의 « 온라인 결제 »를 먼저 확인하고, 그 전에는 준비하지 마세요.',
         default => '관리 화면에서 다른 문의처럼 처리해 주세요. 온라인 결제는 되지 않았고, 예약된 것도 없어요.',
     };
     return envoyer_email(GESTION_COMPTE_INITIAL, $sujet, implode("\n", $t));
@@ -692,8 +705,14 @@ function page_stripe_notification(): never {
     $j = json_decode($brut, true);
     $l = is_array($j) ? notification_session($j) : null;
     if (!$l) $fin(200, 'sans effet (session inconnue)');
-    // Réponse tout de suite (Stripe attend la réponse avant de renvoyer le client sur le site), puis la relecture chez Stripe : seule elle compte
+    // La relecture chez Stripe d'abord (seule elle compte), puis la réponse (audit n° 15, C15-03) : si Stripe ne répond pas, ou si le constat
+    // échoue, la gestion répond 503 et Stripe renvoie la notification plus tard, plusieurs fois pendant trois jours ; un paiement déjà
+    // constaté ne l'est jamais deux fois (un événement, un reçu). Checkout attend cette réponse jusqu'à 10 secondes avant de renvoyer le
+    // client sur le site : la relecture prend environ une seconde, et le client trouve sa commande déjà confirmée.
     ignore_user_abort(true);
+    $avant = $l['etat'];
+    try { $l = lien_relire($l, true) ?? $l; }
+    catch (\Throwable $e) { $fin(503, 'à renvoyer par Stripe : relecture ou constat impossible (lien ' . $l['id'] . ') : ' . $e->getMessage()); }
     http_response_code(200);
     $r = '{"ok":true}';
     header('Content-Length: ' . strlen($r));
@@ -701,14 +720,10 @@ function page_stripe_notification(): never {
     echo $r;
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     else { while (ob_get_level() > 0) ob_end_flush(); flush(); }
-    try {
-        $avant = $l['etat'];
-        $l = lien_relire($l, true) ?? $l;
-        if ($l['origine'] === 'site' && $l['paiement_qonto_id'] === null) paiement_retenues_echues();
-        error_log('madamecho gestion : notification Stripe acceptée (lien ' . $l['id'] . ', ' . $avant . ' → ' . $l['etat'] . ')');
-    } catch (\Throwable $e) {
-        error_log('madamecho gestion : notification Stripe acceptée, relecture impossible (lien ' . $l['id'] . ') : ' . $e->getMessage());
-    }
+    error_log('madamecho gestion : notification Stripe acceptée (lien ' . $l['id'] . ', ' . $avant . ' → ' . $l['etat'] . ')');
+    // Après la réponse : les places retenues échues (rangement, sans effet sur ce paiement)
+    try { if ($l['origine'] === 'site' && $l['paiement_qonto_id'] === null) paiement_retenues_echues(); }
+    catch (\Throwable $e) { error_log('madamecho gestion : places retenues échues non traitées : ' . $e->getMessage()); }
     exit;
 }
 /** L'adresse à donner à Stripe pour les notifications. */
@@ -765,11 +780,11 @@ function reglages_paiement_action(string $a): string {
             $trop = false;
             try { $pb = stripe_essayer_cle($cle, $trop); } catch (\Throwable $e) { $pb = $e->getMessage(); }
             if ($pb !== '') { flash('erreur', 'Clé non enregistrée : ' . $pb . '.'); break; }
+            if ($trop) { flash('erreur', 'Clé non enregistrée : elle a plus de droits que nécessaire. Dans Stripe, créez une clé limitée avec seulement « Checkout Sessions » sur « Écrire », tout le reste sur « Aucune », puis collez-la ici ; supprimez l\'autre clé dans Stripe.'); break; }
             parametre_ecrire('stripe_cle', $cle);
             parametre_ecrire('stripe_erreur', '');
-            evenement('reglage', 'Paiement en ligne : clé limitée de Stripe enregistrée' . ($trop ? ' (avec plus de droits que nécessaire)' : ''));
-            if ($trop) flash('erreur', 'Clé enregistrée, mais elle a plus de droits que nécessaire : dans Stripe, ne laissez que « Checkout Sessions » sur « Écriture », puis collez-la de nouveau.');
-            else flash('ok', 'Clé de Stripe vérifiée et enregistrée.');
+            evenement('reglage', 'Paiement en ligne : clé limitée de Stripe enregistrée');
+            flash('ok', 'Clé de Stripe vérifiée et enregistrée.');
             break;
         case 'stripe_secret':
             $s = preg_replace('/\s+/', '', texte('stripe_secret', 300)) ?? '';
