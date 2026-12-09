@@ -555,12 +555,24 @@ function commander_et_payer(array $d): array {
         $ici = buches_nombre($d['lignes']);   // un panier sans bûche ne dépend pas du nombre de bûches du jour
         if ($max > 0 && $ici > 0 && buches_du_jour((string)$d['date']) + $ici > $max)
             return ['ok' => false, 'complet' => true, 'message' => 'Il ne reste plus assez de bûches pour un retrait le ' . date_fr((string)$d['date'], 'jour') . ' : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.'];
+        // Offre Duo de bûches : les bûches d'une paire partent chez Stripe à leur prix remisé (Stripe n'accepte pas de ligne négative) ;
+        // en nombre impair, une bûche de la plus petite remise reste au plein tarif, sur sa propre ligne. Même calcul que remise_duo().
+        $duo = duo_buches($d['lignes']); $pleine = count($duo) % 2 ? min($duo) : 0; $tarifDuo = catalogue()['duo'] ?? [];
         $lignes = []; $somme = 0;
         foreach ($d['lignes'] as $x) {
             $q = (int)$x['q']; $prix = (int)$x['prix'];
             if ($q < 1 || $prix < 1 || $prix % $q !== 0) return ['ok' => false, 'message' => 'Le paiement en ligne n\'est pas possible pour ce panier : envoyez votre demande sans payer.'];
-            $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => $q, 'unitaire' => intdiv($prix, $q)];
-            $somme += $prix;
+            $unitaire = intdiv($prix, $q);
+            $moins = count($duo) >= 2 && duo_buches([$x]) ? (int)$tarifDuo[(string)$x['c']] : 0;
+            if ($moins > 0 && $moins < $unitaire) {
+                $seule = $pleine === $moins ? 1 : 0;   // la bûche qui reste au plein tarif
+                if ($seule) { $pleine = 0; $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => 1, 'unitaire' => $unitaire]; }
+                if ($q - $seule > 0) $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'] . ' (offre Duo)', 'q' => $q - $seule, 'unitaire' => $unitaire - $moins];
+                $somme += $prix - ($q - $seule) * $moins;
+            } else {
+                $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => $q, 'unitaire' => $unitaire];
+                $somme += $prix;
+            }
         }
         if ($somme !== (int)$d['total']) return ['ok' => false, 'message' => 'Le paiement en ligne n\'est pas possible pour ce panier : envoyez votre demande sans payer.'];
         if (val("SELECT 1 FROM commandes WHERE reference = ?", [(string)$d['ref']])) return ['ok' => false, 'message' => 'Le paiement en ligne n\'a pas pu commencer : réessayez dans un instant.'];   // C11-02

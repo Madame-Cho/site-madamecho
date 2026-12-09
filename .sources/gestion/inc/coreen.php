@@ -397,6 +397,7 @@ Où | 장소
 Au 4 avenue du Château, 92190 Meudon | 4 avenue du Château, 92190 Meudon
 Total indicatif (prix de la carte) | 참고 합계 (메뉴 가격)
 Total des lignes | 항목 합계
+Offre Duo de bûches | 뷔슈 듀오 할인
 Total indicatif | 참고 합계
 Gâteau personnalisé | 맞춤 케이크
 Demande d'un professionnel | 업체 요청

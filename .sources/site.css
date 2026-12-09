@@ -318,3 +318,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* « Les autres gâteaux » quand ils sont six : trois de front, puis six sur grand écran */
 @media (min-width:700px){.autres.par-six{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:1100px){.autres.par-six{grid-template-columns:repeat(6,1fr)}}
+/* Offre Duo de bûches (accueil, fiches des bûches, panier) */
+.offre-duo{border:1px solid var(--ligne);padding:20px;margin:20px 0}
+.offre-duo ul{list-style:none;padding:0;margin:12px 0}
+.offre-duo li{padding:4px 0}
+.offre-duo li span{color:var(--doux);white-space:nowrap}
+.offre-duo p{margin:8px 0}
+.offre-duo .bouton{margin-top:12px}
+#offre-duo .offre-duo{max-width:640px;margin:0 auto;text-align:center;border:0;padding:0}
+.panier .remise{display:flex;justify-content:space-between;gap:12px;padding:10px 0 0;color:#3F6B4A}
+.panier .remise span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.panier .duo-astuce{font-size:14px;color:var(--doux);padding:0 0 10px}
