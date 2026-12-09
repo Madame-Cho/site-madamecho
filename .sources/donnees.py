@@ -94,6 +94,7 @@ PLAGES = [("0900", "De 9 h à 10 h 30"), ("1030", "De 10 h 30 à 12 h"), ("1200"
           ("1400", "De 14 h à 16 h"), ("1600", "De 16 h à 18 h"), ("1800", "De 18 h à 19 h")]
 JOURS_SEMAINE_FERMES = [0]  # pas de retrait le dimanche (0 = dimanche, comme en JavaScript et en PHP) ; cas particuliers par téléphone
 JOURS_FERMES = []
+JOURS_OUVERTS = ["2026-12-13", "2026-12-20"]  # ouvertures exceptionnelles, sur décision de Youngmi
 PLAGES_SPECIALES = {"12-24": ["0900", "1030"]}  # retrait le 24 décembre de 9 h à midi
 
 H1 = "Des gâteaux à la façon de Madame Cho, à Meudon."
