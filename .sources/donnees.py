@@ -222,7 +222,7 @@ ETAPES = [
 # Paiement en ligne (spécifications 006 et 012) : False tant que Youngmi ne l'a pas allumé dans la gestion ; à passer à True en même
 # temps, pour que la carte pratique et les Questions le disent (les Conditions et la Confidentialité le couvrent déjà, au conditionnel).
 # Seules les fiches marquées paiement_direct=True (les bûches), avec allergènes et conservation remplis, se réservent en payant.
-PAIEMENT_EN_LIGNE = False
+PAIEMENT_EN_LIGNE = True
 PRATIQUE = [
  ("Retrait", "Sur rendez-vous, au 4 avenue du Château, 92190 Meudon, du lundi au samedi de 9 h à 19 h, sur la plage horaire choisie. Pas de livraison. À quelques minutes de Boulogne-Billancourt, d'Issy-les-Moulineaux, de Sèvres, de Chaville et de Clamart."),
  ("Délais", "La veille pour les cookies et la tarte, 2 jours avant pour les autres gâteaux. Annulation sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Pas de retrait le dimanche (sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi."),
@@ -259,7 +259,7 @@ FAQ = [
   "Oui, le petit cake vegan au praliné cacahuète, parmi les petits gâteaux du goûter. Les allergènes de chaque gâteau sont indiqués sur sa page."),
  ("Comment payer ?",
   "Au retrait, par carte bancaire, virement ou espèces : aucun acompte n'est demandé. "
-  + ("Les bûches de Noël, elles, se paient d'avance : en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, et la commande est confirmée dès le paiement ; sinon par virement avant le retrait, par exemple pour une commande par téléphone. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
+  + ("Les bûches de Noël, elles, se paient d'avance : en ligne sur le site, par carte bancaire, Apple Pay ou Google Pay, et la commande est confirmée dès le paiement ; sinon par virement avant le retrait, par exemple pour une commande par téléphone ou avec un autre gâteau. Une commande payée en ligne puis annulée est remboursée en entier. " if PAIEMENT_EN_LIGNE else "")
   + "L'annulation est sans frais jusqu'à 24 heures avant le début de votre plage de retrait. Un empêchement ensuite ? Appelez Madame Cho ou répondez à son message : vous chercherez une solution ensemble."),
  ("Madame Cho travaille-t-elle pour les entreprises et les restaurants ?",
   "Oui. Madame Cho prépare chaque semaine les desserts de restaurants et de cafés parisiens : tartes, cakes, cookies, brownies et carrés. Pour une réunion, un séminaire ou une fête d'entreprise, elle compose une sélection sucrée, sur devis."),
