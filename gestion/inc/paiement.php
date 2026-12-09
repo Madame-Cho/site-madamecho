@@ -556,19 +556,22 @@ function commander_et_payer(array $d): array {
         if ($max > 0 && $ici > 0 && buches_du_jour((string)$d['date']) + $ici > $max)
             return ['ok' => false, 'complet' => true, 'message' => 'Il ne reste plus assez de bûches pour un retrait le ' . date_fr((string)$d['date'], 'jour') . ' : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79.'];
         // Offre Duo de bûches : les bûches d'une paire partent chez Stripe à leur prix remisé (Stripe n'accepte pas de ligne négative) ;
-        // en nombre impair, une bûche de la plus petite remise reste au plein tarif, sur sa propre ligne. Même calcul que remise_duo().
-        $duo = duo_buches($d['lignes']); $pleine = count($duo) % 2 ? min($duo) : 0; $tarifDuo = catalogue()['duo'] ?? [];
+        // en nombre impair, une bûche de la plus petite remise reste au plein tarif, sur sa propre ligne. La règle est celle que le
+        // formulaire a appliquée au total montré au client (« duo »), sinon celle du jour ; la même est gardée avec la commande
+        // (audit n° 17, C17-01). La remise de chaque ligne vient du seul calcul de la gestion (remise_duo_par_ligne).
+        $regle = is_array($d['duo'] ?? null) ? duo_regle_lue($d['duo']) : duo_regle_du_jour();
+        $moinsParLigne = remise_duo_par_ligne($d['lignes'], $regle);
         $lignes = []; $somme = 0;
-        foreach ($d['lignes'] as $x) {
+        foreach (array_values($d['lignes']) as $i => $x) {
             $q = (int)$x['q']; $prix = (int)$x['prix'];
             if ($q < 1 || $prix < 1 || $prix % $q !== 0) return ['ok' => false, 'message' => 'Le paiement en ligne n\'est pas possible pour ce panier : envoyez votre demande sans payer.'];
             $unitaire = intdiv($prix, $q);
-            $moins = count($duo) >= 2 && duo_buches([$x]) ? (int)$tarifDuo[(string)$x['c']] : 0;
-            if ($moins > 0 && $moins < $unitaire) {
-                $seule = $pleine === $moins ? 1 : 0;   // la bûche qui reste au plein tarif
-                if ($seule) { $pleine = 0; $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => 1, 'unitaire' => $unitaire]; }
-                if ($q - $seule > 0) $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'] . ' (offre Duo)', 'q' => $q - $seule, 'unitaire' => $unitaire - $moins];
-                $somme += $prix - ($q - $seule) * $moins;
+            $moins = (int)($regle[duo_cle($x)] ?? 0);                       // la remise d'une bûche de cette ligne dans une paire
+            $enDuo = $moins > 0 ? intdiv((int)($moinsParLigne[$i] ?? 0), $moins) : 0;   // combien de ses bûches sont en duo
+            if ($enDuo > 0 && $moins < $unitaire) {
+                if ($q - $enDuo > 0) $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => $q - $enDuo, 'unitaire' => $unitaire];
+                $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'] . ' (offre Duo)', 'q' => $enDuo, 'unitaire' => $unitaire - $moins];
+                $somme += $prix - $enDuo * $moins;
             } else {
                 $lignes[] = ['nom' => $x['nom'] . ', ' . $x['libelle'], 'q' => $q, 'unitaire' => $unitaire];
                 $somme += $prix;
@@ -583,7 +586,7 @@ function commander_et_payer(array $d): array {
             return ['ok' => false, 'message' => 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité : envoyez votre demande sans payer, Madame Cho vous répond sous 24 heures.'];
         }
         try {
-            $id = enregistrer_demande($d + ['paiement' => true]);
+            $id = enregistrer_demande(['duo' => $regle, 'paiement' => true] + $d);   // la règle Duo du total payé, gardée avec la commande
             if ($id <= 0) throw new \RuntimeException('commande non enregistrée');
         } catch (\Throwable $e) {   // la page créée ne doit pas rester payable sans commande (audit n° 11, C11-02)
             try { stripe_ecrire('v1/checkout/sessions/' . $sid . '/expire', [], 10); } catch (\Throwable) {}

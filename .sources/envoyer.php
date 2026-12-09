@@ -240,11 +240,16 @@ foreach ($brut as $l) {
 }
 /* Offre Duo de bûches ($CAT['duo'] : la remise par bûche d'une paire, selon la taille) : les bûches vont par deux, parfums mélangés ;
    en nombre impair, la bûche seule au plein tarif est celle dont la remise serait la plus petite. Même calcul dans site.js et dans
-   la gestion (remise_duo). Le total est le total remisé : c'est lui que le client voit, accepte et paie. */
-$remiseDuo = 0;
-if (!empty($CAT['duo'])) {
+   la gestion (remise_duo). Le total est le total remisé : c'est lui que le client voit, accepte et paie.
+   Audit n° 17 (C17-01) : la règle appliquée ici ($regleDuo : « produit|taille » => remise par bûche, en centimes) part avec la
+   demande, et la gestion la garde avec la commande : le prix accepté ne dépend plus de l'offre du moment. Après le dernier jour
+   de l'offre ($CAT['duoFin'], heure de Paris), plus de remise pour une nouvelle demande. */
+$remiseDuo = 0; $regleDuo = [];
+if (!empty($CAT['duo']) && (empty($CAT['duoFin']) || (new DateTimeImmutable('now', new DateTimeZone('Europe/Paris')))->format('Y-m-d') <= $CAT['duoFin'])) {
+    foreach ($CAT['produits'] as $duoId => $duoProduit) if (!empty($duoProduit['duo'])) foreach ($CAT['duo'] as $duoTaille => $duoRemise)
+        if (isset($duoProduit['tailles'][$duoTaille]) && (int)$duoRemise > 0) $regleDuo[$duoId . '|' . $duoTaille] = (int)$duoRemise;
     $r = [];
-    foreach ($lignes as $l) if (!empty($CAT['produits'][$l['p']]['duo']) && isset($CAT['duo'][$l['c']])) for ($i = 0; $i < $l['q']; $i++) $r[] = (int)$CAT['duo'][$l['c']];
+    foreach ($lignes as $l) if (isset($regleDuo[$l['p'] . '|' . $l['c']])) for ($i = 0; $i < $l['q']; $i++) $r[] = $regleDuo[$l['p'] . '|' . $l['c']];
     rsort($r);
     if (count($r) % 2) array_pop($r);
     $remiseDuo = array_sum($r);
@@ -373,7 +378,7 @@ if ($payer) {
         require_once GESTION_ENREGISTRER;
         $r = \MadameCho\Gestion\commander_et_payer(($deuxChamps ? ['prenom' => $prenom] : []) + ['ref' => $ref, 'nom' => $nom, 'email' => $email, 'telephone' => $tel, 'date' => $date, 'plage' => $plage,
             'lignes' => $lignes, 'perso' => $perso, 'pro' => $pro, 'societe' => $societe, 'besoin' => $besoin, 'via' => $via,
-            'depuis' => $depuis !== '' ? $CAT['envies'][$depuis]['origine'] : '', 'connu' => $connu, 'total' => $total]);
+            'depuis' => $depuis !== '' ? $CAT['envies'][$depuis]['origine'] : '', 'connu' => $connu, 'total' => $total, 'duo' => $regleDuo]);
     } catch (\Throwable $e) {
         error_log('madamecho formulaire : réserver et payer (' . get_class($e) . ')');
         $r = ['ok' => false, 'message' => 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité : envoyez votre demande sans payer.'];
@@ -485,7 +490,7 @@ if (PHP_VERSION_ID >= 80000 && is_file(GESTION_ENREGISTRER)) {   // l'espace de 
         require_once GESTION_ENREGISTRER;
         $commande = \MadameCho\Gestion\enregistrer_demande(($deuxChamps ? ['prenom' => $prenom] : []) + ['ref' => $ref, 'nom' => $nom, 'email' => $email, 'telephone' => $tel, 'date' => $date, 'plage' => $plage,
             'lignes' => $lignes, 'perso' => $perso, 'pro' => $pro, 'societe' => $societe, 'besoin' => $besoin, 'via' => $via,
-            'depuis' => $depuis !== '' ? $CAT['envies'][$depuis]['origine'] : '', 'connu' => $connu]);
+            'depuis' => $depuis !== '' ? $CAT['envies'][$depuis]['origine'] : '', 'connu' => $connu, 'duo' => $regleDuo]);
     } catch (\Throwable $e) {
         $commande = 0;
         error_log('madamecho formulaire : demande ' . $ref . ' non enregistrée dans la gestion (' . get_class($e) . ')');

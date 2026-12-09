@@ -72,7 +72,9 @@
     window.addEventListener("resize", suite);
   }
 
-  // Aperçu du mail au client, mis à jour pendant la saisie (phrase d'accueil, petit mot) : rien n'est enregistré
+  // Aperçu du mail au client, mis à jour pendant la saisie (phrase d'accueil, petit mot) : rien n'est enregistré.
+  // Le montant d'une commande dans « Modifier la commande » et « Nouvelle commande » passe par là aussi (audit n° 17, C17-02) :
+  // son cadre porte data-echec, la phrase affichée quand la gestion ne répond pas (jamais un ancien montant laissé en place).
   var minuteur = null;
   d.addEventListener("input", function (e) {
     var z = e.target.closest("[data-apercu]");
@@ -89,8 +91,17 @@
       var donnees = new FormData(z.form);
       fetch(cadre.getAttribute("data-source"), { method: "POST", body: donnees, credentials: "same-origin" })
         .then(function (r) { return r.ok ? r.text() : null; })
-        .then(function (h) { if (numero !== cadre._numero) return; if (h) cadre.innerHTML = h; if (envoi) envoi.disabled = false; })
-        .catch(function () { if (numero === cadre._numero && envoi) envoi.disabled = false; });
+        .then(function (h) {
+          if (numero !== cadre._numero) return;
+          if (h) cadre.innerHTML = h;
+          else if (cadre.hasAttribute("data-echec")) cadre.textContent = cadre.getAttribute("data-echec");
+          if (envoi) envoi.disabled = false;
+        })
+        .catch(function () {
+          if (numero !== cadre._numero) return;
+          if (cadre.hasAttribute("data-echec")) cadre.textContent = cadre.getAttribute("data-echec");
+          if (envoi) envoi.disabled = false;
+        });
     }, 400);
   });
 

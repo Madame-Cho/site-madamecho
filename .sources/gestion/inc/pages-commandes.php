@@ -399,7 +399,8 @@ function page_commande(): void {
         $rows .= '<tr><td>' . (int)$l['q'] . ' ×</td><td><b translate="no">' . h($l['nom']) . '</b>' . (($l['libelle'] ?? '') !== '' ? '<br><span class="petit"><span translate="no">' . h($l['libelle']) . '</span>' . (isset($l['ht']) ? ' · ' . h(euros((int)$l['ht'])) . ' HT' : '') . '</span>' : '')
                . (($l['plaque'] ?? '') !== '' ? '<br><span class="plaque">Plaque : « ' . h($l['plaque']) . ' »</span>' : '') . '</td><td class="nombre">' . h($montant) . '</td></tr>';
     }
-    $duo = $pro ? 0 : remise_duo_commande($k);
+    // La remise gardée avec la commande, aussi quand une ligne de la gamme pro (HT) est là : seules les bûches TTC comptent (audit n° 17, C17-03)
+    $duo = remise_duo_commande($k);
     if ($duo > 0) $rows .= '<tr><td></td><td>Offre Duo de bûches</td><td class="nombre">' . h('− ' . euros($duo)) . '</td></tr>';
     $pied = $pro ? '<tr><td></td><td>Total HT</td><td class="nombre">' . h(euros($ht)) . '</td></tr><tr><td></td><td>Total TTC (TVA comprise)</td><td class="nombre">' . h(euros((int)$k['total_indicatif'])) . '</td></tr>'
                  : '<tr><td></td><td>' . ($carte ? 'Total indicatif (prix de la carte)' : 'Total des lignes') . '</td><td class="nombre">' . h(euros((int)$k['total_indicatif'])) . '</td></tr>';
@@ -438,6 +439,7 @@ function page_commande(): void {
     // Montants et paiement
     $reste = montant_commande($k) - ($k['paiement'] === 'acompte_recu' ? (int)$k['acompte'] : 0);
     $c .= bloc('Montant et paiement', definition(['Prix final' => h($k['prix_final'] !== null ? euros((int)$k['prix_final']) . ' TTC' : 'pas encore fixé (indicatif : ' . euros((int)$k['total_indicatif']) . ')'),
+                                     'Offre Duo de bûches' => $duo > 0 ? h('− ' . euros($duo)) . ($k['prix_final'] !== null && (int)$k['prix_final'] !== (int)$k['total_indicatif'] ? ' <span class="petit">(dans le total des gâteaux, pas dans le prix final que vous avez fixé)</span>' : '') : '',
                                      'Acompte' => h((int)$k['acompte'] ? euros((int)$k['acompte']) : ''), 'Paiement' => h(PAIEMENTS[$k['paiement']] ?? '') . ($k['moyen'] !== '' ? ' · ' . h(MOYENS[$k['moyen']] ?? '') : ''),
                                      'Reste à payer' => in_array($k['paiement'], ['paye', 'rembourse'], true) ? '' : h(euros($reste)),
                                      'Constaté par' => $k['paiement'] === 'aucun' ? '' : ((string)$k['paiement_par'] !== '' ? '<span translate="no">' . h($k['paiement_par']) . '</span> · ' . h(date_fr($k['paiement_le'], 'heure')) : 'Pas noté (avant le 7 novembre 2026)'),
@@ -762,28 +764,8 @@ function page_commande_edition(): void {
                 elseif (!$erreurs) $nouveauClient = $nc;
             }
         }
-        // Les gâteaux
-        $lignes = [];
-        foreach (is_array($_POST['lignes'] ?? null) ? $_POST['lignes'] : [] as $l) {
-            if (!is_array($l)) continue;
-            $v = is_string($l['v'] ?? null) ? $l['v'] : '';
-            $q = is_string($l['q'] ?? null) && preg_match('/^\d{1,3}$/', $l['q']) ? (int)$l['q'] : 0;
-            if ($v === '' || $q < 1) continue;
-            if (!isset($V[$v])) {   // ligne reprise d'une ancienne commande (hors carte) : gardée telle quelle
-                $ancien = null;
-                foreach ($k['lignes_tab'] ?? [] as $x) if (($x['v'] ?? '') === $v || 'ancien:' . md5(json_encode($x)) === $v) $ancien = $x;
-                if ($ancien) { $ancien['q'] = $q; $ancien['plaque'] = mb_substr(une_ligne((string)($l['plaque'] ?? '')), 0, 60); $lignes[] = $ancien; }
-                continue;
-            }
-            $plaque = $V[$v]['plaque'] ? mb_substr(une_ligne(is_string($l['plaque'] ?? null) ? $l['plaque'] : ''), 0, 60) : '';
-            // Un gâteau déjà dans la commande garde le prix et la TVA du jour où il a été commandé : changer la date ou la quantité ne
-            // reprend jamais le prix actuel de la carte (audit n° 2 du 07/11, C2). Seul un gâteau ajouté prend le prix de la carte.
-            $avant = null;
-            foreach ($k['lignes_tab'] ?? [] as $x) if (($x['v'] ?? '') === $v && isset($x['prix'])) { $avant = $x; break; }
-            if ($avant) { $lignes[] = ['q' => $q, 'plaque' => $plaque] + $avant; continue; }
-            $lignes[] = ['v' => $v, 'q' => $q, 'prix' => $V[$v]['prix'], 'plaque' => $plaque]
-                      + (isset($V[$v]['ht']) ? ['ht' => $V[$v]['ht'], 'tva' => $V[$v]['tva']] : []);
-        }
+        // Les gâteaux (modele.php : le même travail que l'aperçu du montant et que la carte de l'assistant)
+        $lignes = lignes_du_formulaire($_POST['lignes'] ?? null, $k);
         $d = ['canal' => choix('canal', CANAUX, $k['canal'] ?? 'autre'), 'type' => choix('type', TYPES_COMMANDE, $k['type'] ?? 'carte'),
               'retrait_date' => date_valide(texte('retrait_date', 10)), 'retrait_moment' => choix('retrait_moment', ['' => ''] + MOMENTS_TOUS, ''),
               'retrait_heure' => heure_valide(texte('retrait_heure', 5)), 'mode' => choix('mode', MODES, 'retrait'),
@@ -880,8 +862,9 @@ function page_commande_edition(): void {
     $i = 0;
     $ligne = function (int $i, string $v, string $q, string $plaque, array $extra = []) use ($groupes, $livraison): string {
         $opts = ['' => $livraison ? '— Choisir un produit —' : '— Choisir un gâteau —'] + $extra + $groupes;
-        return '<div class="ligne-gateau">' . liste_choix('lignes[' . $i . '][v]', $livraison ? 'Produit' : 'Gâteau', $opts, $v, ['id' => 'l' . $i . 'v'])
-             . champ('lignes[' . $i . '][q]', 'Quantité', $q, ['type' => 'number', 'min' => '1', 'max' => '999', 'inputmode' => 'numeric', 'id' => 'l' . $i . 'q'])
+        $ap = $livraison ? [] : ['data-apercu' => 'apercu-montant'];   // le montant se recalcule pendant la saisie (audit n° 17, C17-02)
+        return '<div class="ligne-gateau">' . liste_choix('lignes[' . $i . '][v]', $livraison ? 'Produit' : 'Gâteau', $opts, $v, ['id' => 'l' . $i . 'v'] + $ap)
+             . champ('lignes[' . $i . '][q]', 'Quantité', $q, ['type' => 'number', 'min' => '1', 'max' => '999', 'inputmode' => 'numeric', 'id' => 'l' . $i . 'q'] + $ap)
              . ($livraison ? '' : champ('lignes[' . $i . '][plaque]', 'Plaque en chocolat', $plaque, ['maxlength' => '60', 'id' => 'l' . $i . 'p', 'placeholder' => 'Prénom, message (gâteaux entiers)'])) . '</div>';
     };
     foreach ($existantes as $l) {
@@ -907,7 +890,18 @@ function page_commande_edition(): void {
     // Montants et étape
     $pf = $k && $k['prix_final'] !== null ? number_format((int)$k['prix_final'] / 100, 2, ',', '') : '';
     $ac = $k && (int)$k['acompte'] ? number_format((int)$k['acompte'] / 100, 2, ',', '') : '';
-    $m = $livraison ? '' : '<div class="ligne-champs">' . champ('prix_final', 'Prix final (€ TTC)', $val('prix_final', $pf), ['inputmode' => 'decimal'], 'Vide : le total des gâteaux.') . ($k && avec_acompte($k) ? champ('acompte', 'Acompte (€)', $val('acompte', $ac), ['inputmode' => 'decimal']) : '') . '</div>';
+    // Le montant avant d'enregistrer (audit n° 17, C17-02) : gâteaux au prix à l'unité, offre Duo de bûches, total, prix final gardé et,
+    // pour une commande qui existe, le montant d'avant. Calculé par la gestion elle-même (commande_montants_apres), au chargement puis
+    // à chaque changement d'un gâteau, d'une quantité ou du prix final (gestion.js, data-apercu) : « Enregistrer » attend qu'il soit à jour.
+    $apercu = '';
+    if (!$livraison) {
+        $lignesVues = $src ? lignes_du_formulaire($src['lignes'] ?? null, $k) : ($k ? $k['lignes_tab'] : []);
+        $prixVu = $src ? centimes(is_string($src['prix_final'] ?? null) ? $src['prix_final'] : '') : ($k && $k['prix_final'] !== null ? (int)$k['prix_final'] : null);
+        $apercu = '<div class="apercu-montant" id="apercu-montant" aria-live="polite" data-source="' . h(u('commande-montant', $k ? ['id' => $k['id']] : [])) . '" data-echec="'
+                . h(fr_ko('Le montant n\'a pas pu être recalculé. Il le sera à l\'enregistrement : vérifiez-le ensuite sur la commande.', '금액을 다시 계산하지 못했어요. 저장할 때 계산되니, 저장한 뒤 주문 화면에서 확인해 주세요.'))
+                . '">' . montant_apercu($k, $lignesVues, $prixVu) . '</div>';
+    }
+    $m = $livraison ? '' : $apercu . '<div class="ligne-champs">' . champ('prix_final', 'Prix final (€ TTC)', $val('prix_final', $pf), ['inputmode' => 'decimal', 'data-apercu' => 'apercu-montant'], 'Vide : le total des gâteaux.') . ($k && avec_acompte($k) ? champ('acompte', 'Acompte (€)', $val('acompte', $ac), ['inputmode' => 'decimal']) : '') . '</div>';
     if ($livraison) {
         $m .= liste_choix('statut', 'Où en est-elle ?', ['confirmee' => 'À livrer', 'remise' => 'Déjà livrée'], $val('statut', 'confirmee'))
             . '<input type="hidden" name="paiement" value="aucun">'
@@ -924,6 +918,46 @@ function page_commande_edition(): void {
 }
 
 /* ---------- Fichier agenda (.ics) d'une commande : ?p=agenda&id=… (l'agenda lui-même est dans pages-agenda.php) ---------- */
+/** L'aperçu du montant d'une commande pendant la saisie (audit n° 17, C17-02) : le formulaire « Modifier la commande » ou « Nouvelle
+ *  commande » est envoyé tel qu'il est rempli, et rien n'est enregistré. Répond le contenu du cadre « apercu-montant ». */
+function page_commande_montant(): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(404); exit; }
+    csrf_verifier();
+    entetes_securite();
+    $id = entier('id', 1);
+    $k = $id ? commande($id) : null;
+    if ($id && !$k) { http_response_code(404); exit; }
+    echo traduire_page(montant_apercu($k, lignes_du_formulaire($_POST['lignes'] ?? null, $k), centimes(texte('prix_final', 12))));
+    exit;
+}
+/** Le contenu de l'aperçu : un petit tableau et, s'il le faut, une phrase d'attention. $k : la commande modifiée (null : nouvelle). */
+function montant_apercu(?array $k, array $lignes, ?int $prixFinal): string {
+    if (!$k && !$lignes && $prixFinal === null) return '<p class="aide">Le montant s\'affiche ici dès qu\'un gâteau est choisi.</p>';
+    $m = commande_montants_apres($k, $lignes, $prixFinal);
+    $a = $m['avant'];
+    $l = fn(string $nom, string $valeur, string $classe = ''): string => '<tr' . ($classe !== '' ? ' class="' . $classe . '"' : '') . '><td>' . $nom . '</td><td class="nombre">' . h($valeur) . '</td></tr>';
+    $rows = '';
+    if ($a) $rows .= $l('Montant avant ce changement', euros($a['montant']), 'avant');
+    if ($m['remise'] > 0 || ($a && $a['remise'] > 0)) {
+        $rows .= $l('Gâteaux au prix à l\'unité', euros($m['brut']));
+        $rows .= $l('Offre Duo de bûches', $m['remise'] > 0 ? '− ' . euros($m['remise']) : 'aucune');
+    }
+    $rows .= $l('Total des gâteaux', euros($m['total']));
+    if ($prixFinal !== null) $rows .= $l('Prix final fixé', euros($prixFinal));
+    $rows .= $l('Montant de la commande', euros($m['montant']), 'montant');
+    $notes = [];
+    // Un prix final fixé ne suit jamais le total : c'est dit quand les deux diffèrent
+    if ($prixFinal !== null && $prixFinal !== $m['total']) $notes[] = ['erreur', 'Le prix final ne suit pas le total des gâteaux : le client paie le prix final. Changez-le, ou videz-le pour reprendre le total.'];
+    if ($a && $a['remise'] > 0 && $m['remise'] === 0) $notes[] = ['erreur', 'L\'offre Duo ne s\'applique plus : il faut deux bûches.'];
+    elseif ($a && $a['remise'] !== $m['remise']) $notes[] = ['aide', 'L\'offre Duo change avec les bûches de la commande.'];
+    // Une commande passée avant l'offre, avec au moins deux bûches : pas de remise tant que ses bûches ne changent pas
+    if ($k && !$m['regle'] && $m['buches'] >= 2 && duo_regle_du_jour()) $notes[] = ['aide', 'Commande passée avant l\'offre Duo : son prix ne change pas tout seul. Pour accorder l\'offre, écrivez le prix final.'];
+    if ($a && $a['montant'] !== $m['montant'] && in_array($k['paiement'], ['paye', 'acompte_recu'], true)) $notes[] = ['erreur', 'Cette commande est déjà payée : la différence est à voir avec le client.'];
+    $h = '<table class="tableau lignes-cmd"><tbody>' . $rows . '</tbody></table>';
+    foreach ($notes as [$classe, $texte]) $h .= '<p class="' . $classe . '">' . ($classe === 'erreur' ? icone('alerte') . ' ' : '') . h($texte) . '</p>';
+    return $h;
+}
+
 function page_agenda_ics(): void {
     $k = commande_depuis_requete();
     if (!$k || !creneau($k)) rediriger('commandes');

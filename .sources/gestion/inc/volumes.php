@@ -114,14 +114,14 @@ function volumes_semaines(?string $auj = null, int $n = VOLUMES_SEMAINES): array
         $S[$d] = ['lundi' => $d, 'kg_pro' => 0.0, 'kg' => 0.0, 'ttc_pro' => 0, 'ttc' => 0, 'pieces_pro' => 0, 'pieces' => 0, 'sans_poids' => [], 'prevu' => $d >= $lundi, 'restaurants' => [],
                   'sur_mesure' => [], 'sur_mesure_sans_poids' => 0];
     $poids = volumes_poids_tous(); $V = variantes_toutes(); $PK = volumes_poids_commandes();
-    foreach (lignes("SELECT k.id, k.reference, k.lignes, k.type, k.statut, k.client_id, c.type AS client_type, COALESCE(k.retrait_date, substr(k.remise_le, 1, 10), substr(k.recue_le, 1, 10)) AS jour
+    foreach (lignes("SELECT k.id, k.reference, k.lignes, k.duo, k.type, k.statut, k.client_id, c.type AS client_type, COALESCE(k.retrait_date, substr(k.remise_le, 1, 10), substr(k.recue_le, 1, 10)) AS jour
                      FROM commandes k JOIN clients c ON c.id = k.client_id
                      WHERE (k.statut = 'remise' OR (k.statut = 'confirmee' AND COALESCE(k.retrait_date, '') >= ?)) AND COALESCE(k.retrait_date, substr(k.remise_le, 1, 10), substr(k.recue_le, 1, 10)) BETWEEN ? AND ?",
                     [$lundi, $debut, $fin]) as $k) {
         $s = lundi_de((string)$k['jour']);
         if (!isset($S[$s])) continue;
         $pro = commande_est_pro($k);
-        $lignes = array_filter(json_decode((string)$k['lignes'], true) ?: [], fn($l) => (string)($l['v'] ?? '') !== '' && (int)($l['q'] ?? 0) >= 1);
+        $lignes = array_filter(lignes_nettes($k), fn($l) => (string)($l['v'] ?? '') !== '' && (int)($l['q'] ?? 0) >= 1);   // « duo » : la part de l'offre Duo de chaque ligne
         if (!$lignes) {
             // Une commande sur mesure (sans ligne de la carte) compte aussi : son poids se tape à la main (audit n° 8, constat 11)
             $g = $PK[(int)$k['id']] ?? null;
@@ -134,7 +134,7 @@ function volumes_semaines(?string $auj = null, int $n = VOLUMES_SEMAINES): array
         }
         foreach ($lignes as $l) {
             $v = (string)($l['v'] ?? ''); $q = (int)($l['q'] ?? 0);
-            $ttc = $q * (int)($l['prix'] ?? 0);
+            $ttc = $q * (int)($l['prix'] ?? 0) - (isset($l['ht']) ? 0 : (int)($l['duo'] ?? 0));   // net de l'offre Duo de bûches (audit n° 17, C17-05)
             $S[$s]['ttc'] += $ttc; $S[$s]['pieces'] += $q;
             if ($pro) { $S[$s]['ttc_pro'] += $ttc; $S[$s]['pieces_pro'] += $q; $S[$s]['restaurants'][(int)$k['client_id']] = true; }
             if (isset($poids[$v])) { $kg = $q * $poids[$v] / 1000; $S[$s]['kg'] += $kg; if ($pro) $S[$s]['kg_pro'] += $kg; }

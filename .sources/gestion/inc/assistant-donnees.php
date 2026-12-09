@@ -234,6 +234,8 @@ function outil_commande(array $in): array {
     $r['montant'] = ['ttc' => euros($m['ttc']), 'ht' => euros($m['ht']),
                      'prix_final' => $k['prix_final'] !== null ? euros((int)$k['prix_final']) . ' TTC' : 'pas fixé (total des gâteaux : ' . euros((int)$k['total_indicatif']) . ' TTC)',
                      'acompte' => (int)$k['acompte'] ? euros((int)$k['acompte']) : 'aucun'];
+    // Offre Duo de bûches gardée avec la commande (audit n° 17) : déjà déduite du total des gâteaux, jamais d'un prix final fixé à la main
+    if (($duo = remise_duo_commande($k)) > 0) $r['montant']['offre_duo_de_buches'] = '− ' . euros($duo) . ' (déjà déduite du total des gâteaux : ' . euros((int)$k['total_indicatif']) . ' TTC)';
     $r['paiement'] = PAIEMENTS[$k['paiement']] ?? $k['paiement'];
     if ($k['moyen'] !== '') $r['moyen'] = MOYENS[$k['moyen']] ?? $k['moyen'];
     if ($k['facture'] !== '') $r['facture'] = $k['facture'];
@@ -935,7 +937,33 @@ function proposition_detail(array $a): array {
         };
         $lignes[] = [fr_ko($fr, $ko), $val];
     }
+    // Le montant, avant de confirmer (audit n° 17, C17-02) : ce que la gestion écrira pour ces gâteaux et ce prix final, offre Duo de
+    // bûches comprise. Seulement tant que la modification est à confirmer : une fois faite, « avant » ne voudrait plus rien dire.
+    if (in_array($genre, ['commande_modifier', 'commande_creer'], true) && proposition_etat($a) === 'propose' && (array_key_exists('gateaux', $c) || array_key_exists('prix_final', $c))
+        && ($genre === 'commande_creer' || $fiche)) foreach (proposition_montants($a, $fiche) as $x) $lignes[] = $x;
     return $lignes;
+}
+/** Les lignes « montant » de la carte d'une commande créée ou modifiée par l'assistant : le même calcul que le formulaire
+ *  (lignes_du_formulaire, commande_montants_apres), sur les champs que « Confirmer » enverrait. [] si la modification ne peut pas se faire. */
+function proposition_montants(array $a, ?array $fiche): array {
+    [$url, $champs] = proposition_formulaire($a);
+    if ($url === null) return [];
+    $champs = proposition_chaines($champs);
+    $prix = centimes((string)($champs['prix_final'] ?? ''));
+    $lignes = lignes_du_formulaire($champs['lignes'] ?? null, $fiche);
+    if (!$fiche && !$lignes && $prix === null) return [];
+    $m = commande_montants_apres($fiche, $lignes, $prix);
+    $v = fn(string $s): array => [[$s, true]];
+    $o = [];
+    if ($m['avant']) $o[] = [fr_ko('Montant avant', '변경 전 금액'), $v(euros($m['avant']['montant']))];
+    if ($m['remise'] > 0 || ($m['avant'] && $m['avant']['remise'] > 0)) {
+        $o[] = [fr_ko('Gâteaux au prix à l\'unité', '케이크 정가 합계'), $v(euros($m['brut']))];
+        $o[] = [fr_ko('Offre Duo de bûches', '뷔슈 듀오 할인'), $v($m['remise'] > 0 ? '− ' . euros($m['remise']) : fr_ko('aucune', '없음'))];
+    }
+    $o[] = [fr_ko('Total des gâteaux', '케이크 합계'), $v(euros($m['total']))];
+    if ($prix !== null) $o[] = [fr_ko('Prix final fixé', '정한 최종 가격'), $v(euros($prix) . ($prix !== $m['total'] ? fr_ko(' : il ne suit pas le total des gâteaux', ' (케이크 합계를 따르지 않아요)') : ''))];
+    $o[] = [fr_ko('Montant de la commande', '주문 금액'), $v(euros($m['montant']))];
+    return $o;
 }
 
 /** Enregistre une proposition vérifiée. Une proposition plus ancienne de la même action sur la même fiche, dans la conversation,

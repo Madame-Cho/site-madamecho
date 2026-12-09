@@ -225,9 +225,23 @@ def carte_items(prof, h="h3"):
     return "\n".join(out)
 
 # ---------- Offre Duo de bûches (DUO, donnees.py) ----------
+MOIS_FR = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+def duo_buches():
+    """Les bûches qui comptent pour l'offre : payées d'avance, vendues à la taille."""
+    return [p for p in PRODUITS if p.get("paiement_direct") and p["mode"] == "taille"]
+
+def duo_jusqua():
+    """Le dernier jour de l'offre : le dernier jour de commande des bûches (« cloture » de leur saison). (AAAA-MM-JJ, « 21 décembre 2026 »)."""
+    jours = {p["saison"]["cloture"] for p in duo_buches()}
+    assert len(jours) == 1, "Offre Duo : les bûches n'ont pas toutes le même dernier jour de commande"
+    iso = jours.pop()
+    a, m, j = (int(x) for x in iso.split("-"))
+    return iso, f"{j} {MOIS_FR[m]} {a}"
+
 def duo_formules():
-    """Les trois formules de l'offre, calculées depuis les tarifs des bûches : (texte, prix Duo, prix de la carte)."""
-    buches = [p for p in PRODUITS if p.get("paiement_direct") and p["mode"] == "taille"]
+    """Les trois formules de l'offre, calculées depuis les tarifs des bûches :
+    (texte, prix Duo, prix des mêmes bûches à l'unité, détail de ce prix, pourcentage)."""
+    buches = duo_buches()
     tailles = {c: (pour, prix) for c, _, pour, prix in buches[0]["tailles"]}
     for p in buches:   # l'offre annonce un seul tarif par taille : les bûches doivent avoir les mêmes prix
         assert {c: (pour, prix) for c, _, pour, prix in p["tailles"]} == tailles, "Offre Duo : les bûches n'ont pas toutes les mêmes tailles et prix"
@@ -239,20 +253,32 @@ def duo_formules():
             plein = tailles[c1][1] + tailles[c2][1]
             duo = plein - DUO["remises"][c1] - DUO["remises"][c2]
             texte = f"2 bûches de {tailles[c1][0]}" if c1 == c2 else f"1 bûche de {tailles[c1][0]} + 1 bûche de {tailles[c2][0]}"
+            detail = f"2 × {euros(tailles[c1][1])}" if c1 == c2 else f"{euros(tailles[c1][1])} + {euros(tailles[c2][1])}"
             pc = f"{(plein - duo) * 100 / plein:.1f}".replace(".", ",")
-            out.append((texte, euros(duo), euros(plein), pc))
+            out.append((texte, euros(duo), euros(plein), detail, pc))
     return out
 
 def duo_bloc(titre="h2", lien_carte=""):
-    """L'encart de l'offre (accueil et fiches des bûches) ; vide quand l'offre est éteinte."""
+    """L'encart de l'offre (accueil et fiches des bûches) ; vide quand l'offre est éteinte. Le prix comparé est celui des mêmes
+    bûches achetées à l'unité, écrit sous chaque tarif, sur sa propre ligne (audit n° 17, C17-04 ; lisible sur un téléphone de 320 px).
+    data-jusqua : après ce jour, site.js retire l'encart."""
     if not DUO["actif"]: return ""
-    li = "".join(f"<li>{E(t)} : <b>{E(d)}</b> au lieu de {E(pl)} <span>(−{pc} %)</span></li>" for t, d, pl, pc in duo_formules())
+    iso, clair = duo_jusqua()
+    ins = lambda s: E(s).replace(" €", "\u00a0€").replace(" × ", "\u00a0×\u00a0")   # jamais de retour à la ligne entre un montant et son « € » (téléphone)
+    li = "".join(f'<li>{ins(t)} : <b>{ins(d)}</b> <span class="ref">au lieu de {ins(pl)} à l’unité ({ins(det)}), soit\u00a0−{pc}\u00a0%</span></li>' for t, d, pl, det, pc in duo_formules())
     bouton = f'<a class="bouton" href="{lien_carte}">Voir les bûches</a>' if lien_carte else ""
-    return f'''<div class="offre-duo"><{titre} class="etiquette">{E(DUO["titre"])}</{titre}>
+    return f'''<div class="offre-duo" data-jusqua="{iso}"><{titre} class="etiquette">{E(DUO["titre"])}</{titre}>
  <p>{E(DUO["texte"])}</p>
  <ul>{li}</ul>
  <p>{E(DUO["fin"])}</p>
- <p class="petit">{E(DUO["petit"])}</p>{bouton}</div>'''
+ <p class="petit">{E(DUO["petit"].format(jusqua=clair))}</p>{bouton}</div>'''
+
+def duo_phrases():
+    """L'offre en phrases, pour les Conditions de commande et les Questions fréquentes (audit n° 17, C17-04) : (prix, règle des paires)."""
+    f = duo_formules()
+    prix = " ; ".join(f"{d} au lieu de {pl} pour {t[0].lower() + t[1:]}" for t, d, pl, _, _ in f)
+    prix = prix.replace("pour 2 bûches", "pour deux bûches").replace("pour 1 bûche de ", "pour une bûche de ").replace(" + 1 bûche de ", " et une de ")
+    return prix
 
 # ---------- Accueil ----------
 def accueil(prof=0):
@@ -278,7 +304,7 @@ def accueil(prof=0):
  <div>{img("professionnels-desserts", prof, "Assortiment de desserts : tarte aux fruits à coque, pâtisseries individuelles et gâteau aux carottes", "(min-width: 860px) 45vw, 100vw", grand="professionnels-final-grand.webp", petit="professionnels-final-600.webp")}</div>
 </div></section>'''
     # Offre Duo de bûches (DUO, donnees.py), juste sous la carte
-    duo = f'<section class="bloc" id="offre-duo" aria-label="{E(DUO["titre"])}"><div class="large">{duo_bloc("h2", "#carte")}</div></section>\n' if DUO["actif"] else ""
+    duo = f'<section class="bloc" id="offre-duo" data-jusqua="{duo_jusqua()[0]}" aria-label="{E(DUO["titre"])}"><div class="large">{duo_bloc("h2", "#carte")}</div></section>\n' if DUO["actif"] else ""
     # Bûches de Noël (NOEL, donnees.py) : la section n'existe que si elle est allumée
     noel = ""
     if NOEL["actif"]:
@@ -658,8 +684,19 @@ def legale(slug, titre, desc, sections, maj="3 novembre 2026"):
                 jsonld=dict({"@context": "https://schema.org"}, **fil_ld((titre, slug + "/"))))
 
 # ---------- Questions fréquentes (08/11/2026) : réponses courtes que les moteurs et les assistants IA peuvent citer ----------
+def faq():
+    """Les questions fréquentes, avec celle de l'offre Duo de bûches tant qu'elle est allumée (audit n° 17, C17-04), après « Comment payer ? »."""
+    if not DUO["actif"]: return FAQ
+    duo = ("Comment fonctionne l’offre Duo de bûches ?",
+           f"Jusqu’au {duo_jusqua()[1]} inclus, deux bûches commandées ensemble coûtent moins cher que les mêmes bûches achetées à l’unité : {duo_phrases()}. "
+           "Les parfums sont au choix. L’offre vaut par paire : avec trois bûches, deux sont en duo et la troisième reste à son prix à l’unité. "
+           "La remise s’applique toute seule dans votre demande sur le site, et pour une commande par téléphone.")
+    i = next((n + 1 for n, (q, _) in enumerate(FAQ) if q == "Comment payer ?"), len(FAQ))
+    return FAQ[:i] + [duo] + FAQ[i:]
+
 def questions():
     prof = 1
+    FAQ = faq()
     items = "".join(f'<h2 class="sous-titre">{E(q)}</h2><p>{E(r)}</p>' for q, r in FAQ)
     corps = f'''<section class="bloc premier" aria-labelledby="t-faq"><div class="etroit texte-long">
  <h1 class="titre" id="t-faq">Questions fréquentes</h1>{items}
@@ -734,7 +771,9 @@ CONDITIONS = [
  ("1. La demande", ["Le formulaire du site envoie une demande sans engagement. Elle ne vaut ni commande ni réservation d'un créneau.",
    "Lorsque le site le propose, les gâteaux de la carte commandés sans personnalisation peuvent aussi se réserver en payant en ligne ; s'ils comprennent une bûche de Noël, la commande se réserve seulement ainsi. Le client vérifie le récapitulatif (gâteaux, prix TTC total, jour et plage horaire du retrait), accepte les présentes conditions et touche « Réserver et payer ». La commande est conclue dès que le paiement est reçu ; un email la confirme et vaut reçu. Si le paiement n'aboutit pas, rien n'est débité et la commande redevient une demande sans engagement."]),
  ("2. La proposition et l'acceptation", ["Madame Cho répond sous 24 heures par une proposition écrite : gâteaux, tailles, personnalisation, prix TTC total, jour et plage horaire du retrait. Le client l'accepte par écrit (réponse à l'email ou message) ; la commande est conclue quand Madame Cho la confirme par écrit."]),
- ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]),
+ ("3. Les prix", ["Les prix sont indiqués en euros TTC. Le prix de la carte est celui de la proposition ; une personnalisation au-delà de la plaque en chocolat (comprise) est chiffrée dans la proposition."]
+   # Offre Duo de bûches (DUO, donnees.py ; audit n° 17, C17-04) : ses conditions, tant qu'elle est allumée
+   + ([f"Offre Duo de bûches de Noël, pour toute commande passée jusqu’au {duo_jusqua()[1]} inclus, sur le site comme par téléphone : deux bûches commandées ensemble coûtent moins cher que les mêmes bûches achetées à l’unité, soit {duo_phrases()}. Les parfums se choisissent librement. L’offre vaut par paire : avec un nombre impair de bûches, une seule reste à son prix à l’unité, la plus petite quand les tailles diffèrent. La remise figure sur le récapitulatif de la commande, avant le paiement."] if DUO["actif"] else [])),
  ("4. Le retrait", [f"Pas de livraison : la commande est retirée au {E(ADRESSE)}, du lundi au samedi de 9 h à 19 h, sur la plage horaire convenue (pas de retrait le dimanche, sauf cas particulier convenu par téléphone). Le 24 décembre : retrait de 9 h à midi. Le client vérifie sa commande au retrait."]),
  ("5. Le paiement", ["Au retrait, par carte bancaire, virement ou espèces. Aucun acompte n'est demandé.",
    "Pour une commande réservée en payant en ligne (article 1), le client paie le prix total au moment de réserver, par carte bancaire, Apple Pay ou Google Pay. Le paiement est sécurisé par Stripe, le prestataire de paiement de Madame Cho ; Madame Cho ne voit jamais les données de la carte. Un email confirme le paiement et vaut reçu ; une facture est envoyée sur simple demande.",
@@ -892,7 +931,7 @@ def catalogue():
             d.update(unite=p["unite"], minimum=p["minimum"], pas=p["pas"])
         if p.get("saison"): d["saison"] = p["saison"]
         # Offre Duo de bûches (DUO, donnees.py) : les bûches comptent pour l'offre, payables en ligne ou non
-        if DUO["actif"] and p.get("paiement_direct") and p["mode"] == "taille": d["duo"] = True
+        if DUO["actif"] and p in duo_buches(): d["duo"] = True
         # Paiement en ligne (spécification 012, avenant du 09/12/2026, décision d'Olivier : « on fait tout ce qu'on avait dit ») : toute
         # fiche de la carte se paie en ligne si ses allergènes et sa conservation sont remplis (information du consommateur avant l'achat,
         # règlement INCO). Les bûches (paiement_direct) se réservent SEULEMENT en payant, et comptent dans le nombre de bûches par jour.
@@ -909,7 +948,9 @@ def catalogue():
             "envies": {c: {k: v for k, v in e.items() if k != "evenement"} for c, e in ENVIES.items()},
             "connu": dict(CONNU),
             # Offre Duo de bûches : la remise par bûche d'une paire, en centimes, selon la taille (vide : pas d'offre)
-            "duo": dict(DUO["remises"]) if DUO["actif"] else {}}
+            "duo": dict(DUO["remises"]) if DUO["actif"] else {},
+            # … et son dernier jour (AAAA-MM-JJ, heure de Paris) : ensuite, plus de remise pour une nouvelle commande, sans rien régénérer
+            "duoFin": duo_jusqua()[0] if DUO["actif"] else ""}
 
 def catalogue_gestion():
     """Carte pour l'espace de gestion : la même, plus les textes publics des fiches (comparaison des allergènes, R-39)."""
@@ -1064,6 +1105,8 @@ if EN_LIGNE:
               f"- Téléphone : {TEL} ; e-mail : {EMAIL} ; Instagram : {INSTAGRAM}",
               f"- Comment commander : demande en ligne sur {SITE}ma-demande/ (réponse sous 24 heures avec une proposition écrite), ou par téléphone."]
     lignes += [f"- {t} : {x}" for t, x in PRATIQUE if t != "Conservation"]
+    if DUO["actif"]:   # audit n° 17, C17-04 : l'offre et ses conditions, tant qu'elle est allumée
+        lignes.append(f"- {DUO['titre']}, pour toute commande passée jusqu’au {duo_jusqua()[1]} inclus : deux bûches commandées ensemble coûtent moins cher que les mêmes bûches à l’unité, soit {duo_phrases().replace(' ; ', ', ')}. Parfums au choix ; l’offre vaut par paire de bûches.")
     lignes += ["", "## La carte", ""]
     for p in CARTE:
         lignes.append(f"- [{p['nom']}]({SITE}carte/{p['id']}/) : {p['court']} {p.get('carte_pour', '')}, {p.get('carte_prix', '')}. Allergènes : {p['allergenes']}".replace(" , ", " ").replace(", .", "."))

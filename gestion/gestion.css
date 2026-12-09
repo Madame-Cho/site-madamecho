@@ -264,6 +264,15 @@ pre.corps,.essai-email pre,.cle-miroir pre{white-space:pre-wrap;font:400 14px/1.
 .tableau td:last-child,.tableau th:last-child{padding-right:0}
 .defile{overflow-x:auto}
 .lignes-cmd td:first-child{white-space:nowrap;width:1%}
+/* Le montant avant d'enregistrer, dans « Modifier la commande » et « Nouvelle commande » (audit n° 17, C17-02) */
+.apercu-montant{margin:0 0 14px;padding:10px 14px;background:var(--ivoire,#f7f3ec);border-radius:10px}
+.apercu-montant .lignes-cmd{margin:0}
+.apercu-montant .lignes-cmd td:first-child{white-space:normal;width:auto}
+.apercu-montant .lignes-cmd td{padding:4px 0;border:0}
+.apercu-montant tr.avant td{color:var(--doux)}
+.apercu-montant tr.montant td{font-weight:600;border-top:1px solid var(--ligne,#ddd3c6);padding-top:8px}
+.apercu-montant p{margin:10px 0 0}
+.apercu-montant p.aide{font-size:14px}
 .actions-ligne{width:1%;white-space:nowrap}
 .puces li{position:relative;padding-left:16px;margin:4px 0}
 .puces li::before{content:"";position:absolute;left:2px;top:.65em;width:5px;height:5px;border-radius:50%;background:var(--fort)}

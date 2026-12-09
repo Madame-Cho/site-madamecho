@@ -106,6 +106,25 @@ rien gardé à l'annulation, reçu automatique) restent.
   Youngmi dans la gestion.
 - Audit par le ChatGPT d'Olivier demandé à la fin (P-26), avant toute publication (R-19).
 
+### Session 2026-12-09, audit n° 17 de l'offre Duo (Olivier : « je te fais confiance sur la prise en compte des constats »)
+
+- Six constats du ChatGPT d'Olivier, vérifiés un par un dans le code : cinq justes, corrigés avant
+  toute publication ; le sixième (débordement des fiches à 320 et 390 px) ne se reproduit pas
+  (mesures à 320, 390, 768 et 1024 px : aucun défilement de côté, l'encart tient dans l'écran).
+- C17-01 (une modification sans rapport recalculait la remise avec l'offre du moment) : chaque
+  commande garde sa propre règle (FR-023a). Choix fait pour Olivier : une commande sans règle
+  (passée avant l'offre) ne la prend que si ses bûches sont commandées ou changées pendant l'offre ;
+  une commande passée pendant l'offre garde sa règle après le 21 décembre, même avec une seule bûche
+  (une deuxième bûche ajoutée plus tard forme un duo). Youngmi garde la main par le prix final.
+- C17-02 (rien ne montrait l'effet de l'offre avant d'enregistrer) : aperçu du montant dans la
+  gestion et sur la carte de l'assistant (FR-023c).
+- C17-03 (ligne de l'offre cachée par une ligne HT) et C17-05 (chiffres par gâteau au plein tarif) :
+  FR-023d.
+- C17-04 (prix comparé à dire en clair, cas impair, date, téléphone) : l'encart, les Conditions de
+  commande et les Questions le disent (FR-023b et FR-023d). Le prix comparé est celui des mêmes
+  bûches achetées à l'unité, en vigueur, pas un ancien prix : l'audit ne retient pas la règle des
+  30 jours des annonces de réduction de prix.
+
 ### Choix faits pour Olivier (à valider avec le code, P-26 puis R-19)
 
 - Une bûche réservée sans paiement abouti (client qui abandonne, carte refusée) n'est pas réservée :
@@ -333,20 +352,52 @@ commande est payée, annulée, retirée, sous le minimum, ou l'interrupteur éte
   adresse ; « Reprendre le paiement » ramène à la même page de Stripe tant qu'elle est ouverte.
 - **FR-016**: Stripe injoignable ou qui refuse : rien n'est créé ni débité, la page le dit et la même
   demande peut partir sans payer ; la dernière erreur de Stripe est montrée dans Paramètres.
-- **FR-023** (offre Duo de bûches, 2026-12-09): `DUO` de `.sources/donnees.py` porte l'offre (allumée
-  ou éteinte, remise par bûche d'une paire selon la taille, textes de Youngmi). Le catalogue généré
-  la donne au panier (`site.js`), à `envoyer.php` et à la gestion (`remise_duo`), qui font le même
-  calcul : les bûches, tous parfums confondus, vont par deux ; en nombre impair, la bûche laissée
-  au plein tarif est celle dont la remise est la plus petite. Les lignes gardent le prix de la
-  carte ; la remise est une ligne « Offre Duo de bûches » et le total est le total remisé : sur
-  l'accueil et les fiches des bûches (les trois tarifs, calculés depuis les prix de la carte), dans
-  le panier, dans le récapitulatif avant de payer, dans le total vu et accepté (FR de l'audit n° 11),
-  dans le mail à Madame Cho, dans la commande de la gestion (total des lignes), dans les mails de
+- **FR-023** (offre Duo de bûches, 2026-12-09 ; revue après l'audit n° 17): `DUO` de
+  `.sources/donnees.py` porte l'offre (allumée ou éteinte, remise par bûche d'une paire selon la
+  taille, textes de Youngmi). Le catalogue généré donne la remise par taille (`duo`), les bûches
+  concernées et le dernier jour de l'offre (`duoFin` : le dernier jour de commande des bûches).
+  Les bûches, tous parfums confondus, vont par deux ; en nombre impair, la bûche laissée au plein
+  tarif est celle dont la remise est la plus petite. Les lignes gardent le prix de la carte ; la
+  remise est une ligne « Offre Duo de bûches » et le total est le total remisé : sur l'accueil et
+  les fiches des bûches (les trois tarifs, calculés depuis les prix de la carte), dans le panier,
+  dans le récapitulatif avant de payer, dans le total vu et accepté (FR de l'audit n° 11), dans le
+  mail à Madame Cho, dans la commande de la gestion (total des gâteaux), dans les mails de
   proposition, de confirmation et le reçu tant que le prix final est ce total. Chez Stripe, qui
   n'accepte pas de ligne négative, les bûches d'une paire partent à leur prix remisé, sur une ligne
-  « (offre Duo) », et le total annoncé par Stripe doit être le total remisé. Une commande de la
-  gamme pro (lignes HT) n'a jamais la remise. Éteindre l'offre (`actif=False`) puis régénérer la
-  retire partout ; les commandes déjà enregistrées gardent leur total.
+  « (offre Duo) », et le total annoncé par Stripe doit être le total remisé. Une ligne de la gamme
+  pro (HT) ne compte jamais pour l'offre. Éteindre l'offre (`actif=False`) puis régénérer la retire
+  du site et des nouvelles commandes.
+- **FR-023a** (la règle est gardée avec la commande, C17-01): chaque commande garde la règle de
+  l'offre qui vaut pour elle (`commandes.duo` : « produit|taille » et remise par bûche d'une paire ;
+  vide : pas d'offre). Le site envoie à la gestion la règle qu'il a appliquée au total montré au
+  client ; une commande saisie dans la gestion prend la règle du jour ; une reprise de données n'en
+  a pas. Une commande qui a sa règle la garde quoi qu'on change et quoi que devienne le catalogue
+  (offre finie ou éteinte) : son total suit ses propres bûches (une bûche retirée d'une paire
+  enlève la remise, la remettre la rend). Une commande sans règle ne la prend que si ses bûches
+  sont commandées ou changées pendant l'offre : une plaque, une date ou un autre gâteau modifiés
+  ne donnent ni ne retirent jamais de remise. Un prix final fixé à la main ne suit jamais le
+  total des gâteaux. Un seul calcul dans la gestion (`remise_duo_par_ligne`) donne le total, les
+  lignes envoyées à Stripe et les montants par gâteau.
+- **FR-023b** (fin de l'offre, C17-04): après `duoFin`, heure de Paris, plus de remise pour une
+  nouvelle demande (panier, `envoyer.php`, règle du jour de la gestion) et l'encart n'est plus
+  montré. Un panier ouvert avant et envoyé après est refusé avec le nouveau total, comme tout
+  prix changé entre l'affichage et l'envoi.
+- **FR-023c** (le montant avant d'enregistrer, C17-02): « Nouvelle commande » et « Modifier la
+  commande » montrent, avant d'enregistrer, les gâteaux au prix à l'unité, l'offre, le total des
+  gâteaux, le prix final fixé et le montant de la commande, avec le montant d'avant pour une
+  commande qui existe. Le calcul est celui de l'enregistrement (`commande_montants_apres`), refait
+  par la gestion à chaque changement d'un gâteau, d'une quantité ou du prix final ; le bouton
+  d'enregistrement attend qu'il soit à jour, et une phrase le dit quand la gestion ne répond pas.
+  Phrases d'attention : l'offre ne s'applique plus, le prix final ne suit pas le total, commande
+  passée avant l'offre, commande déjà payée. La carte d'une commande créée ou modifiée par
+  l'assistant porte les mêmes lignes de montant. Manuel et « Quoi de neuf » à jour, en français
+  et en coréen.
+- **FR-023d** (affichage et chiffres, C17-03, C17-04, C17-05): la ligne « Offre Duo de bûches » se
+  voit aussi sur une commande qui a une ligne HT. L'encart dit le prix comparé (les mêmes bûches
+  achetées à l'unité, avec le détail du calcul), la règle des paires, le téléphone et la date ; les
+  Conditions de commande (« 3. Les prix ») et les Questions fréquentes portent l'offre. Les
+  statistiques par gâteau, les ventes d'un gâteau, les volumes et le HT d'une commande sont nets
+  de la remise, laissée sur les bûches (jamais répartie sur un autre gâteau ni un autre taux de TVA).
 
 ### Temps 1, rembourser, compter
 

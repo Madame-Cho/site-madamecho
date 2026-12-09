@@ -398,6 +398,19 @@ Au 4 avenue du Château, 92190 Meudon | 4 avenue du Château, 92190 Meudon
 Total indicatif (prix de la carte) | 참고 합계 (메뉴 가격)
 Total des lignes | 항목 합계
 Offre Duo de bûches | 뷔슈 듀오 할인
+Montant avant ce changement | 변경 전 금액
+Gâteaux au prix à l'unité | 케이크 정가 합계
+aucune | 없음
+Total des gâteaux | 케이크 합계
+Prix final fixé | 정한 최종 가격
+Montant de la commande | 주문 금액
+Le montant s'affiche ici dès qu'un gâteau est choisi. | 케이크를 고르면 여기에 금액이 나와요.
+Le prix final ne suit pas le total des gâteaux : le client paie le prix final. Changez-le, ou videz-le pour reprendre le total. | 최종 가격은 케이크 합계를 따라 바뀌지 않아요. 고객은 최종 가격을 내요. 최종 가격을 고치거나, 비워서 합계를 다시 쓰세요.
+L'offre Duo ne s'applique plus : il faut deux bûches. | 듀오 할인이 더 이상 적용되지 않아요. 뷔슈가 두 개 있어야 해요.
+L'offre Duo change avec les bûches de la commande. | 주문의 뷔슈가 바뀌어서 듀오 할인도 바뀌어요.
+Commande passée avant l'offre Duo : son prix ne change pas tout seul. Pour accorder l'offre, écrivez le prix final. | 듀오 할인 전에 받은 주문이라 가격이 저절로 바뀌지 않아요. 할인을 해 주려면 최종 가격을 적으세요.
+Cette commande est déjà payée : la différence est à voir avec le client. | 이미 결제된 주문이에요. 차액은 고객과 정해야 해요.
+(dans le total des gâteaux, pas dans le prix final que vous avez fixé) | (케이크 합계에는 들어 있고, 정한 최종 가격에는 들어 있지 않아요)
 Total indicatif | 참고 합계
 Gâteau personnalisé | 맞춤 케이크
 Demande d'un professionnel | 업체 요청
@@ -2237,6 +2250,8 @@ Paiement en ligne : « Réserver et payer » allumé | 온라인 결제: « Rés
 Paiement en ligne : « Réserver et payer » éteint | 온라인 결제: « Réserver et payer » 끔
 Paiement en ligne : bouton « Payer en ligne » du mail de confirmation allumé | 온라인 결제: 확정 이메일의 « Payer en ligne » 버튼 켬
 Paiement en ligne : bouton « Payer en ligne » du mail de confirmation éteint | 온라인 결제: 확정 이메일의 « Payer en ligne » 버튼 끔
+L'offre Duo de bûches | 뷔슈 듀오 할인
+Le site annonce votre offre Duo de bûches, sur l'accueil et sur les deux fiches : 78 € les deux bûches 5–6 personnes, 88 € une de chaque taille, 98 € les deux bûches 7–8 personnes, parfums au choix, pour les commandes passées jusqu'au 21 décembre inclus. La remise se fait toute seule, sur le site comme dans la gestion pour une commande notée par téléphone : elle apparaît sur la commande, dans les mails au client et sur la page de paiement. Dans « Nouvelle commande » et « Modifier la commande », le cadre « Montant » montre maintenant le montant avant d'enregistrer. Une commande garde l'offre du jour où elle a été passée. | 사이트 첫 화면과 뷔슈 두 페이지에 뷔슈 듀오 할인이 나와요: 5–6인용 뷔슈 두 개 78 €, 크기별로 하나씩 88 €, 7–8인용 뷔슈 두 개 98 €, 맛은 자유롭게 고를 수 있고, 12월 21일까지 받은 주문에 적용돼요. 할인은 사이트에서도, 전화로 받아 관리에 적은 주문에서도 자동으로 들어가요. 주문 화면, 고객에게 가는 이메일, 결제 페이지에 나와요. ‘새 주문’과 ‘주문 수정’에서는 이제 ‘금액’ 칸이 저장하기 전에 금액을 보여 줘요. 주문은 받은 날의 할인을 그대로 가져가요.
 Le paiement en ligne | 온라인 결제
 Les clients peuvent payer en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Sur le site, les gâteaux de la carte, sans personnalisation, se réservent en payant : la commande arrive déjà confirmée et payée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Une commande avec une bûche se réserve seulement ainsi ; vous choisissez le nombre de bûches au plus par jour. Quand vous confirmez une autre commande, le mail de confirmation peut porter un bouton « Payer en ligne » (case cochée d'office). Le paiement en ligne reste éteint tant qu'il n'est pas allumé dans Paramètres › Paiement en ligne. | 고객이 Stripe로 온라인 결제(카드, Apple Pay, Google Pay)를 할 수 있어요. 사이트에서는 맞춤 내용 없는 메뉴의 케이크를 결제하면서 예약해요. 주문은 시간대와 함께 이미 확정·결제된 상태로 들어오고, 고객은 영수증이 되는 확정 이메일을 자동으로 받아요. 답장할 것은 없어요. 뷔슈가 든 주문은 이렇게만 예약되고, 하루 최대 뷔슈 수는 직접 정해요. 다른 주문을 확정할 때는 확정 이메일에 « Payer en ligne » 버튼을 넣을 수 있어요(미리 체크되어 있어요). 온라인 결제는 설정 › 온라인 결제에서 켜기 전까지 꺼져 있어요.
 # Historique de la spécification 006 (liens de paiement de Qonto, jamais allumés) : textes gardés pour les événements déjà écrits
@@ -2355,7 +2370,7 @@ function coreen_relatif(string $s): ?string {
 /** « heure du retrait : 09 h 00 → 10 h 00 ; gâteaux » (bandeau après « Modifier la commande ») → coréen ; null si un morceau est inconnu. */
 function coreen_modifs(string $s): ?string {
     $noms = ['jour du retrait' => '픽업 날짜', 'heure du retrait' => '픽업 시간', 'moment' => '시간대', 'plage' => '픽업 시간대', 'mode' => '방식', 'prix final' => '최종 가격', 'acompte' => '선금',
-             'gâteaux' => '케이크', 'gâteau personnalisé' => '맞춤 케이크', 'demande du professionnel' => '업체 요청', 'canal' => '경로', 'type' => '종류', 'facture' => '청구서', 'moyen de paiement' => '결제 수단',
+             'total des gâteaux' => '케이크 합계', 'gâteaux' => '케이크', 'gâteau personnalisé' => '맞춤 케이크', 'demande du professionnel' => '업체 요청', 'canal' => '경로', 'type' => '종류', 'facture' => '청구서', 'moyen de paiement' => '결제 수단',
              'vous a connue par' => '알게 된 경로'];
     $val = function (string $v): ?string {
         if ($v === 'aucun' || $v === 'aucune') return '없음';

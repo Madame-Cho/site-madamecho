@@ -18,6 +18,10 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
    du client, son bouton touché avec la politique de sécurité du site en ligne et la page
    intermédiaire (60 vérifications).
 3. `node coreen-verif.js <dossier>` avec les serveurs lancés : relevé des pages en coréen.
+4. `bash lancer-duo.sh <dossier de travail> <dossier des captures>`, juste après `lancer.sh` : l'offre
+   Duo de bûches dans le navigateur (75 vérifications depuis l'audit n° 17 : encart, Conditions,
+   Questions, 320 à 1024 px, fin de l'offre, gestion en français et en coréen, aperçu du montant).
+   `lancer.sh` passe 300 vérifications depuis l'audit n° 17, dont l'offre après sa fin.
 
 | # | Scénario | Attendu |
 | --- | --- | --- |
@@ -42,6 +46,9 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 | 18 | Lien du mail : « Changer le lien » ; 8e jour après le retrait | ancien lien 404, page de Stripe ouverte fermée, nouveau lien valable ; 404 |
 | 19 | Lien du mail : payée puis annulée ; paiement fini mais pas encore « payé » ; Stripe muet à la relecture | remboursement à venir puis fait ; « Paiement en cours de vérification », sans bouton « Payer » |
 | 20 | Bouton touché avec la politique de sécurité du site en ligne | la page de Stripe s'ouvre ; aucun référent vers Stripe ; retour arrière sur la page « Payer » |
+| 21 | Offre Duo : deux bûches, parfums au choix ; trois bûches | 78, 88 ou 98 € ; ligne « Offre Duo de bûches » ; chez Stripe, lignes « (offre Duo) » ; trois bûches : un duo et une bûche à son prix |
+| 22 | Offre Duo, commande modifiée dans la gestion : plaque, date, autre gâteau ; bûche retirée | le prix ne bouge pas ; la remise part, l'aperçu le dit avant d'enregistrer |
+| 23 | Offre Duo : commande passée avant l'offre ; après le 21 décembre ; offre éteinte | pas de remise tant que ses bûches ne changent pas ; plus de remise pour une nouvelle commande, encart retiré ; une commande passée avec l'offre garde son prix |
 
 ## Mise en service, dans l'ordre
 
@@ -83,6 +90,9 @@ Les scripts sont dans les fichiers du projet, hors dépôt : `madame-cho/clients
 
 ## Après
 
+- Offre Duo de bûches : après les fêtes, passer `DUO["actif"]` à `False` dans `.sources/donnees.py`,
+  régénérer et publier sur feu vert. Dès le 22 décembre, le site ne montre déjà plus l'encart et
+  n'applique plus la remise ; les commandes passées avec l'offre gardent leur règle et leur prix.
 - Le premier versement de Stripe arrive sur le compte du Crédit Mutuel, que la gestion lit à travers
   Qonto (lien à renouveler tous les 6 mois dans Qonto) ; libellé « STRIPE » : vérifier qu'il
   est reconnu dans le rapprochement et les Statistiques (« Versé par Stripe »).

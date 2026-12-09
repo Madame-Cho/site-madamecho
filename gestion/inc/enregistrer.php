@@ -22,6 +22,8 @@ require_once __DIR__ . '/push.php';     // la notification « Nouvelle demande �
  * « instagram bio » par le lien de la page Instagram), depuis (facultatif : le bouton de l'accueil par lequel la demande a commencé, en clair),
  * connu (facultatif : la réponse à « Comment avez-vous connu Madame Cho ? », un code de CONNU_PAR), paiement (facultatif : true pour une
  * réservation que le client paie en ligne tout de suite, spécifications 006 et 012 : notée « paiement en ligne en cours »).
+ * duo (facultatif) : la règle de l'offre Duo de bûches que le formulaire a appliquée au total montré au client ([« produit|taille » =>
+ * centimes], [] sans offre) ; elle est gardée avec la commande (audit n° 17, C17-01). Absente (ancienne page d'envoi) : la règle du jour.
  * Renvoie le numéro interne de la commande (0 : rien d'enregistré).
  * Ne fait rien tant que l'espace n'est pas ouvert, ni avant que l'enregistrement soit activé dans Paramètres (mise en ligne en deux temps).
  */
@@ -54,7 +56,8 @@ function enregistrer_demande(array $d): int {
         $type = $d['pro'] ? 'pro' : (($d['perso'] !== '' || !$lignes) ? 'perso' : 'carte');
         $id = commande_creer(['reference' => $d['ref'], 'client_id' => $cid, 'canal' => $canal, 'type' => $type,
                               'retrait_date' => $d['date'], 'retrait_moment' => (string)($d['plage'] ?? $d['moment'] ?? ''), 'lignes' => $lignes,
-                              'perso' => (string)$d['perso'], 'besoin' => (string)$d['besoin'], 'recue_le' => $quand, 'connu' => $connu,
+                              'perso' => (string)$d['perso'], 'besoin' => (string)$d['besoin'], 'recue_le' => $quand, 'connu' => $connu]
+                             + (is_array($d['duo'] ?? null) ? ['duo' => $d['duo']] : []) + [
                               'origine' => (!empty($d['paiement']) ? 'Réservée sur le site, paiement en ligne en cours' : 'Demande envoyée par le formulaire du site') . ($qr ? ' après un scan du QR code' . ($support !== '' ? ' (' . $support . ')' : '') : ($insta ? ' après une arrivée par le lien de la page Instagram' : ''))
                                          . ($depuis !== '' ? ', commencée par ' . $depuis : ''), 'auteur' => 'site']);
         $pdo->commit();

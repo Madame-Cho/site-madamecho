@@ -355,14 +355,19 @@ SEO_PRODUITS["buche-chocolat-noisette"] = ("Bûche chocolat-noisette à Meudon",
 # dès que des bûches sont commandées par deux, chaque bûche d'une paire coûte moins cher : « remises » donne la remise par bûche,
 # en centimes, selon la taille (18 cm : 3 € ; 24 cm : 5 €). Soit 78 € au lieu de 84 €, 88 € au lieu de 96 €, 98 € au lieu de 108 €.
 # Les parfums se mélangent ; la remise va par paire (4 bûches : 2 duos ; 3 bûches : 1 duo, la bûche seule au plein tarif est celle
-# dont la remise serait la plus petite) ; elle vaut jusqu'à la dernière commande de bûches (21 décembre), sur le site comme pour une
-# commande notée dans la gestion (téléphone, virement). Le panier, envoyer.php et la gestion font le même calcul.
-# actif=False éteint l'offre partout (textes, panier, gestion) à la génération suivante.
+# dont la remise serait la plus petite) ; elle vaut jusqu'au dernier jour de commande des bûches (« cloture » de leur saison,
+# le 21 décembre 2026 : gen.py lit cette date, elle n'est écrite nulle part ailleurs), sur le site comme pour une commande notée
+# dans la gestion (téléphone, virement). Le panier, envoyer.php et la gestion font le même calcul.
+# Audit n° 17 (09/12/2026) : le prix comparé est dit en toutes lettres (celui des mêmes bûches à l'unité), avec la règle des paires,
+# le dernier jour et le téléphone (C17-04) ; chaque commande garde la règle qui valait pour elle (C17-01, gestion).
+# actif=False éteint l'offre pour les nouvelles commandes (textes, panier, gestion) à la génération suivante ; les commandes déjà
+# passées avec l'offre la gardent.
 DUO = dict(
  actif=True,
  remises={"18": 300, "24": 500},
  titre="Offre Duo de bûches",
  texte="Parce que les fêtes sont faites pour être partagées, profitez d’un tarif préférentiel en commandant vos bûches en duo.",
  fin="Deux fois plus de gourmandise à partager !",
- petit="Parfums au choix. La remise s’applique toute seule dans votre demande, pour toute commande passée jusqu’au 21 décembre.",
+ # {jusqua} : le dernier jour de l'offre, écrit par gen.py (duo_jusqua)
+ petit="Parfums au choix. L’offre vaut par paire de bûches : avec trois bûches, deux sont en duo et la troisième reste à son prix à l’unité. La remise s’applique toute seule, sur le site comme pour une commande par téléphone, pour toute commande passée jusqu’au {jusqua} inclus.",
 )

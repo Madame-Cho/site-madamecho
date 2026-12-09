@@ -38,6 +38,15 @@ réel : prix payé devenu prix final, ligne « Stripe » dans « Montant et paie
 paiement discrète dans le reçu. Mode d'emploi, nouveautés et spécifications à jour ; l'assistant
 lit cette spécification.
 
+Offre Duo de bûches (demande de Youngmi du 2026-12-09, FR-023) : remise par paire de bûches, écrite
+une fois dans `.sources/donnees.py` (`DUO`) et portée par le catalogue (`duo`, `duoFin`, marque
+`duo` des produits) ; encart sur l'accueil et les deux fiches, panier du site, `envoyer.php`,
+gestion et lignes « (offre Duo) » chez Stripe. Audit n° 17 (même jour) : la règle appliquée est
+gardée avec la commande (colonne `commandes.duo`), l'offre s'arrête seule après le dernier jour de
+commande des bûches (`duoFin`), le montant se voit avant d'enregistrer (page `commande-montant`),
+un seul calcul dans la gestion (`remise_duo_par_ligne`) pour le total, Stripe, les statistiques et
+le hors taxe (FR-023a à FR-023d).
+
 ## Technical Context
 
 **Language/Version** : PHP 8 (OVH mutualisé), JavaScript sans bibliothèque, Python 3 pour la génération.
@@ -49,7 +58,10 @@ carte sur la page hébergée, sans enregistrement de domaine).
 **Storage** : SQLite, mêmes tables que la 006 (`liens_paiement`, `retenues`), nouvelles clés dans
 `parametres` (`stripe_cle`, `stripe_webhook_secret`, `stripe_erreur`, `paiement_direct_max_jour`) ;
 aucune migration des tables de la 006 ; une table ajoutée par l'audit n° 16, `payer_versions` (numéro
-du lien « Payer en ligne » de chaque commande, créée au premier accès, repère `schema_paiement` 2)
+du lien « Payer en ligne » de chaque commande, créée au premier accès, repère `schema_paiement` 2) ;
+une colonne ajoutée par l'audit n° 17, `commandes.duo` (la règle de l'offre Duo gardée avec la
+commande, texte JSON « produit|taille » → remise par bûche en centimes, vide sans offre ; ajoutée
+au premier accès par `duo_schema`, repère `schema_duo`, les commandes d'avant restent sans règle)
 ([contracts/stripe.md](./contracts/stripe.md)).
 
 **Testing** : faux Stripe local (API, page de paiement, notifications signées) ; 131 vérifications
@@ -76,12 +88,12 @@ dans le site, le client y part et en revient) ; tâche planifiée horaire exista
 | --- | --- | --- |
 | I. Dépôt public | Clé et secret gardés en base hors du dossier servi, jamais réaffichés ; essais sur données fictives et faux Stripe | OK |
 | II. Rien d'irréversible | Le code crée, relit et ferme des sessions, ne rembourse ni ne vire jamais ; confirmation et reçu automatiques = exceptions R-24 et R-01, inscrites au rulebook v0.52 (2026-12-07) | OK |
-| III. Produits | Prix recalculés depuis la carte ; montant annoncé par Stripe comparé avant d'envoyer le client ; fiche payable seulement avec allergènes et conservation | OK |
+| III. Produits | Prix recalculés depuis la carte ; montant annoncé par Stripe comparé avant d'envoyer le client ; fiche payable seulement avec allergènes et conservation ; prix de l'offre Duo donnés par Youngmi (mail du 2026-12-09), texte de l'encart à relire par elle (T059) | OK |
 | IV. Données personnelles | Envoyé à Stripe : référence, gâteaux, montant, email (site) ; référence et montant seulement (bouton du mail, audit n° 16) ; ni nom ni téléphone ; rien de la carte chez Madame Cho ; page « Payer » sans plaque ni personnalisation, lien personnel révocable ; Confidentialité à jour ; registre des traitements T12 mis à jour (2026-12-07 et 2026-12-09), relu par Olivier avant l'allumage | OK |
 | V. Simple et sobre | Stripe sans abonnement (1,5 % + 0,25 € par carte européenne) ; ligne « Outils digitaux » ajoutée (v0.52) | OK |
-| VI. Youngmi, téléphone, coréen | Textes dans `coreen.php`, mode d'emploi et « Quoi de neuf » FR/KO ; écrans vérifiés à 320 et 390 px | OK |
+| VI. Youngmi, téléphone, coréen | Textes dans `coreen.php`, mode d'emploi et « Quoi de neuf » FR/KO ; écrans vérifiés à 320 et 390 px, offre Duo aussi à 768 et 1024 px (audit n° 17, C17-06) | OK |
 | VII. Sources, régénération, preuves | Modifications dans `.sources/`, régénération, essais avant le feu vert | OK |
-| VIII. Écritures de l'IA | L'assistant lit l'état d'un paiement, ne crée ni ne ferme de session ; aucune IA n'a d'accès à Stripe | OK |
+| VIII. Écritures de l'IA | L'assistant lit l'état d'un paiement, ne crée ni ne ferme de session ; aucune IA n'a d'accès à Stripe ; la fiche de l'assistant montre le montant avant et après un changement de gâteaux, et une date changée ne recalcule aucun prix (règle de l'offre Duo gardée avec la commande, audit n° 17) | OK |
 
 ## Project Structure
 
@@ -109,7 +121,7 @@ specs/012-paiement-stripe-buches/
 
 **Structure Decision** : on garde le fichier et les tables de la 006 (aucune migration, noms de
 colonnes gardés, dette notée en FR-022) ; seul le prestataire change. L'audit n° 16 ajoute seulement
-la petite table `payer_versions`.
+la petite table `payer_versions`. L'audit n° 17 ajoute seulement la colonne `commandes.duo`.
 
 ## Phases (faites sur la branche)
 
@@ -128,6 +140,9 @@ la petite table `payer_versions`.
 8. Audit n° 16 (2026-12-09, « Tout corriger, bouton éteint ») : les 7 constats corrigés dans une
    version (C16-01 à C16-07), essais repassés avec les nouveaux cas, bouton du mail éteint jusqu'à
    la décision d'Olivier.
+9. Offre Duo de bûches (2026-12-09) puis audit n° 17 (« Tout corriger avant de publier ») : cinq
+   constats corrigés (C17-01 à C17-05), le sixième non reproduit et mesuré (C17-06), essais
+   repassés avec les nouveaux cas ([tasks.md](./tasks.md), phases 10 et 11).
 
 ## Ce qu'il faut hors du code
 
@@ -147,4 +162,5 @@ la petite table `payer_versions`.
 | Nombre de bûches par jour obligatoire | Seule garde contre trop de bûches un même jour sans Youngmi dans la boucle | Compter seulement les plages (ne dit rien de la production) |
 | Colonnes `qonto_*` qui gardent des identifiants Stripe | Aucune migration à quelques jours de Noël | Renommer les colonnes (migration et risque) |
 | Table `payer_versions` (audit n° 16) | Révoquer le lien « Payer en ligne » d'une seule commande | Changer le sel de toute la gestion (tous les liens et jetons tombent ; écarté par l'audit) |
+| Colonne `commandes.duo` (audit n° 17) | Une commande garde l'offre du jour où elle a été passée, même quand l'offre change ou s'arrête | Recalculer avec le catalogue du jour (le montant d'une commande déjà payée bougeait ; écarté par l'audit) |
 | Page intermédiaire avant Stripe (audit n° 16) | Le formulaire « Payer » ne peut pas être redirigé vers Stripe sous `form-action 'self'` dans Chrome | Élargir la politique de sécurité du site à Stripe (écarté par l'audit, sans besoin) |

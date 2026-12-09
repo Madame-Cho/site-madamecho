@@ -14,15 +14,15 @@ const TVA = [55 => '5,5 % (à emporter, consommation différée)', 100 => '10 % 
 function ventes_par_produit(string $depuis): array {
     $v = [];
     $tva = tva_produits();
-    foreach (lignes("SELECT k.lignes, k.type, c.type AS client_type FROM commandes k JOIN clients c ON c.id = k.client_id
+    foreach (lignes("SELECT k.lignes, k.duo, k.type, c.type AS client_type FROM commandes k JOIN clients c ON c.id = k.client_id
                      WHERE k.statut = 'remise' AND COALESCE(k.remise_le, k.recue_le) >= ?", [$depuis]) as $k) {
         $g = commande_est_pro($k) ? 'pro' : 'part';
-        foreach (json_decode($k['lignes'], true) ?: [] as $l) {
+        foreach (lignes_nettes($k) as $l) {   // montants nets de l'offre Duo de bûches (audit n° 17, C17-05)
             [$pid, $code] = array_pad(explode('|', (string)($l['v'] ?? '')), 2, '');
             if ($pid === '') continue;
             $q = (int)$l['q'];
             $v[$pid]['q'] = ($v[$pid]['q'] ?? 0) + $q;
-            $v[$pid]['ca'] = ($v[$pid]['ca'] ?? 0) + $q * (int)$l['prix'];
+            $v[$pid]['ca'] = ($v[$pid]['ca'] ?? 0) + $q * (int)$l['prix'] - (isset($l['ht']) ? 0 : (int)($l['duo'] ?? 0));
             $v[$pid]['variantes'][$code] = ($v[$pid]['variantes'][$code] ?? 0) + $q;
             $x = ligne_ht_ttc($l, $tva[$pid] ?? 55);
             $v[$pid][$g]['q'] = ($v[$pid][$g]['q'] ?? 0) + $q;

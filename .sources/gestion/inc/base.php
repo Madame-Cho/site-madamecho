@@ -205,6 +205,7 @@ function db(): PDO {
     $pdo->exec('PRAGMA busy_timeout=5000');
     gestion_schema($pdo);
     connu_schema($pdo);   // après les tables principales : la colonne s'ajoute à « commandes »
+    duo_schema($pdo);     // même principe : la règle de l'offre Duo de bûches gardée avec chaque commande (audit n° 17)
     return $pdo;
 }
 function gestion_schema(PDO $pdo): void {
@@ -396,6 +397,19 @@ function connu_schema(PDO $pdo): void {
         catch (\PDOException $e) { if (stripos($e->getMessage(), 'duplicate column') === false) throw $e; }   // deux pages ouvertes en même temps
     }
     $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_connu', '1')");
+}
+/** Offre Duo de bûches (décembre 2026, audit n° 17, C17-01) : une colonne de plus sur les commandes, « duo », la règle de l'offre qui
+ *  vaut pour la commande ([« produit|taille » => remise par bûche d'une paire, en centimes], en JSON ; vide : pas d'offre). Elle est
+ *  écrite à la création, ou quand les bûches d'une commande changent pendant l'offre (modele.php, duo_regle_apres), et ne dépend
+ *  plus ensuite du catalogue. Les commandes d'avant restent sans règle : leur prix ne bouge pas. Marqueur à part (schema_duo). */
+function duo_schema(PDO $pdo): void {
+    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_duo'")->fetchColumn() === '1') return;
+    $cols = array_column($pdo->query("PRAGMA table_info(commandes)")->fetchAll(PDO::FETCH_ASSOC), 'name');
+    if (!in_array('duo', $cols, true)) {
+        try { $pdo->exec("ALTER TABLE commandes ADD COLUMN duo TEXT NOT NULL DEFAULT ''"); }
+        catch (\PDOException $e) { if (stripos($e->getMessage(), 'duplicate column') === false) throw $e; }   // deux pages ouvertes en même temps
+    }
+    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_duo', '1')");
 }
 /** Les photos des clients (demande d'Olivier du 10/11/2026, inc/photos.php) : une table à part, marqueur schema_photos. */
 function photos_schema(PDO $pdo): void {

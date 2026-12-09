@@ -354,8 +354,36 @@ function lignes_normaliser(array $brut): array {
     }
     return $out;
 }
-/** Total TTC des lignes, offre Duo de bûches déduite ; pour la gamme pro, la TVA se calcule sur le total HT, comme sur une facture Qonto. */
-function lignes_total(array $lignes): int { return lignes_total_brut($lignes) - remise_duo($lignes); }
+/** Les lignes qu'un formulaire de commande envoie (« lignes[n][v|q|plaque] »), prêtes pour commande_creer et commande_modifier :
+ *  le même travail pour l'enregistrement, pour l'aperçu du montant et pour la carte d'une modification préparée par l'assistant
+ *  (audit n° 17, C17-02). $k : la commande modifiée (null pour une nouvelle). Une ligne hors carte reprise d'une ancienne commande est
+ *  gardée telle quelle. Un gâteau déjà dans la commande garde le prix et la TVA du jour où il a été commandé : changer la date ou la
+ *  quantité ne reprend jamais le prix actuel de la carte (audit n° 2 du 07/11, C2) ; seul un gâteau ajouté prend le prix de la carte. */
+function lignes_du_formulaire(mixed $poste, ?array $k): array {
+    $V = variantes_toutes(); $lignes = [];
+    foreach (is_array($poste) ? $poste : [] as $l) {
+        if (!is_array($l)) continue;
+        $v = is_string($l['v'] ?? null) ? $l['v'] : '';
+        $q = is_string($l['q'] ?? null) && preg_match('/^\d{1,3}$/', $l['q']) ? (int)$l['q'] : 0;
+        if ($v === '' || $q < 1) continue;
+        if (!isset($V[$v])) {
+            $ancien = null;
+            foreach ($k['lignes_tab'] ?? [] as $x) if (($x['v'] ?? '') === $v || 'ancien:' . md5(json_encode($x)) === $v) $ancien = $x;
+            if ($ancien) { $ancien['q'] = $q; $ancien['plaque'] = mb_substr(une_ligne(is_string($l['plaque'] ?? null) ? $l['plaque'] : ''), 0, 60); $lignes[] = $ancien; }
+            continue;
+        }
+        $plaque = $V[$v]['plaque'] ? mb_substr(une_ligne(is_string($l['plaque'] ?? null) ? $l['plaque'] : ''), 0, 60) : '';
+        $avant = null;
+        foreach ($k['lignes_tab'] ?? [] as $x) if (($x['v'] ?? '') === $v && isset($x['prix'])) { $avant = $x; break; }
+        if ($avant) { $lignes[] = ['q' => $q, 'plaque' => $plaque] + $avant; continue; }
+        $lignes[] = ['v' => $v, 'q' => $q, 'prix' => $V[$v]['prix'], 'plaque' => $plaque]
+                  + (isset($V[$v]['ht']) ? ['ht' => $V[$v]['ht'], 'tva' => $V[$v]['tva']] : []);
+    }
+    return $lignes;
+}
+/** Total TTC des lignes, offre Duo de bûches déduite selon la règle donnée (celle de la commande) ; pour la gamme pro, la TVA se
+ *  calcule sur le total HT, comme sur une facture Qonto. */
+function lignes_total(array $lignes, array $regle = []): int { return lignes_total_brut($lignes) - remise_duo($lignes, $regle); }
 /** Total TTC des lignes au prix de la carte, avant l'offre Duo de bûches. */
 function lignes_total_brut(array $lignes): int {
     $t = 0; $ht = [];
@@ -366,40 +394,115 @@ function lignes_total_brut(array $lignes): int {
     foreach ($ht as $tva => $somme) $t += ttc_de_ht($somme, (int)$tva);
     return $t;
 }
-/** Offre Duo de bûches (décembre 2026 ; « duo » du catalogue : la remise par bûche d'une paire, en centimes, selon la taille) : la
- *  remise de chaque bûche qui compte pour l'offre, une valeur par bûche. Les lignes viennent de la gestion (« v » = « produit|taille »)
- *  ou du formulaire du site (« p » et « c ») ; une ligne de la gamme pro (« ht ») ne compte jamais. */
-function duo_buches(array $lignes): array {
-    $cat = catalogue(); $duo = $cat['duo'] ?? [];
-    $r = [];
-    if (!$duo) return $r;
-    foreach ($lignes as $l) {
-        if (!is_array($l) || isset($l['ht'])) continue;
-        $v = explode('|', (string)($l['v'] ?? ''));
-        $p = (string)($l['p'] ?? $v[0]); $c = (string)($l['c'] ?? ($v[1] ?? ''));
-        if (empty($cat['produits'][$p]['duo']) || !isset($duo[$c])) continue;
-        for ($i = 0, $q = min(999, max(0, (int)($l['q'] ?? 0))); $i < $q; $i++) $r[] = (int)$duo[$c];
+
+/* ---------- Offre Duo de bûches (décembre 2026) ----------
+ * Une « règle » dit quelles bûches comptent et de combien chacune baisse dans une paire : [« produit|taille » => centimes].
+ * Chaque commande garde la sienne (colonne « duo », audit n° 17, C17-01) : son prix ne dépend plus du catalogue du moment. Changer
+ * une plaque, une date ou un autre gâteau ne touche donc jamais à la remise ; l'offre éteinte, une commande passée avec elle la garde.
+ * Une commande sans règle la prend seulement quand ses bûches sont commandées ou changées pendant l'offre (duo_regle_apres). */
+/** La règle de l'offre selon le catalogue (« duo » : la remise par taille ; marque « duo » des bûches) ; [] quand l'offre est éteinte. */
+function duo_regle_catalogue(): array {
+    $cat = catalogue(); $r = [];
+    foreach (($cat['duo'] ?? []) as $taille => $c) {
+        foreach (($cat['produits'] ?? []) as $p => $x) if (!empty($x['duo']) && isset($x['tailles'][$taille]) && (int)$c > 0) $r[$p . '|' . $taille] = (int)$c;
     }
+    ksort($r);
     return $r;
 }
-/** La remise de l'offre Duo, en centimes : les bûches vont par deux, parfums mélangés ; en nombre impair, la bûche seule au plein tarif
- *  est celle dont la remise serait la plus petite (règles validées par Olivier le 09/12/2026). Même calcul que site.js et envoyer.php. */
-function remise_duo(array $lignes): int {
-    $r = duo_buches($lignes);
-    rsort($r);
-    if (count($r) % 2) array_pop($r);
-    return (int)array_sum($r);
+/** La règle qui vaut pour des bûches commandées ce jour-là (aujourd'hui, heure de Paris) : celle du catalogue jusqu'au dernier jour
+ *  de l'offre compris (« duoFin »), [] ensuite. */
+function duo_regle_du_jour(?string $jour = null): array {
+    $fin = (string)(catalogue()['duoFin'] ?? '');
+    return $fin !== '' && ($jour ?? aujourdhui()) > $fin ? [] : duo_regle_catalogue();
 }
-/** La remise Duo gardée avec une commande : l'écart entre ses lignes au prix de la carte et son total, quand elle compte au moins
- *  deux bûches ; 0 sinon (commande d'avant l'offre, offre éteinte depuis). $pourMontant : 0 aussi quand le prix final n'est plus ce total. */
+/** Une règle lue (dans la base, ou reçue du formulaire du site) : seulement des clés « produit|taille » et des remises entières. */
+function duo_regle_lue(mixed $r): array {
+    if (is_string($r)) $r = $r === '' ? [] : json_decode($r, true);
+    $o = [];
+    if (is_array($r)) foreach ($r as $cle => $c) {
+        if (is_string($cle) && preg_match('/^[a-z0-9-]{1,60}\|[a-z0-9-]{1,20}$/', $cle) && is_int($c) && $c > 0 && $c < 100000) $o[$cle] = $c;
+    }
+    ksort($o);
+    return array_slice($o, 0, 40, true);
+}
+function duo_regle_texte(array $regle): string { return $regle ? (string)json_encode($regle) : ''; }
+/** La clé « produit|taille » d'une ligne : celle de la gestion (« v ») ou celle du formulaire du site (« p » et « c »). */
+function duo_cle(array $l): string { return isset($l['p']) ? (string)$l['p'] . '|' . (string)($l['c'] ?? '') : (string)($l['v'] ?? ''); }
+/** Les bûches des lignes qui comptent pour la règle, par clé : [« produit|taille » => nombre]. Une ligne de la gamme pro (« ht ») ne compte jamais. */
+function duo_quantites(array $lignes, array $regle): array {
+    $n = [];
+    foreach ($lignes as $l) {
+        if (!is_array($l) || isset($l['ht']) || !isset($regle[$cle = duo_cle($l)])) continue;
+        $n[$cle] = ($n[$cle] ?? 0) + min(999, max(0, (int)($l['q'] ?? 0)));
+    }
+    ksort($n);
+    return array_filter($n);
+}
+/** La remise de chaque ligne, en centimes : [numéro de la ligne => remise]. Les bûches vont par deux, parfums mélangés ; en nombre
+ *  impair, la bûche seule au plein tarif est celle dont la remise serait la plus petite, et la dernière ligne quand plusieurs en ont
+ *  une (règles validées par Olivier le 09/12/2026). Même calcul que site.js et envoyer.php ; c'est le seul de la gestion : le total,
+ *  les lignes envoyées à Stripe et les statistiques par gâteau en viennent tous. */
+function remise_duo_par_ligne(array $lignes, array $regle): array {
+    $u = [];   // une entrée par bûche : [remise, numéro de la ligne, rang]
+    foreach (array_values($lignes) as $i => $l) {
+        if (!is_array($l) || isset($l['ht']) || !isset($regle[$cle = duo_cle($l)])) continue;
+        for ($n = 0, $q = min(999, max(0, (int)($l['q'] ?? 0))); $n < $q; $n++) $u[] = [(int)$regle[$cle], $i, count($u)];
+    }
+    usort($u, fn($a, $b) => $b[0] <=> $a[0] ?: $a[2] <=> $b[2]);
+    if (count($u) % 2) array_pop($u);
+    $r = [];
+    foreach ($u as [$c, $i]) $r[$i] = ($r[$i] ?? 0) + $c;
+    return $r;
+}
+/** La remise de l'offre Duo pour ces lignes, selon cette règle, en centimes. */
+function remise_duo(array $lignes, array $regle): int { return $regle ? (int)array_sum(remise_duo_par_ligne($lignes, $regle)) : 0; }
+/** La règle d'une commande une fois ces lignes enregistrées. Une commande qui a déjà sa règle la garde, quoi qu'on change. Sans règle
+ *  (commande neuve, ou passée avant l'offre), elle prend celle du jour seulement si ses bûches sont commandées ou changées pendant
+ *  l'offre : une plaque, une date ou un autre gâteau modifiés ne donnent ni ne retirent jamais de remise (audit n° 17, C17-01).
+ *  $k : la commande avant (null pour une création). */
+function duo_regle_apres(?array $k, array $lignes): array {
+    $regle = $k ? duo_regle_lue($k['duo'] ?? '') : [];
+    if ($regle) return $regle;
+    $jour = duo_regle_du_jour();
+    if (!$jour) return [];
+    $apres = duo_quantites($lignes, $jour);
+    $avant = $k ? duo_quantites($k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []), $jour) : [];
+    return $apres && $apres !== $avant ? $jour : [];
+}
+/** Les lignes d'une commande, chacune avec « duo » quand elle en a une : sa part de l'offre Duo de bûches, en centimes. Les montants
+ *  par gâteau (Statistiques, ventes d'un gâteau, volumes) et le HT d'une commande sont ainsi nets de remise (audit n° 17, C17-05) :
+ *  la remise reste sur les bûches, jamais répartie sur un autre gâteau ni sur un autre taux de TVA. */
+function lignes_nettes(array $k): array {
+    $lignes = array_values(array_filter(json_decode((string)($k['lignes'] ?? '[]'), true) ?: [], 'is_array'));
+    $regle = duo_regle_lue($k['duo'] ?? '');
+    if ($regle) foreach (remise_duo_par_ligne($lignes, $regle) as $i => $c) $lignes[$i]['duo'] = $c;
+    return $lignes;
+}
+/** La remise Duo d'une commande, selon sa propre règle. $pourMontant : 0 quand le prix final n'est plus le total des gâteaux
+ *  (Youngmi a fixé un autre prix : la ligne « Offre Duo » n'expliquerait plus le montant demandé au client). */
 function remise_duo_commande(array $k, bool $pourMontant = false): int {
-    $lignes = $k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []);
-    $r = lignes_total_brut($lignes) - (int)($k['total_indicatif'] ?? 0);
-    if ($r <= 0) return 0;
-    $n = 0;
-    foreach ($lignes as $l) if (is_array($l) && !isset($l['ht']) && str_starts_with((string)($l['v'] ?? ''), 'buche-')) $n += (int)($l['q'] ?? 0);
-    if ($n < 2) return 0;
+    $regle = duo_regle_lue($k['duo'] ?? '');
+    if (!$regle) return 0;
+    $r = remise_duo($k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []), $regle);
     if ($pourMontant && ($k['prix_final'] ?? null) !== null && (int)$k['prix_final'] !== (int)$k['total_indicatif']) return 0;
+    return $r;
+}
+/** Les montants d'une commande avant d'enregistrer, sans rien écrire : ce que le formulaire, ou une modification préparée par
+ *  l'assistant, donnerait (audit n° 17, C17-02). $lignes : comme pour commande_creer et commande_modifier ; $prixFinal : le prix
+ *  final qui serait écrit (null : aucun). Renvoie brut (gâteaux au prix à l'unité), remise (offre Duo), total (des gâteaux),
+ *  prix_final, montant (ce que le client paie) et, pour une commande qui existe, « avant » avec les mêmes clés. */
+function commande_montants_apres(?array $k, array $lignes, ?int $prixFinal): array {
+    $l = lignes_normaliser($lignes);
+    $regle = duo_regle_apres($k, $l);
+    $brut = lignes_total_brut($l); $remise = remise_duo($l, $regle);
+    $r = ['brut' => $brut, 'remise' => $remise, 'total' => $brut - $remise, 'prix_final' => $prixFinal, 'montant' => $prixFinal ?? $brut - $remise,
+          'buches' => array_sum(duo_quantites($l, $regle ?: duo_regle_catalogue())), 'regle' => (bool)$regle, 'avant' => null];
+    if ($k) {
+        $avant = $k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []);
+        $r['avant'] = ['brut' => lignes_total_brut($avant), 'remise' => remise_duo_commande($k), 'total' => (int)$k['total_indicatif'],
+                       'prix_final' => $k['prix_final'] === null ? null : (int)$k['prix_final'],
+                       'montant' => $k['prix_final'] !== null ? (int)$k['prix_final'] : (int)$k['total_indicatif']];
+    }
     return $r;
 }
 function commande_contenu_texte(array $k, bool $court = false): string {
@@ -415,11 +518,16 @@ function commande_creer(array $d): int {
     $lignes = lignes_normaliser($d['lignes'] ?? []);
     $type = $d['type'] ?? (($d['besoin'] ?? '') !== '' ? 'pro' : ((($d['perso'] ?? '') !== '' || !$lignes) ? 'perso' : 'carte'));
     $ref = $d['reference'] ?? reference_nouvelle();
+    // Offre Duo de bûches : la règle qui vaut pour cette commande est gardée avec elle (audit n° 17, C17-01). « duo » donné : la règle
+    // que le formulaire du site a appliquée au total que le client a vu, ou [] pour une reprise de données ; sinon celle du jour.
+    // Gardée seulement avec une commande qui a au moins une bûche de l'offre.
+    $regle = array_key_exists('duo', $d) ? duo_regle_lue($d['duo']) : duo_regle_apres(null, $lignes);
+    if (!duo_quantites($lignes, $regle)) $regle = [];
     q("INSERT INTO commandes (reference, client_id, canal, type, statut, retrait_date, retrait_moment, retrait_heure, mode, lignes, perso, besoin, total_indicatif,
-       recue_le, dernier_echange, cree_le, maj_le, connu) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+       recue_le, dernier_echange, cree_le, maj_le, connu, duo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [$ref, $d['client_id'], $d['canal'] ?? 'site', $type, $d['statut'] ?? 'demande', $d['retrait_date'] ?? null, $d['retrait_moment'] ?? '', $d['retrait_heure'] ?? '',
-       $d['mode'] ?? 'retrait', json_encode($lignes, JSON_UNESCAPED_UNICODE), $d['perso'] ?? '', $d['besoin'] ?? '', lignes_total($lignes),
-       $d['recue_le'] ?? $now, $d['recue_le'] ?? $now, $now, $now, isset(CONNU_PAR[$d['connu'] ?? '']) ? $d['connu'] : '']);
+       $d['mode'] ?? 'retrait', json_encode($lignes, JSON_UNESCAPED_UNICODE), $d['perso'] ?? '', $d['besoin'] ?? '', lignes_total($lignes, $regle),
+       $d['recue_le'] ?? $now, $d['recue_le'] ?? $now, $now, $now, isset(CONNU_PAR[$d['connu'] ?? '']) ? $d['connu'] : '', duo_regle_texte($regle)]);
     $id = (int)db()->lastInsertId();
     client_echange((int)$d['client_id'], $d['recue_le'] ?? $now);
     evenement('creation', $d['origine'] ?? 'Demande créée', ['commande' => $id, 'client' => (int)$d['client_id']], '', $d['statut'] ?? 'demande', $d['auteur'] ?? null);
@@ -436,6 +544,7 @@ function modifications_texte(array $k, array $diff): string {
         'retrait_moment' => ['plage', fn($v) => MOMENTS_COURTS[$v] ?? 'aucune'],
         'mode' => ['mode', fn($v) => MODES[$v] ?? (string)$v],
         'prix_final' => ['prix final', fn($v) => $v === null || $v === '' ? 'aucun' : euros((int)$v)],
+        'total_indicatif' => ['total des gâteaux', fn($v) => euros((int)$v)],   // avec l'offre Duo de bûches, s'il y en a une (audit n° 17)
         'acompte' => ['acompte', fn($v) => (int)$v ? euros((int)$v) : 'aucun'],
         'connu' => ['vous a connue par', fn($v) => CONNU_PAR[$v] ?? 'non précisé'],
     ];
@@ -458,14 +567,21 @@ function commande_modifier(int $id, array $d): string {
     if (isset($d['lignes'])) {
         $l = lignes_normaliser($d['lignes']);
         $j = json_encode($l, JSON_UNESCAPED_UNICODE);
-        if ($j !== $k['lignes']) { $diff['lignes'] = $j; $diff['total_indicatif'] = lignes_total($l); }
+        if ($j !== $k['lignes']) {
+            // Le total suit la règle Duo de la commande, jamais l'offre du moment (audit n° 17, C17-01) : une plaque ou un autre gâteau
+            // changés ne donnent ni ne retirent de remise ; une commande sans règle la prend si ses bûches changent pendant l'offre
+            $regle = duo_regle_apres($k, $l);
+            $diff['lignes'] = $j;
+            if (($total = lignes_total($l, $regle)) !== (int)$k['total_indicatif']) $diff['total_indicatif'] = $total;
+            if (duo_regle_texte($regle) !== (string)($k['duo'] ?? '')) $diff['duo'] = duo_regle_texte($regle);
+        }
     }
     if (!$diff) return '';
     $clair = modifications_texte($k, $diff);
     $diff['maj_le'] = maintenant();
     $set = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($diff)));
     q("UPDATE commandes SET $set WHERE id = :id", $diff + ['id' => $id]);
-    unset($diff['maj_le'], $diff['total_indicatif']);
+    unset($diff['maj_le'], $diff['total_indicatif'], $diff['duo']);
     // le texte en clair (« jour du retrait : … → … ») reste dans l'événement, pour l'encadré « Changé depuis votre dernière visite » (FR-041)
     evenement('modification', 'Commande modifiée : ' . implode(', ', array_keys($diff)), ['commande' => $id, 'client' => (int)$k['client_id']], '', $clair);
     // Commande d'un client pro modifiée : nouveau gâteau, sur mesure, livraison ou passage en « pro » redemandent une vérification (P3-02)
@@ -1307,11 +1423,11 @@ function commande_est_pro(array $k): bool { return ($k['type'] ?? '') === 'pro' 
 function commande_ht_ttc(array $k, array $tvaProduits): array {
     $ttc = $k['prix_final'] !== null ? (int)$k['prix_final'] : (int)$k['total_indicatif'];
     $htL = 0; $ttcL = 0; $pro = [];
-    $lignes = json_decode((string)$k['lignes'], true) ?: [];
+    $lignes = lignes_nettes($k);   // l'offre Duo de bûches déduite de ses bûches (audit n° 17, C17-05) : le HT suit le bon taux de TVA
     foreach ($lignes as $l) {
         $q = (int)($l['q'] ?? 0);
         if (isset($l['ht'])) { $tva = (int)($l['tva'] ?? 55); $pro[$tva] = ($pro[$tva] ?? 0) + (int)$l['ht'] * $q; continue; }
-        $t = (int)($l['prix'] ?? 0) * $q;
+        $t = (int)($l['prix'] ?? 0) * $q - (int)($l['duo'] ?? 0);
         $ttcL += $t;
         $htL += ht_de_ttc($t, $tvaProduits[explode('|', (string)($l['v'] ?? ''))[0]] ?? 55);
     }
@@ -1320,12 +1436,13 @@ function commande_ht_ttc(array $k, array $tvaProduits): array {
     if ($ttcL > 0 && abs($ttc - $ttcL) <= count($lignes)) return ['ttc' => $ttc, 'ht' => $htL];
     return ['ttc' => $ttc, 'ht' => $ttcL > 0 ? (int)round($ttc * $htL / $ttcL) : ht_de_ttc($ttc, 55)];
 }
-/** Une ligne de commande en centimes, HT et TTC : le HT de la gamme pro quand la ligne l'a, sinon le TTC ramené au taux du gâteau. */
+/** Une ligne de commande en centimes, HT et TTC : le HT de la gamme pro quand la ligne l'a, sinon le TTC ramené au taux du gâteau.
+ *  Une ligne venue de lignes_nettes() porte « duo », sa part de l'offre Duo de bûches : elle est déduite (audit n° 17, C17-05). */
 function ligne_ht_ttc(array $l, int $tva): array {
     $q = (int)($l['q'] ?? 0);
     $tva = (int)($l['tva'] ?? $tva);
     $ht = isset($l['ht']) ? (int)$l['ht'] * $q : null;
-    $ttc = isset($l['prix']) ? (int)$l['prix'] * $q : ($ht !== null ? ttc_de_ht($ht, $tva) : 0);
+    $ttc = isset($l['prix']) ? (int)$l['prix'] * $q - ($ht === null ? (int)($l['duo'] ?? 0) : 0) : ($ht !== null ? ttc_de_ht($ht, $tva) : 0);
     return ['ht' => $ht ?? ht_de_ttc($ttc, $tva), 'ttc' => $ttc];
 }
 /** Les ventes (commandes remises), séparées entre particuliers (« part ») et professionnels (« pro ») : demande d'Olivier du
@@ -1344,7 +1461,7 @@ function statistiques(): array {
         if ($mo !== '') { $s['mois'][$mo] ??= ['part' => $zero, 'pro' => $zero]; $ajouter($s['mois'][$mo][$g]); }
         $s['canaux'][$k['canal']][$g] ??= ['ht' => 0, 'ttc' => 0];
         foreach (['ht', 'ttc'] as $b) $s['canaux'][$k['canal']][$g][$b] += $m[$b];
-        foreach (json_decode((string)$k['lignes'], true) ?: [] as $l) {
+        foreach (lignes_nettes($k) as $l) {   // montants par gâteau nets de l'offre Duo de bûches (audit n° 17, C17-05)
             $pid = explode('|', (string)($l['v'] ?? ''))[0] ?: (string)($l['nom'] ?? '');
             $x = ligne_ht_ttc($l, $tva[$pid] ?? 55);
             $s['produits'][$g][$pid] ??= ['nom' => (string)($l['nom'] ?? ''), 'q' => 0, 'ht' => 0, 'ttc' => 0, 'fiche' => isset($tva[$pid])];
@@ -1524,7 +1641,8 @@ function importer(array $data): array {
                                   'retrait_moment' => isset(MOMENTS_TOUS[$k['retrait_moment'] ?? '']) ? (string)$k['retrait_moment'] : '',
                                   'retrait_heure' => preg_match('/^\d{2}:\d{2}$/', (string)($k['retrait_heure'] ?? '')) ? $k['retrait_heure'] : '',
                                   'lignes' => is_array($k['lignes'] ?? null) ? $k['lignes'] : [], 'perso' => (string)($k['perso'] ?? ''), 'besoin' => (string)($k['besoin'] ?? ''),
-                                  'recue_le' => $recue, 'origine' => (string)($k['origine'] ?? 'Reprise des données')]);
+                                  'recue_le' => $recue, 'origine' => (string)($k['origine'] ?? 'Reprise des données'),
+                                  'duo' => []]);   // une commande reprise garde son prix d'origine : jamais d'offre Duo ajoutée après coup (audit n° 17)
             $moyen = (string)($k['moyen'] ?? '');
             $maj = ['paiement' => isset(PAIEMENTS[$k['paiement'] ?? '']) ? $k['paiement'] : 'aucun', 'moyen' => isset(MOYENS[$moyen]) ? $moyen : '',
                     'facture' => (string)($k['facture'] ?? ''), 'acompte' => (int)($k['acompte'] ?? 0), 'prix_final' => isset($k['prix_final']) ? (int)$k['prix_final'] : null];

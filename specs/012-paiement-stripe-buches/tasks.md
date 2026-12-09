@@ -84,5 +84,22 @@ demande d'Olivier du 2026-12-07 (« Peux-tu préparer ? »), sur la branche, ét
 - [x] T045 C16-04 et C16-05 : annulée avant payée (remboursement à venir ou fait) ; paiement incertain (fini mais pas encore « payé », ou Stripe muet) : la page attend, sans bouton ; panne : texte neutre ; `Referrer-Policy: no-referrer` (en-tête, balise, `.htaccess` de la gestion par `gen.py`)
 - [x] T046 C16-06 et C16-07 : textes avec une bûche (rappel, confirmation sans bouton, ancien acompte, refus du site sous le minimum, page d'erreur) ; Questions fréquentes (les deux parcours) ; spécification, plan, contrat, quickstart et tâches à jour
 - [x] T047 Essais repassés avec les nouveaux cas (concurrence, robots, lien changé ou périmé, états, en-têtes, textes ; bouton touché avec la politique de sécurité du site, sans référent) : 202 sur 202, 37 sur 37, 60 sur 60 (2026-12-09, 374936d)
-- [ ] T048 Feu vert d'Olivier sur la version exacte (R-19), publication, vérification en ligne (en-tête `Referrer-Policy` de la page « Payer » compris)
-- [ ] T049 Case « Bouton « Payer en ligne » dans le mail de confirmation » cochée par Olivier dans Paramètres › Paiement en ligne, sur sa décision seulement
+- [x] T048 Feu vert d'Olivier sur la version exacte (R-19), publication, vérification en ligne (b5ba5c5, le 2026-12-09 à 03:48) ; reste à lire en ligne : l'en-tête `Referrer-Policy` de la page « Payer »
+- [x] T049 Case « Bouton « Payer en ligne » dans le mail de confirmation » cochée par Olivier dans Paramètres › Paiement en ligne (le 2026-12-09 à 03:51)
+
+## Phase 10 : offre Duo de bûches du 2026-12-09 (demande de Youngmi, « oui aux 4 » d'Olivier)
+
+- [x] T050 `DUO` dans `.sources/donnees.py` ; encart sur l'accueil et les deux fiches ; remise dans le catalogue, le panier (`site.js`), `envoyer.php` et la gestion ; lignes « (offre Duo) » chez Stripe ; mails ; FR-023
+- [x] T051 Essais de l'offre : 231 sur 231, 37 sur 37, 60 sur 60, 32 sur 32 (ee9b9ee) ; audit n° 17 commandé (P-26)
+
+## Phase 11 : audit n° 17 du 2026-12-09 (« je te fais confiance sur la prise en compte des constats »)
+
+- [x] T052 C17-01 : chaque commande garde sa règle (colonne `commandes.duo`, `duo_schema` ; `duo_regle_apres`, `remise_duo_par_ligne` dans `modele.php` ; règle envoyée par `envoyer.php` ; `duoFin` dans le catalogue) : FR-023a, FR-023b
+- [x] T053 C17-02 : montant avant d'enregistrer (`commande_montants_apres`, page `commande-montant`, `gestion.js`, carte de l'assistant) ; manuel, « Quoi de neuf », coréen : FR-023c
+- [x] T054 C17-03 et C17-05 : ligne de l'offre sur une commande avec une ligne HT ; `lignes_nettes` pour les statistiques, les ventes d'un gâteau, les volumes et le HT : FR-023d
+- [x] T055 C17-04 : encart (prix comparé sur sa propre ligne, paire, téléphone, date), Conditions de commande, Questions, `llms.txt`, encart retiré après `duoFin` : FR-023b, FR-023d
+- [x] T056 C17-06 : non reproduit ; mesures à 320, 390, 768 et 1024 px sur le site, à 320, 390, 768 et 1024 px dans la gestion (aucun défilement de côté)
+- [x] T057 Essais repassés avec les cas demandés par l'audit (plaque, date, bûche ajoutée ou retirée, prix final, commande d'avant l'offre, après le 21 décembre, offre éteinte, lignes HT et TTC, panier périmé, migration de la base) : 300 sur 300, 37 sur 37, 60 sur 60, 75 sur 75
+- [ ] T058 Feu vert d'Olivier sur la version exacte (R-19), publication, vérification en ligne, Journal des publications et Registre
+- [ ] T059 Relecture par Youngmi des textes coréens de l'offre et de l'aperçu du montant ; essai réel contre le vrai Stripe par une personne, jamais une IA
+- [ ] T060 Après les fêtes : `DUO["actif"] = False`, régénérer, publier sur feu vert (les commandes passées avec l'offre gardent leur règle)

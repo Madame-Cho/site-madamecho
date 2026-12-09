@@ -28,6 +28,9 @@ const CHAMPS_FICHE = ['type' => 'particulier ou professionnel', 'nom' => 'nom', 
  * Une ligne par publication qui change ce que Youngmi voit ; les textes coréens sont dans inc/coreen.php.
  */
 const NOUVEAUTES = [
+    ['id' => '2026-12-offre-duo', 'le' => '2026-12-09', 'titre' => 'L\'offre Duo de bûches',
+     'texte' => 'Le site annonce votre offre Duo de bûches, sur l\'accueil et sur les deux fiches : 78 € les deux bûches 5–6 personnes, 88 € une de chaque taille, 98 € les deux bûches 7–8 personnes, parfums au choix, pour les commandes passées jusqu\'au 21 décembre inclus. La remise se fait toute seule, sur le site comme dans la gestion pour une commande notée par téléphone : elle apparaît sur la commande, dans les mails au client et sur la page de paiement. Dans « Nouvelle commande » et « Modifier la commande », le cadre « Montant » montre maintenant le montant avant d\'enregistrer. Une commande garde l\'offre du jour où elle a été passée.',
+     'lien' => ['manuel', 'nouvelle']],
     ['id' => '2026-12-paiement-en-ligne', 'le' => '2026-12-09', 'titre' => 'Le paiement en ligne',
      'texte' => 'Les clients peuvent payer en ligne, par carte bancaire, Apple Pay ou Google Pay, grâce à Stripe. Sur le site, les gâteaux de la carte, sans personnalisation, se réservent en payant : la commande arrive déjà confirmée et payée, avec sa plage, et le client reçoit tout seul la confirmation qui vaut reçu : rien à lui répondre. Une commande avec une bûche se réserve seulement ainsi ; vous choisissez le nombre de bûches au plus par jour. Quand vous confirmez une autre commande, le mail de confirmation peut porter un bouton « Payer en ligne » (case cochée d\'office). Le paiement en ligne reste éteint tant qu\'il n\'est pas allumé dans Paramètres › Paiement en ligne.',
      'lien' => ['manuel', 'paiement']],

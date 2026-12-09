@@ -321,8 +321,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Offre Duo de bûches (accueil, fiches des bûches, panier) */
 .offre-duo{border:1px solid var(--ligne);padding:20px;margin:20px 0}
 .offre-duo ul{list-style:none;padding:0;margin:12px 0}
-.offre-duo li{padding:4px 0}
-.offre-duo li span{color:var(--doux);white-space:nowrap}
+.offre-duo li{padding:6px 0}
+.offre-duo li .ref{display:block;color:var(--doux);font-size:.92em}
 .offre-duo p{margin:8px 0}
 .offre-duo .bouton{margin-top:12px}
 #offre-duo .offre-duo{max-width:640px;margin:0 auto;text-align:center;border:0;padding:0}

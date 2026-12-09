@@ -27,6 +27,11 @@ virement, de client, de facture ni de lien de paiement.
 (au moins 31 min), `customer_email` si l'email est valide, `line_items[]` en `price_data` (nom du
 gâteau et taille, prix unitaire TTC en centimes, quantité).
 
+Offre Duo de bûches (FR-023 à FR-023d) : les bûches d'un duo partent en lignes « <nom>, <taille>
+(offre Duo) » au prix remisé, les autres au prix de la carte ; la remise de chaque ligne vient du
+seul calcul de la gestion (`remise_duo_par_ligne`) avec la règle gardée dans la commande, et la
+somme des lignes est le total de la commande. Stripe ne reçoit ni code de réduction ni coupon.
+
 Depuis le bouton du mail (temps 1) : une seule ligne « Commande <référence> · Madame Cho » du montant
 dû, `expires_at` à 60 minutes, `success_url` = `…/payer/<c>/fait`, `cancel_url` = `…/payer/<c>`,
 et jamais `customer_email` : la page de Stripe demande l'email au payeur (audit n° 16, C16-03).
@@ -69,6 +74,18 @@ la notification : si Stripe ne répond pas, elle renvoie 503 et Stripe renvoie l
 | refus (409) | `message` et l'un de : `complet` (plus de bûches ce jour-là), `plage` (plage prise entre-temps), `prix` (le total a changé) |
 | `suivi=<jeton>` | `etat` : `attente`, `paye`, `verifier`, `non_abouti`, `inconnu` (avec un message pour le client) |
 | `sans_payer=<jeton>` | la commande devient une demande ordinaire, si elle n'est pas payée |
+
+Offre Duo de bûches : le site recalcule le total côté serveur avec la règle du catalogue
+(`duo`, jusqu'à `duoFin` inclus, heure de Paris) et refuse (`prix`) si `total_vu` diffère ; il
+passe à la gestion la règle qu'il a appliquée (`duo` : « produit|taille » → remise par bûche en
+centimes, vide hors de l'offre), que la gestion enregistre avec la commande (audit n° 17, C17-01).
+
+## Gestion : `?p=commande-montant` (audit n° 17, C17-02)
+
+Formulaire de la commande envoyé en POST (session ouverte, jeton du formulaire), avec `id` pour une
+commande modifiée. Réponse : le fragment « Montant » (montant avant le changement, gâteaux au prix à
+l'unité, offre Duo, total, montant de la commande, attention si le prix final ne suit pas). Rien
+n'est écrit et Stripe n'est pas appelé ; autre méthode que POST : 404.
 
 Le jeton de suivi (32 caractères hexadécimaux) et le récapitulatif sans nom ni coordonnées restent
 dans le stockage de l'onglet (`sessionStorage`, clé `mc-suivi`), jamais dans une adresse.

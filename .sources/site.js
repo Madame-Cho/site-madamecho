@@ -139,10 +139,16 @@
   }
   /* Offre Duo de bûches (CAT.duo : la remise par bûche d'une paire, selon la taille). Les bûches vont par deux, parfums mélangés ;
      en nombre impair, la bûche seule au plein tarif est celle dont la remise serait la plus petite. Même calcul dans envoyer.php
-     et dans la gestion (remise_duo). */
+     et dans la gestion (remise_duo). Après son dernier jour (CAT.duoFin, heure de Paris), plus de remise ni d'encart (data-jusqua),
+     sans attendre que le site soit régénéré (audit n° 17). */
+  function jourParis() {
+    try { return new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).slice(0, 10); }
+    catch (e) { return ''; }   // navigateur sans fuseau : le serveur décide de toute façon
+  }
+  $$('[data-jusqua]').forEach(function (el) { if (jourParis() > el.getAttribute('data-jusqua')) el.hidden = true; });
   function buchesDuo(ls) {
     var r = [];
-    if (!CAT.duo) return r;
+    if (!CAT.duo || (CAT.duoFin && jourParis() > CAT.duoFin)) return r;
     ls.forEach(function (l) {
       var p = CAT.produits[l.p];
       if (p && p.duo && l.t && CAT.duo[l.t]) for (var i = 0; i < l.q; i++) r.push(CAT.duo[l.t]);
