@@ -576,15 +576,23 @@ function moyens_proposes(array $k): array {
 const MAIL_TYPES = ['recu' => 'Commande reçue', 'proposition' => 'Proposition', 'confirmation' => 'Commande confirmée', 'rappel' => 'Rappel', 'message' => 'Message', 'avis' => 'Merci', 'paiement' => 'Paiement reçu'];
 // Paiement en ligne (temps 1 : spécification 006, repris par l'avenant du 09/12/2026 à la 012) : la phrase sous le bouton « Payer en ligne » ;
 // le paiement en ligne reste facultatif (FR-003), sauf pour une bûche, qui se paie d'avance (décision d'Olivier du 07/12/2026)
-const MAIL_PAYER_PHRASE = 'Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
-/** Une commande pas encore payée qui compte une bûche (marque « buche » du catalogue) : la phrase qui dit qu'elle se paie d'avance, avec
- *  une espace devant ; en ligne ou par virement quand le paiement en ligne est proposé ($enLigne), par virement sinon ; '' sans bûche.
- *  Comme sur le site et dans les Questions. */
+const MAIL_PAYER_PHRASE = 'Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay.';
+/** Le nombre de bûches (marque « buche » du catalogue) d'une commande pas encore payée ; 0 sans bûche, ou une fois payée. */
+function buches_a_payer(array $k): int {
+    if (($k['paiement'] ?? '') === 'paye' || !function_exists(__NAMESPACE__ . '\\buches_nombre')) return 0;
+    return buches_nombre($k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []));
+}
+/** Une commande pas encore payée qui compte une bûche : la phrase qui dit qu'elle se paie d'avance, avec une espace devant ; en ligne
+ *  ou par virement quand le paiement en ligne est proposé ($enLigne), par virement sinon ; '' sans bûche. Comme sur le site et dans les Questions. */
 function buche_davance(array $k, bool $enLigne): string {
-    if (($k['paiement'] ?? '') === 'paye' || !function_exists(__NAMESPACE__ . '\\buches_nombre')) return '';
-    $n = buches_nombre($k['lignes_tab'] ?? (json_decode((string)($k['lignes'] ?? '[]'), true) ?: []));
+    $n = buches_a_payer($k);
     if ($n === 0) return '';
     return ' ' . ($n > 1 ? 'Les bûches se paient' : 'La bûche se paie') . ' d\'avance, ' . ($enLigne ? 'en ligne ou par virement.' : 'par virement avant le retrait.');
+}
+/** Sous le bouton « Payer en ligne » (mail de confirmation, page de la commande) : les autres façons de payer. Au retrait ou par virement ;
+ *  avec une bûche, qui se paie d'avance, plus de « payer au retrait » (relecture du 09/12/2026 : les deux phrases se contredisaient). */
+function payer_autrement(array $k): string {
+    return buches_a_payer($k) > 0 ? ltrim(buche_davance($k, true)) : 'Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
 }
 const MAIL_MENTIONS = 'MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, TVA FR37941761918, 4 avenue du Château, 92190 Meudon.';
 const MAIL_F = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
@@ -633,7 +641,7 @@ function total_email(array $k): string {
     $total = montant_commande($k); $acompte = (int)$k['acompte'];
     if (($k['paiement'] ?? '') === 'paye') return 'Total : ' . euros($total) . ' TTC, déjà réglé. Merci !';
     if (($k['paiement'] ?? '') === 'acompte_recu' && $acompte) return 'Total : ' . euros($total) . ' TTC (acompte de ' . euros($acompte) . ' reçu, reste ' . euros(reste_a_regler($k)) . ' à régler au retrait)';
-    return 'Total : ' . euros($total) . ' TTC, à régler au retrait';
+    return 'Total : ' . euros($total) . ' TTC' . (buches_a_payer($k) > 0 ? '' : ', à régler au retrait');   // une bûche se paie d'avance
 }
 /** L'empreinte de ce que montre l'aperçu (destinataire, rendez-vous, montants, contenu, « demain ») : vérifiée au toucher sur « Envoyer » ;
  *  si la commande a changé entre-temps, rien ne part et Youngmi revoit l'aperçu (audit n° 4, A05). */
@@ -701,7 +709,9 @@ function mail_recap(array $k, string $type, \Closure $S): string {
         // Audit n° 4, A01 : une commande déjà payée ne demande plus rien
         $paye = $k['paiement'] === 'paye';
         $avecAcompte = !$paye && $k['paiement'] === 'acompte_recu' && $acompte;
-        $l .= '<tr><td' . $bord . '><b>Total TTC</b>, ' . ($paye ? 'déjà réglé' : ($avecAcompte ? 'acompte de ' . h(euros($acompte)) . ' reçu' : 'à régler au retrait')) . '</td><td align="right"' . $bord . '><b>' . h(euros($total)) . '</b></td></tr>';
+        // une bûche se paie d'avance : pas de « à régler au retrait » à côté (relecture du 09/12/2026)
+        $etat = $paye ? 'déjà réglé' : ($avecAcompte ? 'acompte de ' . h(euros($acompte)) . ' reçu' : (buches_a_payer($k) > 0 ? '' : 'à régler au retrait'));
+        $l .= '<tr><td' . $bord . '><b>Total TTC</b>' . ($etat !== '' ? ', ' . $etat : '') . '</td><td align="right"' . $bord . '><b>' . h(euros($total)) . '</b></td></tr>';
         if ($avecAcompte) $l .= '<tr><td' . $td . '>Reste à régler au retrait</td><td align="right"' . $td . '>' . h(euros(reste_a_regler($k))) . '</td></tr>';
     }
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"' . $S('background:#F3EDE4;border-radius:6px;margin-top:6px') . '><tr><td' . $S('padding:18px 20px') . '>'
@@ -784,7 +794,7 @@ function mail_commande(array $k, string $type, array $o = []): array {
             $payerHtml = ''; $payerTexte = '';
             if ($payer !== '' && $k['paiement'] !== 'paye') {
                 $du = function_exists(__NAMESPACE__ . '\\montant_du') ? montant_du($k) : montant_commande($k);
-                $phrase = MAIL_PAYER_PHRASE . buche_davance($k, true);
+                $phrase = MAIL_PAYER_PHRASE . ' ' . payer_autrement($k);
                 $payerHtml = mail_bouton($payer, 'Payer en ligne · ' . euros($du), $S) . $p(h($phrase), 'margin-top:10px');
                 $payerTexte = "\nPayer en ligne (" . euros($du) . "), par carte bancaire, Apple Pay ou Google Pay : " . $payer . "\n" . $phrase . "\n";
                 $regle = annulation_phrase($k);

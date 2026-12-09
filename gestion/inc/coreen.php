@@ -2152,7 +2152,7 @@ Pas d'email pour ce client : pas de reçu automatique. | 이 고객은 이메일
 Reçu en cours d'envoi. | 영수증 보내는 중이에요.
 Fermer la page de paiement | 결제 페이지 닫기
 Fermer cette page de paiement ? Le client ne pourra plus payer avec. | 이 결제 페이지를 닫을까요? 고객이 더 이상 이 페이지로 결제할 수 없어요.
-Le client peut aussi payer au retrait ou par virement : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise. | 고객은 픽업 때나 이체로도 결제할 수 있어요. 이메일에 그렇게 적혀 있어요. 고객이 버튼을 누르면 그때의 가격으로 Stripe 결제 페이지가 열려요. 주문이 결제, 취소, 픽업 완료되면 더 이상 쓸 수 없어요.
+Le client peut aussi payer au retrait ou par virement, sauf une bûche, qui se paie d'avance : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise. | 고객은 픽업 때나 이체로도 결제할 수 있지만, 뷔슈는 미리 결제해요. 이메일에 그렇게 적혀 있어요. 고객이 버튼을 누르면 그때의 가격으로 Stripe 결제 페이지가 열려요. 주문이 결제, 취소, 픽업 완료되면 더 이상 쓸 수 없어요.
 Cette page de paiement n'est plus ouverte : rechargez la page. | 이 결제 페이지는 더 이상 열려 있지 않아요. 페이지를 새로 고치세요.
 Trop tard : le client venait de payer. Le paiement est noté. | 늦었어요. 고객이 방금 결제했어요. 결제를 기록했어요.
 Page de paiement fermée : le client ne peut plus payer avec. | 결제 페이지를 닫았어요. 고객이 더 이상 이 페이지로 결제할 수 없어요.

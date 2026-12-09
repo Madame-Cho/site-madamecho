@@ -1114,10 +1114,10 @@ function page_payer(): never {
     $refus = paiement_temps(1) ? lien_refus($k) : 'le paiement en ligne n\'est pas proposé pour le moment';
     if ($refus !== '')
         payer_page(200, 'Paiement en ligne indisponible', '<p>' . h('Le paiement en ligne n\'est pas possible pour la commande ' . $ref . ' (' . $refus . ').'
-            . ($k['statut'] === 'remise' ? '' : ' Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.' . buche_davance($k, false))) . '</p>');
+            . ($k['statut'] === 'remise' ? '' : (buche_davance($k, false) ?: ' Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.'))) . '</p>');
     $du = montant_du($k);
     if ($suite === 'aller') {
-        $erreur = 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité. Réessayez dans quelques minutes, ou payez au retrait.';
+        $erreur = 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité. Réessayez dans quelques minutes, ou payez ' . (buches_a_payer($k) > 0 ? 'par virement avant le retrait.' : 'au retrait.');
         $verrou = fopen(gestion_dossier() . '/retenues.verrou', 'c');
         if ($verrou === false) payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
         try {
@@ -1160,6 +1160,6 @@ function page_payer(): never {
         . '<p>' . h(retrait_email($k)) . '</p>'
         . '<p><b>' . h('À payer : ' . euros($du) . ' TTC') . '</b></p>'
         . '<p><a class="btn principal" href="' . h(lien_payer_client($k, 'aller')) . '">' . h('Payer ' . euros($du) . ' en ligne') . '</a></p>'
-        . '<p class="aide">' . h('Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s\'ouvre, puis vous revenez ici. Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.' . buche_davance($k, true) . ' Une commande payée en ligne puis annulée est remboursée en entier.') . '</p>'
+        . '<p class="aide">' . h('Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s\'ouvre, puis vous revenez ici. ' . payer_autrement($k) . ' Une commande payée en ligne puis annulée est remboursée en entier.') . '</p>'
         . '<p class="aide"><a href="https://madamecho.com/conditions-de-commande/">' . h('Conditions de commande') . '</a></p>');
 }

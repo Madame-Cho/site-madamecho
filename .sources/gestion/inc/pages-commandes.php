@@ -513,7 +513,7 @@ function bloc_confirmation_client(array $k): string {
     // Le bouton « Payer en ligne » (temps 1) : coché d'office quand le paiement en ligne est possible ; décoché, la confirmation part comme avant
     $payer = paiement_propose($k)
         ? '<label class="case"><input type="checkbox" name="payer" value="1" checked data-apercu="apercu-confirmation"><span>' . h('Avec le bouton « Payer en ligne » (' . euros(montant_du($k)) . ')') . '</span></label>'
-          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise.') . '</p>'
+          . '<p class="aide">' . h('Le client peut aussi payer au retrait ou par virement, sauf une bûche, qui se paie d\'avance : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise.') . '</p>'
         : '';
     return bloc_mail_client($k, 'confirmation', 'Envoyer la confirmation au client', $payer);
 }
