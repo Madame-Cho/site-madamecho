@@ -359,24 +359,24 @@
       var d = new Date(); d.setHours(12, 0, 0, 0);
       var n = delaiMin(lignes()); d.setDate(d.getDate() + n);
       // le premier jour possible n'est jamais un jour fermé (dimanche et jours fermés) : on passe au suivant
-      while ((CAT.fermesSemaine || [0]).indexOf(d.getDay()) >= 0 || (CAT.fermes || []).indexOf(iso(d).slice(5)) >= 0) d.setDate(d.getDate() + 1);
+      while (estDimanche(iso(d)) || (CAT.fermes || []).indexOf(iso(d).slice(5)) >= 0) d.setDate(d.getDate() + 1);
       dateIn.min = iso(d);
       saisonsPanier().forEach(function (s) { if (dateIn.min < s.debut) dateIn.min = s.debut; });
       var max = new Date(); max.setMonth(max.getMonth() + 6); dateIn.max = iso(max);
       saisonsPanier().forEach(function (s) { if (dateIn.max > s.fin) dateIn.max = s.fin; });
       dateAide.textContent = retardPro()
-        ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.'
-        : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi.';
+        ? 'Au plus tôt le ' + dateFr(dateIn.min) + ' : ' + TEXTE_PRO + ' Pas de retrait le dimanche, sauf les 13 et 20 décembre 2026 (9 h à 19 h). Le 24 décembre : retrait de 9 h à midi.'
+        : 'Au plus tôt le ' + dateFr(dateIn.min) + (n === 1 ? ' (commande la veille).' : ' (commande ' + n + ' jours avant).') + ' Pas de retrait le dimanche, sauf les 13 et 20 décembre 2026 (9 h à 19 h). Le 24 décembre : retrait de 9 h à midi.';
       if (saisonsPanier().length) dateAide.textContent += ' Bûche : retrait du 7 au 24 décembre, commande 48 h avant ; réservez au plus tard le 21 décembre pour le 24.';
       majProAide();
     }
 
     // Les plages de retrait (spécification 007, 27/11/2026) : à chaque date choisie, la page demande au site l'état des six plages de ce
     // jour, « libre » ou « complet » (pleine, fermée ou indisponible : jamais un nombre ni un motif), et ne laisse choisir qu'une plage libre.
-    // Pas de retrait le dimanche. Le 24 décembre : retrait de 9 h à midi. Sans réponse, rien n'est bloqué : le serveur vérifie de nouveau à l'envoi.
+    // Pas de retrait le dimanche, sauf les 13 et 20 décembre 2026 (9 h à 19 h). Le 24 décembre : retrait de 9 h à midi. Sans réponse, rien n'est bloqué : le serveur vérifie de nouveau à l'envoi.
     var indispoP = $('[data-date-indispo]'), indispo = { cle: '', message: '' }, numIndispo = 0, plageSel = form.elements.plage, complets = {};
     var MSG_DIMANCHE = 'Pas de retrait le dimanche : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79 pour un cas particulier.';
-    function estDimanche(d) { var x = new Date(d + 'T12:00:00'); return !isNaN(x) && (CAT.fermesSemaine || [0]).indexOf(x.getDay()) >= 0; }
+    function estDimanche(d) { var x = new Date(d + 'T12:00:00'); return !isNaN(x) && (CAT.joursOuverts || []).indexOf(d) < 0 && (CAT.fermesSemaine || [0]).indexOf(x.getDay()) >= 0; }
     // Audit n° 10 (28/11/2026) : les plages ne se choisissent qu'une fois le jour connu (C10-12) ; une plage choisie qui n'est plus libre
     // est retirée avec une phrase, la demande est gardée. Rend true si la plage choisie vient d'être retirée.
     function majPlages(etats) {   // etats : { code: 'libre'|'complet' } ; null : toutes libres
