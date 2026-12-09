@@ -98,7 +98,7 @@ function nomMajuscules(string $s): string {
 function jour_ferme_texte(string $date, array $CAT): string {
     $j = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Europe/Paris'));
     if (!$j || $j->format('Y-m-d') !== $date) return '';
-    if (in_array((int)$j->format('w'), $CAT['fermesSemaine'] ?? [0], true))
+    if (!in_array($date, $CAT['joursOuverts'] ?? [], true) && in_array((int)$j->format('w'), $CAT['fermesSemaine'] ?? [0], true))
         return 'Pas de retrait le dimanche : choisissez un autre jour, ou appelez Madame Cho au 06 61 31 17 79 pour un cas particulier.';
     if (in_array($j->format('m-d'), $CAT['fermes'], true)) return 'Pas de retrait ce jour-là : choisissez une autre date.';
     return '';
