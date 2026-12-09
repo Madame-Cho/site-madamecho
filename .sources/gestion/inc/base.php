@@ -416,7 +416,8 @@ function plages_schema(PDO $pdo): void {
  *  les pages de paiement créées par la gestion (une ligne par session Stripe ; qonto_id garde la session cs_…, paiement_qonto_id le
  *  paiement pi_… : noms de la 006 gardés) et les places retenues sur le site pendant un paiement (temps 2). Marqueur schema_paiement. */
 function paiement_schema(PDO $pdo): void {
-    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_paiement'")->fetchColumn() === '1') return;
+    // Repère 2 (audit n° 16, C16-03) : payer_versions, le numéro du lien « Payer en ligne » de chaque commande (0 sans ligne)
+    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_paiement'")->fetchColumn() === '2') return;
     $pdo->exec("
 CREATE TABLE IF NOT EXISTS liens_paiement (id INTEGER PRIMARY KEY, commande_id INTEGER NOT NULL, qonto_id TEXT NOT NULL UNIQUE, url TEXT NOT NULL, montant INTEGER NOT NULL,
   origine TEXT NOT NULL, etat TEXT NOT NULL, cree_le TEXT NOT NULL, cree_par TEXT NOT NULL DEFAULT '', expire_le TEXT NOT NULL DEFAULT '', retenue_jusqua TEXT,
@@ -424,8 +425,9 @@ CREATE TABLE IF NOT EXISTS liens_paiement (id INTEGER PRIMARY KEY, commande_id I
   frais_estimes INTEGER, recu_envoye_le TEXT, recu_etat TEXT NOT NULL DEFAULT '', rembourse_le TEXT, rembourse_par TEXT NOT NULL DEFAULT '', maj_le TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS liens_paiement_commande ON liens_paiement(commande_id, etat);
 CREATE TABLE IF NOT EXISTS retenues (commande_id INTEGER PRIMARY KEY, jour TEXT NOT NULL, plage TEXT NOT NULL, jusqua TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS payer_versions (commande_id INTEGER PRIMARY KEY, version INTEGER NOT NULL, maj_le TEXT NOT NULL, maj_par TEXT NOT NULL DEFAULT '');
 ");
-    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_paiement', '1')");
+    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_paiement', '2')");
 }
 /** Les messages de l'assistant personnel (spécification 010, inc/personnel.php) : une table à part, marqueur schema_personnel. */
 function personnel_schema(PDO $pdo): void {

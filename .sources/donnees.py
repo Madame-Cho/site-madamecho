@@ -245,7 +245,9 @@ FICHE_GOOGLE = "https://maps.google.com/?cid=15029990752430360950"
 # (sans gluten, Noël, dernière minute, plus de 12 personnes, mariages, touche coréenne) s'ajoutent ici quand elle a répondu.
 FAQ = [
  ("Comment commander un gâteau chez Madame Cho ?",
-  "Choisissez vos gâteaux sur la carte et envoyez votre demande en ligne, sans engagement, ou appelez le 06 61 31 17 79. Madame Cho répond sous 24 heures avec une proposition écrite : le prix, le jour et la plage horaire du retrait. Si tout vous convient, répondez à sa proposition : elle vous confirme ensuite la commande par écrit, et votre retrait est alors réservé."),
+  # Les deux parcours depuis que les gâteaux de la carte se paient en ligne (audit n° 16, C16-06)
+  ("Choisissez vos gâteaux sur la carte. Sans personnalisation, vous pouvez les réserver et les payer en ligne : la commande est confirmée dès le paiement. Vous pouvez aussi envoyer votre demande en ligne, sans engagement, ou appeler le 06 61 31 17 79 : Madame Cho répond sous 24 heures avec une proposition écrite (le prix, le jour et la plage horaire du retrait). Si tout vous convient, répondez à sa proposition : elle vous confirme ensuite la commande par écrit, et votre retrait est alors réservé. Les bûches de Noël se paient d'avance, en ligne ou par virement." if PAIEMENT_EN_LIGNE else
+   "Choisissez vos gâteaux sur la carte et envoyez votre demande en ligne, sans engagement, ou appelez le 06 61 31 17 79. Madame Cho répond sous 24 heures avec une proposition écrite : le prix, le jour et la plage horaire du retrait. Si tout vous convient, répondez à sa proposition : elle vous confirme ensuite la commande par écrit, et votre retrait est alors réservé.")),
  ("Et si la plage horaire que je veux est complète ?",
   "Choisissez une autre plage ou un autre jour : le formulaire ne propose que les plages encore libres. Pour un besoin particulier, appelez Madame Cho au 06 61 31 17 79, vous verrez ensemble ce qui est possible."),
  ("Combien de temps à l'avance faut-il commander ?",

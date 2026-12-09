@@ -306,6 +306,7 @@ function page_commande(): void {
             case 'lien_annuler':
             case 'recu_renvoyer':
             case 'rembourse_noter':
+            case 'payer_lien_changer':   // audit n° 16, C16-03
                 [$t, $m] = paiement_action($a, $k);
                 if ($m !== '') flash($t, $m);
                 rediriger('commande', ['id' => $id], 'paiement-en-ligne');

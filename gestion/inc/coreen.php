@@ -2152,6 +2152,12 @@ Pas d'email pour ce client : pas de reçu automatique. | 이 고객은 이메일
 Reçu en cours d'envoi. | 영수증 보내는 중이에요.
 Fermer la page de paiement | 결제 페이지 닫기
 Fermer cette page de paiement ? Le client ne pourra plus payer avec. | 이 결제 페이지를 닫을까요? 고객이 더 이상 이 페이지로 결제할 수 없어요.
+Changer le lien | 링크 바꾸기
+Changer le lien « Payer en ligne » ? L'ancien lien ne marchera plus : renvoyez ensuite la confirmation, ou copiez le nouveau lien. | « Payer en ligne » 링크를 바꿀까요? 예전 링크는 더 이상 쓸 수 없어요. 그다음 확정 이메일을 다시 보내거나 새 링크를 복사하세요.
+Lien changé : l'ancien ne marche plus. Renvoyez la confirmation au client, ou copiez le nouveau lien. | 링크를 바꿨어요. 예전 링크는 더 이상 쓸 수 없어요. 고객에게 확정 이메일을 다시 보내거나 새 링크를 복사하세요.
+Lien changé, mais le client venait de payer : le paiement est noté. | 링크를 바꿨지만 고객이 방금 결제했어요. 결제를 기록했어요.
+Lien changé : l'ancien ne marche plus. La page de paiement déjà ouverte n'a pas pu être fermée (Stripe ne répond pas) : fermez-la ci-dessous dans un moment. | 링크를 바꿨어요. 예전 링크는 더 이상 쓸 수 없어요. 이미 열린 결제 페이지는 닫지 못했어요 (Stripe가 응답하지 않아요). 잠시 뒤에 아래에서 닫으세요.
+Lien « Payer en ligne » du client changé : l'ancien ne marche plus | 고객의 « Payer en ligne » 링크를 바꿨어요. 예전 링크는 더 이상 쓸 수 없어요
 Le client peut aussi payer au retrait ou par virement, sauf une bûche, qui se paie d'avance : le mail le dit. Le bouton ouvre une page de paiement de Stripe quand le client le touche, au prix du moment ; il ne sert plus une fois la commande payée, annulée ou remise. | 고객은 픽업 때나 이체로도 결제할 수 있지만, 뷔슈는 미리 결제해요. 이메일에 그렇게 적혀 있어요. 고객이 버튼을 누르면 그때의 가격으로 Stripe 결제 페이지가 열려요. 주문이 결제, 취소, 픽업 완료되면 더 이상 쓸 수 없어요.
 Cette page de paiement n'est plus ouverte : rechargez la page. | 이 결제 페이지는 더 이상 열려 있지 않아요. 페이지를 새로 고치세요.
 Trop tard : le client venait de payer. Le paiement est noté. | 늦었어요. 고객이 방금 결제했어요. 결제를 기록했어요.
@@ -2264,7 +2270,7 @@ const KO_PAIEMENT_RAISONS = ['commande annulée' => '주문 취소', 'commande r
                              'les professionnels paient sur facture' => '업체는 청구서로 결제해요', 'déjà payée' => '이미 결제됨', 'un paiement en ligne est déjà arrivé' => '온라인 결제가 이미 들어왔어요',
                              'la commande n\'est pas confirmée' => '주문이 확정되지 않았어요', 'commande déjà retirée' => '이미 픽업한 주문', 'pas encore de prix final' => '아직 최종 가격이 없어요',
                              'le client est en train de payer avec le lien déjà envoyé : attendez quelques minutes' => '고객이 이미 보낸 링크로 결제하는 중이에요. 몇 분 기다리세요',
-                             'page de paiement expirée chez Stripe' => 'Stripe에서 결제 페이지 만료', 'remplacée par une nouvelle page de paiement' => '새 결제 페이지로 바뀜', 'le bouton « Payer en ligne » est éteint dans les Paramètres' => '설정에서 « Payer en ligne » 버튼이 꺼져 있어요', 'le paiement en ligne depuis la commande est suspendu' => '주문에서 하는 온라인 결제는 잠시 멈췄어요'];
+                             'page de paiement expirée chez Stripe' => 'Stripe에서 결제 페이지 만료', 'remplacée par une nouvelle page de paiement' => '새 결제 페이지로 바뀜', 'la commande a changé pendant l\'ouverture' => '결제 페이지를 여는 동안 주문이 바뀜', 'le bouton « Payer en ligne » est éteint dans les Paramètres' => '설정에서 « Payer en ligne » 버튼이 꺼져 있어요', 'le paiement en ligne depuis la commande est suspendu' => '주문에서 하는 온라인 결제는 잠시 멈췄어요'];
 /** Les erreurs de Stripe et les refus de clé (paiement.php : stripe_erreur, stripe_cle_refus, stripe_secret_refus), en clair. */
 const KO_STRIPE_ERREURS = ['clé refusée par Stripe (supprimée, expirée ou mal copiée)' => 'Stripe가 키를 거부했어요 (삭제됐거나, 만료됐거나, 잘못 복사됐어요)',
                            'la clé n\'a pas le droit « Checkout Sessions : écriture » chez Stripe' => '이 키에는 Stripe의 « Checkout Sessions: 쓰기 » 권한이 없어요',
@@ -2295,6 +2301,7 @@ function coreen_paiement_raison(string $s): ?string {
     if (isset(KO_PAIEMENT_RAISONS[$s])) return KO_PAIEMENT_RAISONS[$s];
     if (preg_match('/^annulé par (.+)$/u', $s, $m)) return $m[1] . ' 취소';
     if (preg_match('/^fermée par (.+)$/u', $s, $m)) return $m[1] . ' 닫음';
+    if (preg_match('/^lien du mail changé par (.+)$/u', $s, $m)) return $m[1] . ': 이메일 링크 바꿈';
     if (preg_match('/^montant sous le minimum du paiement en ligne \((.+)\)$/u', $s, $m)) return '온라인 결제 최소 금액(' . $m[1] . ')보다 적어요';
     return null;
 }

@@ -594,6 +594,12 @@ function buche_davance(array $k, bool $enLigne): string {
 function payer_autrement(array $k): string {
     return buches_a_payer($k) > 0 ? ltrim(buche_davance($k, true)) : 'Vous pouvez aussi payer au retrait, par carte ou en espèces, ou par virement.';
 }
+/** Les façons de payer d'une commande pas encore payée, sans le bouton du mail (confirmation, rappel), avec une espace après : avec une bûche,
+ *  seulement qu'elle se paie d'avance, par virement ; sinon carte, virement ou espèces ; '' une fois payée (audit n° 16, C16-06). */
+function paiement_phrase(array $k): string {
+    if (($k['paiement'] ?? '') === 'paye') return '';
+    return buches_a_payer($k) > 0 ? ltrim(buche_davance($k, false)) . ' ' : 'Paiement par carte, virement ou espèces. ';
+}
 const MAIL_MENTIONS = 'MADAME CHO, SASU au capital de 1 000 €, RCS Nanterre 941 761 918, TVA FR37941761918, 4 avenue du Château, 92190 Meudon.';
 const MAIL_F = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
 function sujet_commande(array $k): string { return 'Votre commande ' . $k['reference'] . ' · Madame Cho'; }
@@ -640,7 +646,7 @@ function reste_a_regler(array $k): int {
 function total_email(array $k): string {
     $total = montant_commande($k); $acompte = (int)$k['acompte'];
     if (($k['paiement'] ?? '') === 'paye') return 'Total : ' . euros($total) . ' TTC, déjà réglé. Merci !';
-    if (($k['paiement'] ?? '') === 'acompte_recu' && $acompte) return 'Total : ' . euros($total) . ' TTC (acompte de ' . euros($acompte) . ' reçu, reste ' . euros(reste_a_regler($k)) . ' à régler au retrait)';
+    if (($k['paiement'] ?? '') === 'acompte_recu' && $acompte) return 'Total : ' . euros($total) . ' TTC (acompte de ' . euros($acompte) . ' reçu, reste ' . euros(reste_a_regler($k)) . ' à régler ' . (buches_a_payer($k) > 0 ? 'avant le retrait' : 'au retrait') . ')';
     return 'Total : ' . euros($total) . ' TTC' . (buches_a_payer($k) > 0 ? '' : ', à régler au retrait');   // une bûche se paie d'avance
 }
 /** L'empreinte de ce que montre l'aperçu (destinataire, rendez-vous, montants, contenu, « demain ») : vérifiée au toucher sur « Envoyer » ;
@@ -712,7 +718,7 @@ function mail_recap(array $k, string $type, \Closure $S): string {
         // une bûche se paie d'avance : pas de « à régler au retrait » à côté (relecture du 09/12/2026)
         $etat = $paye ? 'déjà réglé' : ($avecAcompte ? 'acompte de ' . h(euros($acompte)) . ' reçu' : (buches_a_payer($k) > 0 ? '' : 'à régler au retrait'));
         $l .= '<tr><td' . $bord . '><b>Total TTC</b>' . ($etat !== '' ? ', ' . $etat : '') . '</td><td align="right"' . $bord . '><b>' . h(euros($total)) . '</b></td></tr>';
-        if ($avecAcompte) $l .= '<tr><td' . $td . '>Reste à régler au retrait</td><td align="right"' . $td . '>' . h(euros(reste_a_regler($k))) . '</td></tr>';
+        if ($avecAcompte) $l .= '<tr><td' . $td . '>Reste à régler ' . (buches_a_payer($k) > 0 ? 'avant le retrait' : 'au retrait') . '</td><td align="right"' . $td . '>' . h(euros(reste_a_regler($k))) . '</td></tr>';   // C16-06
     }
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"' . $S('background:#F3EDE4;border-radius:6px;margin-top:6px') . '><tr><td' . $S('padding:18px 20px') . '>'
         . '<p' . $S($F . 'font-size:17px;line-height:24px;color:#3B1D0E;font-weight:bold;margin:0') . '>' . h(mail_quand($k)) . '</p>'
@@ -787,7 +793,7 @@ function mail_commande(array $k, string $type, array $o = []): array {
             break;
         case 'confirmation':
             $agenda = rdv_client_possible($k) ? $p('Si vous le souhaitez, ajoutez le retrait à votre agenda : ' . $lien(lien_rdv_client($k, 'google'), 'Google Agenda') . ' ou ' . $lien(lien_rdv_client($k, 'ics'), 'iPhone, Outlook et autres') . '.', 'margin-top:20px') : '';
-            $regle = ($k['paiement'] === 'paye' ? '' : 'Paiement par carte, virement ou espèces.' . buche_davance($k, false) . ' ') . annulation_phrase($k);
+            $regle = paiement_phrase($k) . annulation_phrase($k);
             // Le bouton « Payer en ligne » du montant dû (temps 1) : le vrai lien à l'envoi, un exemple dans l'aperçu
             $payer = (string)($o['paiement_url'] ?? '');
             if ($payer === '' && $apercu && ($o['payer'] ?? true) && function_exists(__NAMESPACE__ . '\\paiement_propose') && paiement_propose($k)) $payer = '#';
@@ -830,7 +836,7 @@ function mail_commande(array $k, string $type, array $o = []): array {
             $fin = 'À très bientôt,';
             break;
         case 'rappel':
-            $empeche = ($k['paiement'] === 'paye' ? '' : 'Paiement par carte, virement ou espèces. ') . 'Un empêchement ? Répondez simplement à ce mail ou appelez le 06 61 31 17 79.';
+            $empeche = paiement_phrase($k) . 'Un empêchement ? Répondez simplement à ce mail ou appelez le 06 61 31 17 79.';   // une bûche se paie d'avance (C16-06)
             $html .= mail_recap($k, $type, $S) . ($mot !== '' ? texte_mail_html($mot, $p, 'margin-top:20px') : '')
                    . $p(h($empeche), 'margin-top:20px');
             $texte .= lignes_email($k) . "\n\n" . retrait_email($k) . "\n" . total_email($k) . "\n"

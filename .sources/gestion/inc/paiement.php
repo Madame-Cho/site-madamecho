@@ -164,7 +164,8 @@ function paiement_retour(string $quoi): string {
 /**
  * Crée la page de paiement chez Stripe (une session Checkout) et vérifie ce que Stripe annonce : montant, devise, mode réel en ligne ;
  * sinon la session est fermée aussitôt. $lignes : [nom, q, unitaire (centimes TTC)] ; $minutes : durée de vie de la page (35 à 65).
- * Envoyé à Stripe : la référence, les gâteaux et leurs prix, l'email du client (pour la page de paiement), rien d'autre.
+ * Envoyé à Stripe : la référence, les gâteaux et leurs prix, et l'email du client donné sur le site (pour la page de paiement), rien d'autre ;
+ * la page du bouton du mail n'envoie pas d'email ($email vide) : la page de Stripe le demande au payeur (audit n° 16, C16-03).
  * $retours : [adresse après paiement, adresse si le client renonce] ; par défaut, la page « Ma demande » du site (temps 2).
  * Renvoie [identifiant cs_…, adresse de la page, échéance] ; rien n'est écrit dans la base ici.
  */
@@ -229,11 +230,20 @@ function lien_pour_commande(array $k): array {
     if ($r !== '') throw new \DomainException($r);
     return ['url' => lien_payer_client($k)];
 }
-/** Le jeton du lien « Payer en ligne » d'une commande : signé avec le sel de la gestion ; il ne périme pas, la page revérifie tout. */
-function payer_jeton(array $k): string { return substr(hash_hmac('sha256', 'payer|' . (int)$k['id'] . '|' . $k['reference'], sel()), 0, 24); }
-/** L'adresse du lien : madamecho.com/payer/<id>-<jeton> (réécrite vers ?p=payer par le .htaccess de la racine) ; $suite : 'aller' (ouvrir
- *  la page de paiement de Stripe, par un lien et non un formulaire : la politique du site n'envoie un formulaire que vers le site) ou
- *  'fait' (retour de Stripe). */
+/** Le numéro du lien « Payer en ligne » d'une commande : 0 au départ ; « Changer le lien » (cadre « Paiement en ligne ») l'augmente, et
+ *  l'ancien lien ne marche plus. La révocation d'un seul lien, sans toucher au sel de toute la gestion (audit n° 16, C16-03). */
+function payer_version(int $id): int { return gestion_base_existante() ? (int)(val("SELECT version FROM payer_versions WHERE commande_id = ?", [$id]) ?? 0) : 0; }
+/** Le jeton du lien « Payer en ligne » d'une commande : signé avec le sel de la gestion et le numéro du lien ; la page revérifie tout. */
+function payer_jeton(array $k): string { return substr(hash_hmac('sha256', 'payer|' . (int)$k['id'] . '|' . $k['reference'] . '|' . payer_version((int)$k['id']), sel()), 0, 24); }
+/** Le lien ne marche plus 7 jours après le jour du retrait (60 jours après la commande, sans jour de retrait) : une validité à la mesure de
+ *  son usage, payer avant le retrait (audit n° 16, C16-03). */
+function payer_perime(array $k): bool {
+    $d = (string)($k['retrait_date'] ?? '');
+    $fin = preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? strtotime($d . ' +8 days') : strtotime(substr((string)($k['recue_le'] ?? ''), 0, 10) . ' +61 days');
+    return $fin !== false && time() >= $fin;
+}
+/** L'adresse du lien : madamecho.com/payer/<id>-<jeton> (réécrite vers ?p=payer par le .htaccess de la racine) ; $suite : 'aller' (où le
+ *  formulaire « Payer … en ligne » envoie, POST seulement : audit n° 16, C16-02) ou 'fait' (retour de Stripe). */
 function lien_payer_client(array $k, string $suite = ''): string {
     $c = (int)$k['id'] . '-' . payer_jeton($k);
     $suite = in_array($suite, ['aller', 'fait'], true) ? $suite : '';
@@ -516,7 +526,9 @@ function paiement_site_refus(array $d): string {
     if (!paiement_site_actif()) return 'Le paiement en ligne n\'est pas proposé pour le moment : envoyez votre demande, Madame Cho vous répond sous 24 heures.';
     if (!empty($d['pro']) || trim((string)($d['perso'] ?? '')) !== '' || trim((string)($d['besoin'] ?? '')) !== '' || !panier_paiement_direct($d['lignes'] ?? []))
         return 'Le paiement en ligne est proposé pour les gâteaux de la carte, sans personnalisation : pour votre demande, Madame Cho vous répond sous 24 heures.';
-    if ((int)($d['total'] ?? 0) < paiement_minimum()) return 'Le paiement en ligne commence à ' . euros(paiement_minimum()) . ' : envoyez votre demande, vous paierez au retrait.';
+    // Avec une bûche, jamais « vous paierez au retrait » : elle se paie d'avance (audit n° 16, C16-06 ; seulement si le minimum dépasse son prix)
+    if ((int)($d['total'] ?? 0) < paiement_minimum()) return 'Le paiement en ligne commence à ' . euros(paiement_minimum()) . (buches_nombre($d['lignes'] ?? []) > 0
+        ? ' : appelez Madame Cho au 06 61 31 17 79 pour réserver ; la bûche se paie d\'avance, par virement.' : ' : envoyez votre demande, vous paierez au retrait.');
     return '';
 }
 /**
@@ -976,8 +988,10 @@ function bloc_paiement_en_ligne(array $k): string {
     }
     if ($rows !== '') $t .= '<ul class="liste-simple liens-paiement">' . $rows . '</ul>';
     // Le lien « Payer en ligne » du client, à copier pour un SMS ou WhatsApp (client sans email, ou qui l'a perdu)
+    // « Changer le lien » : l'ancien ne marche plus, par exemple si le client l'a transféré par erreur (audit n° 16, C16-03)
     if ($temps1 && lien_refus($k) === '')
-        $t .= '<p class="aide">' . h('Lien « Payer en ligne » du client (' . euros(montant_du($k)) . '), à copier pour un SMS ou WhatsApp :') . '</p><p><code translate="no">' . h(lien_payer_client($k)) . '</code></p>';
+        $t .= '<p class="aide">' . h('Lien « Payer en ligne » du client (' . euros(montant_du($k)) . '), à copier pour un SMS ou WhatsApp :') . '</p><p><code translate="no">' . h(lien_payer_client($k)) . '</code></p>'
+            . '<div class="actions">' . formulaire('payer_lien_changer', bouton('Changer le lien', 'discret'), ['data-confirmer' => 'Changer le lien « Payer en ligne » ? L\'ancien lien ne marchera plus : renvoyez ensuite la confirmation, ou copiez le nouveau lien.']) . '</div>';
     return $t === '' ? '' : '<div class="paiement-en-ligne" id="paiement-en-ligne"><h3>' . h('Paiement en ligne') . '</h3>' . $t . '</div>';
 }
 /** Les actions du bloc ; renvoie le message du bandeau. Youngmi seulement (l'assistant ne touche jamais au paiement, FR-025 de la 006). */
@@ -1004,6 +1018,20 @@ function paiement_action(string $a, array $k): array {
             case 'rembourse_noter':
                 $e = rembourse_noter($id);
                 return $e === '' ? ['ok', 'Remboursement noté.'] : ['erreur', $e];
+            case 'payer_lien_changer':
+                // L'ancien lien « Payer en ligne » ne marche plus (audit n° 16, C16-03) ; une page de Stripe ouverte depuis lui est fermée
+                $now = maintenant();
+                q("INSERT OR IGNORE INTO payer_versions (commande_id, version, maj_le, maj_par) VALUES (?, 0, ?, ?)", [$id, $now, auteur()]);
+                q("UPDATE payer_versions SET version = version + 1, maj_le = ?, maj_par = ? WHERE commande_id = ?", [$now, auteur(), $id]);
+                evenement('paiement_lien', 'Lien « Payer en ligne » du client changé : l\'ancien ne marche plus', ['commande' => $id, 'client' => (int)$k['client_id']], '', '', auteur());
+                $ferme = true;
+                foreach (lignes("SELECT * FROM liens_paiement WHERE commande_id = ? AND origine = 'mail' AND etat IN ('open', 'processing') AND paiement_qonto_id IS NULL", [$id]) as $o) {
+                    try { lien_desactiver($o, 'lien du mail changé par ' . auteur()); }
+                    catch (\Throwable $e) { error_log('madamecho gestion paiement : session ' . $o['id'] . ' non fermée : ' . $e->getMessage()); $ferme = false; }
+                }
+                if (lien_paye($id)) return ['erreur', 'Lien changé, mais le client venait de payer : le paiement est noté.'];
+                return $ferme ? ['ok', 'Lien changé : l\'ancien ne marche plus. Renvoyez la confirmation au client, ou copiez le nouveau lien.']
+                              : ['erreur', 'Lien changé : l\'ancien ne marche plus. La page de paiement déjà ouverte n\'a pas pu être fermée (Stripe ne répond pas) : fermez-la ci-dessous dans un moment.'];
         }
     } catch (\DomainException $e) {
         return ['erreur', 'Pas de nouveau lien : ' . $e->getMessage() . '.'];
@@ -1061,21 +1089,23 @@ function paiement_en_ligne_texte(array $k): string {
 /* ---------- Temps 1 : la page du bouton « Payer en ligne » (?p=payer&c=<id>-<jeton>[&suite=aller|fait], publique) ---------- */
 /**
  * Le client arrive du bouton de son mail de confirmation (ou d'un lien copié par Youngmi dans un SMS). Ni session ni cookie : le jeton
- * signé suffit, et tout est revérifié à chaque visite (commande confirmée, pas payée, au moins le minimum, bouton allumé).
- * - sans suite : le récapitulatif et le bouton « Payer … en ligne », un lien vers …/aller (un lien et non un formulaire : la politique
- *   du site n'envoie un formulaire que vers le site, et Chrome l'applique aussi à la redirection vers Stripe) ;
- * - aller : une page de paiement de Stripe déjà ouverte depuis ce lien, du bon montant et encore valable 10 minutes, est reprise ;
- *   sinon une nouvelle est créée (60 minutes), sous un verrou pour qu'un double toucher n'en crée pas deux ; puis Stripe ;
- * - fait : le retour de Stripe ; la page de paiement est relue aussitôt, et la page dit « Paiement reçu » ou « vérification en cours ».
+ * signé suffit, et tout est revérifié à chaque visite (commande confirmée, pas payée, au moins le minimum, bouton allumé, lien ni changé ni
+ * périmé). Audit n° 16 : la page ne montre que le nécessaire (référence, gâteaux de la carte, retrait, montant ; ni plaque, ni
+ * personnalisation, ni demande : C16-03), dit une annulation avant un paiement, et attend tant qu'un paiement reste incertain (C16-04).
+ * - sans suite : le récapitulatif et le bouton « Payer … en ligne », un formulaire (POST) vers …/aller ;
+ * - aller, en POST seulement (une simple visite, d'un robot de messagerie par exemple, montre le récapitulatif : C16-02) : payer_aller ;
+ * - fait : le retour de Stripe ; la page de paiement est relue aussitôt, et la page dit « payée » ou « vérification en cours ».
  * Le reçu part tout seul, comme pour le site (exception à R-01) ; la commande passe « Payé · En ligne » sur la foi de Stripe seulement.
  */
-function payer_page(int $code, string $titre, string $corps): never {
+function payer_page(int $code, string $titre, string $corps, string $tete = ''): never {
     entetes_securite();
     http_response_code($code);
+    // Jamais l'adresse du lien (et son jeton) vers une autre page, même du site : l'en-tête, et la même consigne dans la page au cas où un
+    // réglage du serveur écraserait l'en-tête (audit n° 16, C16-05 ; le .htaccess de la gestion pose aussi no-referrer)
     header('Referrer-Policy: no-referrer');
     $base = gestion_chemin();
     echo '<!doctype html><html lang="fr" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate">'
-       . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">'
+       . '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">' . $tete
        . '<title>' . h($titre) . ' · Madame Cho</title><link rel="stylesheet" href="' . h($base . fichier_versionne('gestion.css')) . '"></head>'
        . '<body class="deconnecte"><main class="page etroite payer-en-ligne">'
        . '<p><img src="' . h($base . '../assets/logo-chocolat.svg') . '" alt="Madame Cho" width="112" height="33"></p>'
@@ -1087,79 +1117,130 @@ function payer_page(int $code, string $titre, string $corps): never {
 function page_payer(): never {
     $c = is_string($_GET['c'] ?? null) ? $_GET['c'] : '';
     $suite = is_string($_GET['suite'] ?? null) ? $_GET['suite'] : '';
+    $poste = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    if ($suite === 'aller' && !$poste) $suite = '';   // GET ou HEAD de …/aller : le récapitulatif, rien de créé ni de fermé (C16-02)
     $k = preg_match('/^(\d{1,9})-([0-9a-f]{24})$/', $c, $m) && gestion_base_existante() ? commande((int)$m[1]) : null;
-    if (!$k || !hash_equals(payer_jeton($k), $m[2]) || !empty($k['efface_le']))
-        payer_page(404, 'Ce lien de paiement n\'est plus valable', '<p>' . h('La commande a peut-être changé ou été annulée. Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.') . '</p>');
+    // Lien faux, changé, périmé, ou commande effacée : rien de la commande, et aucune façon de payer promise (C16-06)
+    if (!$k || !hash_equals(payer_jeton($k), $m[2]) || !empty($k['efface_le']) || payer_perime($k))
+        payer_page(404, 'Ce lien de paiement n\'est plus valable', '<p>' . h('Le lien a peut-être été changé, ou la commande a changé. Pour savoir comment la payer, contactez Madame Cho.') . '</p>');
+    // Le formulaire vient de cette page : un envoi depuis un autre site est refusé, quand le navigateur le dit
+    if ($suite === 'aller' && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site')
+        payer_page(403, 'Paiement en ligne indisponible', '<p>' . h('Pour payer, ouvrez le lien « Payer en ligne » de votre mail de confirmation.') . '</p>');
     $id = (int)$k['id'];
     $ref = (string)$k['reference'];
-    // Une page de Stripe ouverte depuis ce lien est relue d'abord : un paiement fait est noté avant toute réponse
+    $email = email_valide((string)$k['client_email']);
+    // Une page de Stripe ouverte depuis ce lien est relue d'abord : un paiement fait est noté avant toute réponse. Si Stripe ne répond pas,
+    // le paiement reste incertain : la page attend au lieu de proposer de payer (C16-04)
+    $incertain = false;
     $ouvert = lien_ouvert($id);
     if ($ouvert && $ouvert['origine'] === 'mail') {
         try { $ouvert = lien_relire($ouvert, $suite === 'fait', 5); }
-        catch (\Throwable $e) { error_log('madamecho gestion paiement : relecture depuis la page « Payer » : ' . $e->getMessage()); }
+        catch (\Throwable $e) { $incertain = true; error_log('madamecho gestion paiement : relecture depuis la page « Payer » : ' . $e->getMessage()); }
         $k = commande($id) ?? $k;
+    }
+    // L'annulation d'abord : une commande payée en ligne puis annulée le dit, avec son remboursement (C16-04)
+    if (in_array($k['statut'], ['annulee', 'sans_suite'], true)) {
+        $enLigne = lignes("SELECT rembourse_le FROM liens_paiement WHERE commande_id = ? AND paiement_qonto_id IS NOT NULL", [$id]);
+        payer_page(200, 'Commande annulée', '<p>' . h(match (true) {
+            !$enLigne => 'La commande ' . $ref . ' est annulée : il n\'y a rien à payer.',
+            in_array(null, array_column($enLigne, 'rembourse_le'), true) => 'La commande ' . $ref . ' est annulée. Votre paiement en ligne vous sera remboursé en entier : Madame Cho s\'en occupe, vous n\'avez rien à faire.',
+            default => 'La commande ' . $ref . ' est annulée. Votre paiement en ligne vous a été remboursé en entier ; le remboursement peut mettre quelques jours à apparaître sur votre compte.',
+        }) . '</p>');
     }
     $paye = lien_paye($id);
     if ($k['paiement'] === 'paye' || $paye) {
         $verifier = $paye && $paye['recu_etat'] === 'a_verifier' && $k['paiement'] !== 'paye';
         payer_page(200, $verifier ? 'Paiement bien arrivé' : 'Commande payée, merci', '<p>' . h($verifier
             ? 'Votre paiement est bien arrivé. Madame Cho le vérifie et revient vers vous ; ne payez pas une deuxième fois.'
-            : 'La commande ' . $ref . ' est payée.' . (email_valide((string)$k['client_email']) ? ' Votre reçu part par mail.' : '') . ' À très bientôt chez Madame Cho !') . '</p>');
+            : 'La commande ' . $ref . ' est payée.' . ($paye && $email ? ' Votre reçu part par mail.' : '') . ' À très bientôt chez Madame Cho !') . '</p>');
     }
-    if ($suite === 'fait' && $ouvert && in_array($ouvert['etat'], ['open', 'processing'], true))
-        payer_page(200, 'Paiement en cours de vérification', '<p>' . h('Nous vérifions votre paiement auprès de Stripe. Rechargez cette page dans un instant' . (email_valide((string)$k['client_email']) ? ' ; votre reçu partira aussi par mail' : '') . '. Ne payez pas une deuxième fois.') . '</p>'
-            . '<p><a class="btn secondaire" href="' . h(lien_payer_client($k)) . '">' . h('Recharger') . '</a></p>');
-    if (in_array($k['statut'], ['annulee', 'sans_suite'], true))
-        payer_page(200, 'Commande annulée', '<p>' . h('La commande ' . $ref . ' est annulée : il n\'y a rien à payer.') . '</p>');
+    // Paiement incertain (retour de Stripe pas encore confirmé, paiement fini mais pas encore « payé », Stripe muet) : la page attend, quel
+    // que soit le chemin, sans bouton « Payer » ; « Recharger » relit encore (C16-04)
+    if ($ouvert && $ouvert['origine'] === 'mail' && in_array($ouvert['etat'], ['open', 'processing'], true) && ($suite === 'fait' || $ouvert['etat'] === 'processing' || $incertain))
+        payer_page(200, 'Paiement en cours de vérification', '<p>' . h('Nous vérifions le paiement de la commande ' . $ref . ' auprès de Stripe. Si vous venez de payer, ne payez pas une deuxième fois'
+            . ($email ? ' : votre reçu partira par mail' : '') . '. Rechargez cette page dans un instant.') . '</p>'
+            . '<p><a class="btn secondaire" href="' . h(lien_payer_client($k, $suite === 'fait' || $ouvert['etat'] === 'processing' ? 'fait' : '')) . '">' . h('Recharger') . '</a></p>');
     $refus = paiement_temps(1) ? lien_refus($k) : 'le paiement en ligne n\'est pas proposé pour le moment';
     if ($refus !== '')
         payer_page(200, 'Paiement en ligne indisponible', '<p>' . h('Le paiement en ligne n\'est pas possible pour la commande ' . $ref . ' (' . $refus . ').'
             . ($k['statut'] === 'remise' ? '' : (buche_davance($k, false) ?: ' Vous pouvez payer au retrait, par carte bancaire, en espèces ou par virement.'))) . '</p>');
+    if ($suite === 'aller') payer_aller($k);
+    // Le récapitulatif, le nécessaire seulement (C16-03) : les gâteaux de la carte par leur nom ; une ligne hors carte reste « Gâteau sur mesure »
     $du = montant_du($k);
-    if ($suite === 'aller') {
-        $erreur = 'Le paiement en ligne ne répond pas pour le moment, et rien n\'a été débité. Réessayez dans quelques minutes, ou payez ' . (buches_a_payer($k) > 0 ? 'par virement avant le retrait.' : 'au retrait.');
-        $verrou = fopen(gestion_dossier() . '/retenues.verrou', 'c');
-        if ($verrou === false) payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
-        try {
-            flock($verrou, LOCK_EX);
-            $o = lien_ouvert($id);
-            // Reprise de la page déjà ouverte depuis le mail, si elle a le bon montant et vit encore au moins 10 minutes
-            if ($o && $o['origine'] === 'mail' && $o['etat'] === 'open' && (int)$o['montant'] === $du && strtotime((string)$o['expire_le']) > time() + 600) $url = (string)$o['url'];
-            else {
-                if ($o) lien_desactiver($o, 'remplacée par une nouvelle page de paiement', 'système');   // autre montant, ou bientôt expirée
-                $o = lien_ouvert($id);
-                if ($o) throw new \RuntimeException('page de paiement encore ouverte');
-                [$sid, $url, $expire] = stripe_session_nouvelle([['nom' => 'Commande ' . $ref . ' · Madame Cho', 'q' => 1, 'unitaire' => $du]], $du, $ref,
-                                                                (string)$k['client_email'], 60, [lien_payer_client($k, 'fait'), lien_payer_client($k)]);
-                lien_garder($id, $sid, $url, $du, 'mail', $expire, null, null, 'client');
-                evenement('paiement_lien', 'Le client ouvre une page de paiement en ligne depuis le mail de confirmation (' . euros($du) . ')', ['commande' => $id, 'client' => (int)$k['client_id']], '', 'open', 'client');
-            }
-        } catch (\Throwable $e) {
-            error_log('madamecho gestion paiement : page « Payer » : ' . $e->getMessage());
-            payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
-        } finally {
-            flock($verrou, LOCK_UN);
-            fclose($verrou);
-        }
-        header('Cache-Control: no-store, private');
-        header('Referrer-Policy: no-referrer');
-        header('Location: ' . $url, true, 303);
-        exit;
-    }
-    // Le récapitulatif, puis le bouton
+    $V = variantes_toutes();
     $lignes = '';
     foreach ($k['lignes_tab'] as $x) {
-        $lignes .= '<li>' . h($x['q'] . ' × ' . $x['nom'] . ', ' . $x['libelle']) . '</li>';
-        if (($x['plaque'] ?? '') !== '') $lignes .= '<li>' . h('Plaque en chocolat : « ' . $x['plaque'] . ' »') . '</li>';
+        $v = $V[(string)($x['v'] ?? '')] ?? null;
+        $lignes .= '<li>' . h((int)$x['q'] . ' × ' . ($v ? $v['nom'] . ((string)($v['libelle'] ?? '') !== '' ? ', ' . $v['libelle'] : '') : 'Gâteau sur mesure')) . '</li>';
     }
-    if ((string)$k['perso'] !== '') $lignes .= '<li>' . h('Gâteau personnalisé : ' . $k['perso']) . '</li>';
-    if ((string)$k['besoin'] !== '') $lignes .= '<li>' . h((string)$k['besoin']) . '</li>';
+    if ($lignes === '' && (string)$k['perso'] !== '') $lignes = '<li>' . h('Gâteau sur mesure') . '</li>';
     payer_page(200, 'Payer votre commande en ligne',
         '<p>' . h('Commande ' . $ref . ', confirmée par Madame Cho.') . '</p>'
         . ($lignes !== '' ? '<ul>' . $lignes . '</ul>' : '')
         . '<p>' . h(retrait_email($k)) . '</p>'
         . '<p><b>' . h('À payer : ' . euros($du) . ' TTC') . '</b></p>'
-        . '<p><a class="btn principal" href="' . h(lien_payer_client($k, 'aller')) . '">' . h('Payer ' . euros($du) . ' en ligne') . '</a></p>'
+        . '<form method="post" action="' . h(lien_payer_client($k, 'aller')) . '"><p><button type="submit" class="btn principal">' . h('Payer ' . euros($du) . ' en ligne') . '</button></p></form>'
         . '<p class="aide">' . h('Paiement sécurisé par Stripe, par carte bancaire, Apple Pay ou Google Pay : la page de paiement s\'ouvre, puis vous revenez ici. ' . payer_autrement($k) . ' Une commande payée en ligne puis annulée est remboursée en entier.') . '</p>'
+        . '<p class="aide">' . h('Ce lien est personnel : ne le transférez pas.') . '</p>'
         . '<p class="aide"><a href="https://madamecho.com/conditions-de-commande/">' . h('Conditions de commande') . '</a></p>');
+}
+/**
+ * « Payer … en ligne » (POST). Sous le verrou partagé avec les réservations du site, la commande est relue et revérifiée (bouton allumé,
+ * confirmée, pas payée, aucun paiement en ligne arrivé, montant). Une page de Stripe ouverte depuis le mail, du bon montant et encore valable
+ * 10 minutes, est reprise ; sinon l'ancienne est fermée d'abord, et si un paiement y est arrivé (Stripe refuse de fermer une page payée, la
+ * relecture le constate) ou reste incertain, rien de neuf n'est créé (audit n° 16, C16-01). Après la création, la commande est relue encore :
+ * changée pendant l'appel à Stripe (payée à la main, annulée, prix changé), la page neuve est fermée aussitôt ; un changement plus tardif la
+ * trouve gardée, et paiement_commande_changee la ferme. Rien du client n'est envoyé à Stripe : sa page demande l'email au payeur (C16-03).
+ * La page de Stripe s'ouvre ensuite par une page intermédiaire (rafraîchissement immédiat, et un bouton), jamais par une redirection du
+ * formulaire vers Stripe : la politique du site n'envoie un formulaire que vers le site, et Chrome l'applique aussi aux redirections (C16-02).
+ */
+function payer_aller(array $k): never {
+    $id = (int)$k['id'];
+    $erreur = 'Le paiement en ligne ne répond pas pour le moment. Réessayez dans quelques minutes, ou payez ' . (buches_a_payer($k) > 0 ? 'par virement avant le retrait' : 'au retrait')
+            . '. Si vous venez de payer, ne payez pas une deuxième fois.';
+    $verrou = fopen(gestion_dossier() . '/retenues.verrou', 'c');
+    if ($verrou === false) payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
+    $url = ''; $vers = ''; $panne = false;   // sans page de Stripe à ouvrir, la page « Payer » redit l'état ($vers : '' ou 'fait')
+    try {
+        flock($verrou, LOCK_EX);
+        $k = commande($id) ?? $k;
+        $du = montant_du($k);
+        $o = lien_ouvert($id);
+        if (!paiement_temps(1) || lien_refus($k) !== '') $vers = '';   // payée, annulée ou changée pendant l'attente : la page le dit
+        elseif ($o && $o['origine'] === 'mail' && $o['etat'] === 'open' && (int)$o['montant'] === $du && strtotime((string)$o['expire_le']) > time() + 600) $url = (string)$o['url'];
+        elseif ($o && $o['etat'] === 'processing') $vers = 'fait';   // finie chez Stripe, pas encore payée : on attend, rien de neuf
+        else {
+            if ($o) {
+                lien_desactiver($o, 'remplacée par une nouvelle page de paiement', 'système');   // lève une erreur si Stripe ne répond pas
+                $k = commande($id) ?? $k;   // la fermeture a pu constater un paiement
+            }
+            if (!lien_ouvert($id) && lien_refus($k) === '') {
+                $du = montant_du($k);
+                [$sid, $url, $expire] = stripe_session_nouvelle([['nom' => 'Commande ' . $k['reference'] . ' · Madame Cho', 'q' => 1, 'unitaire' => $du]], $du, (string)$k['reference'], '', 60,
+                                                                [lien_payer_client($k, 'fait'), lien_payer_client($k)]);
+                $l = lien_garder($id, $sid, $url, $du, 'mail', $expire, null, null, 'client');
+                evenement('paiement_lien', 'Le client ouvre une page de paiement en ligne depuis le mail de confirmation (' . euros($du) . ')', ['commande' => $id, 'client' => (int)$k['client_id']], '', 'open', 'client');
+                $k2 = commande($id);
+                if (!$k2 || !paiement_temps(1) || lien_refus($k2) !== '' || montant_du($k2) !== $du) {
+                    $url = '';
+                    lien_desactiver($l, 'la commande a changé pendant l\'ouverture', 'système');
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        error_log('madamecho gestion paiement : page « Payer » : ' . $e->getMessage());
+        $panne = true;
+    } finally {
+        flock($verrou, LOCK_UN);
+        fclose($verrou);
+    }
+    if ($panne) payer_page(503, 'Paiement en ligne indisponible', '<p>' . h($erreur) . '</p>');
+    if ($url === '') {
+        header('Cache-Control: no-store, private');
+        header('Referrer-Policy: no-referrer');
+        header('Location: ' . lien_payer_client($k, $vers), true, 303);
+        exit;
+    }
+    payer_page(200, 'Ouverture du paiement sécurisé', '<p>' . h('La page de paiement de Stripe s\'ouvre. Si rien ne se passe, touchez le bouton.') . '</p>'
+        . '<p><a class="btn principal" href="' . h($url) . '">' . h('Ouvrir la page de paiement') . '</a></p>', '<meta http-equiv="refresh" content="0; url=' . h($url) . '">');
 }
