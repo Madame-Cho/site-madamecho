@@ -329,3 +329,29 @@ button,input,select,textarea{font:inherit;color:inherit}
 .panier .remise{display:flex;justify-content:space-between;gap:12px;padding:10px 0 0;color:#3F6B4A}
 .panier .remise span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .panier .duo-astuce{font-size:14px;color:var(--doux);padding:0 0 10px}
+
+/* Fiche Duo : mêmes caractères, couleurs et grille que les autres fiches. */
+.fiche-duo .duo-visuel{min-width:0}
+.fiche-duo .fiche-photo{position:static}
+.fiche-duo .duo-prix{padding:24px var(--g)}
+.fiche-duo .duo-tarif{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--ligne);font-size:15px}
+.fiche-duo .duo-tarif b{font-weight:500;white-space:nowrap}
+.fiche-duo .duo-ref{grid-column:1/-1;color:var(--doux);font-size:.9em}
+.fiche-duo .duo-parfum{margin:16px 0}
+.fiche-duo .duo-parfum h2{font-size:20px;font-weight:400;line-height:1.25}
+.fiche-duo .duo-parfum .phrase{margin:3px 0 4px}
+.fiche-duo .duo-parfum .compo{line-height:1.35;margin:0}
+.fiche-duo .duo-commande{border-top:1px solid var(--ligne);padding-top:14px;margin-top:24px}
+.fiche-duo .duo-ligne{display:grid;grid-template-columns:1fr;gap:8px;border-bottom:1px solid var(--ligne);padding:0 0 8px;margin-top:10px}
+.fiche-duo .duo-ligne legend{margin-bottom:3px}
+.fiche-duo .duo-ligne .champ{min-width:0}
+.fiche-duo .duo-ligne select{min-height:44px;width:100%}
+.fiche-duo .duo-commande .bouton{margin-top:8px}
+.fiche-duo .confirmation:empty{display:none}
+.fiche-duo .reservation-buche{margin-top:20px}
+@media(min-width:430px){.fiche-duo .duo-ligne{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}}
+@media(min-width:860px){
+ .fiche-duo .duo-prix{padding:24px 0}
+ .fiche-duo .duo-tarif{grid-template-columns:1fr auto auto}
+ .fiche-duo .duo-ref{grid-column:auto}
+}

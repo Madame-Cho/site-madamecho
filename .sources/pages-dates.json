@@ -1,18 +1,18 @@
 {
  "": {
-  "empreinte": "7d1c654c8f02159d",
+  "empreinte": "91ac0710dd9c9868",
   "date": "2026-12-09"
  },
  "carte/": {
-  "empreinte": "275f7d62fd6900b1",
+  "empreinte": "96d2b45f424c26de",
   "date": "2026-12-09"
  },
  "carte/buche-exotique/": {
-  "empreinte": "520657608cefb1d3",
+  "empreinte": "b889c46dc311b204",
   "date": "2026-12-09"
  },
  "carte/buche-chocolat-noisette/": {
-  "empreinte": "9ce2f1bb171367de",
+  "empreinte": "c87e697da8aa567a",
   "date": "2026-12-09"
  },
  "carte/framboisier/": {
@@ -61,6 +61,10 @@
  },
  "confidentialite/": {
   "empreinte": "3169fdce3166cad7",
+  "date": "2026-12-09"
+ },
+ "carte/buche-duo/": {
+  "empreinte": "064786d78eca536f",
   "date": "2026-12-09"
  }
 }

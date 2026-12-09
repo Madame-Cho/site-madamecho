@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-09-dimanches"
+VERSION = "2026-12-09-page-duo"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -222,6 +222,8 @@ def carte_items(prof, h="h3"):
  <div class="legende"><{h}>{E(p['nom'])}</{h}><p>{E(p['court'])}</p>
  <div class="meta"><span>{E(p['carte_pour'])}</span><b>{E(p['carte_prix'])}</b></div></div>
 </a>''')
+    if DUO["actif"]:
+        out.insert(0, f'''<a class="gateau" data-jusqua="{duo_jusqua()[0]}" href="{lien("carte/buche-duo/", prof)}"><div class="cadre">{img("buche-duo", prof, "Bûches chocolat-noisette et exotique", "(min-width: 860px) 31vw, (min-width: 700px) 46vw, 100vw")}</div><div class="legende"><{h}>{E(DUO["titre"])}</{h}><p>{E(DUO["fin"])}</p><div class="meta"><span>Deux bûches au choix</span><b>dès {duo_formules()[0][1]}</b></div></div></a>''')
     return "\n".join(out)
 
 # ---------- Offre Duo de bûches (DUO, donnees.py) ----------
@@ -266,7 +268,7 @@ def duo_bloc(titre="h2", lien_carte=""):
     iso, clair = duo_jusqua()
     ins = lambda s: E(s).replace(" €", "\u00a0€").replace(" × ", "\u00a0×\u00a0")   # jamais de retour à la ligne entre un montant et son « € » (téléphone)
     li = "".join(f'<li>{ins(t)} : <b>{ins(d)}</b> <span class="ref">au lieu de {ins(pl)} à l’unité ({ins(det)}), soit\u00a0−{pc}\u00a0%</span></li>' for t, d, pl, det, pc in duo_formules())
-    bouton = f'<a class="bouton" href="{lien_carte}">Voir les bûches</a>' if lien_carte else ""
+    bouton = f'<a class="bouton" href="{lien_carte}">Composer mon duo</a>' if lien_carte else ""
     return f'''<div class="offre-duo" data-jusqua="{iso}"><{titre} class="etiquette">{E(DUO["titre"])}</{titre}>
  <p>{E(DUO["texte"])}</p>
  <ul>{li}</ul>
@@ -304,7 +306,7 @@ def accueil(prof=0):
  <div>{img("professionnels-desserts", prof, "Assortiment de desserts : tarte aux fruits à coque, pâtisseries individuelles et gâteau aux carottes", "(min-width: 860px) 45vw, 100vw", grand="professionnels-final-grand.webp", petit="professionnels-final-600.webp")}</div>
 </div></section>'''
     # Offre Duo de bûches (DUO, donnees.py), juste sous la carte
-    duo = f'<section class="bloc" id="offre-duo" data-jusqua="{duo_jusqua()[0]}" aria-label="{E(DUO["titre"])}"><div class="large">{duo_bloc("h2", "#carte")}</div></section>\n' if DUO["actif"] else ""
+    duo = f'<section class="bloc" id="offre-duo" data-jusqua="{duo_jusqua()[0]}" aria-label="{E(DUO["titre"])}"><div class="large">{duo_bloc("h2", lien("carte/buche-duo/", prof))}</div></section>\n' if DUO["actif"] else ""
     # Bûches de Noël (NOEL, donnees.py) : la section n'existe que si elle est allumée
     noel = ""
     if NOEL["actif"]:
@@ -484,7 +486,7 @@ def fiche(p):
         choix = choix.replace('<legend>Taille</legend>', '<legend>Nombre de personnes</legend>')
         choix = choix.replace('value="24" checked', 'value="24"').replace('value="18"', 'value="18" checked')
         retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
-        choix = choix.replace('<div class="quantite-ligne">', retrait + duo_bloc("h2") + '<div class="quantite-ligne">')
+        choix = choix.replace('<div class="quantite-ligne">', retrait + duo_bloc("h2", lien("carte/buche-duo/", prof)) + '<div class="quantite-ligne">')
     conclusion = f'<p class="phrase">{E(p["conclusion"])}</p>' if p.get("conclusion") else ""
     corps = f'''<nav class="fil" aria-label="Fil d'Ariane"><a href="{lien('carte/', prof)}">← La carte</a></nav>
 <article class="fiche" data-produit="{p['id']}">
@@ -514,6 +516,40 @@ def fiche(p):
         result = result.replace('</head>', f'<link rel="stylesheet" href="{R(prof)}assets/charlotte-galerie.css?v=2026-11-12">\n</head>')
         result = result.replace('</body>', f'<script src="{R(prof)}assets/charlotte-galerie.js?v=2026-11-12"></script>\n</body>')
     return result
+
+# ---------- Fiche de l'offre Duo de bûches ----------
+def fiche_duo():
+    """Deux bûches du catalogue existant, sans nouveau produit facturable."""
+    prof = 2
+    buches = duo_buches()
+    iso, clair = duo_jusqua() if DUO["actif"] else ("", "")
+    photo = img("buche-duo", prof, "Les deux bûches de Noël, chocolat-noisette et exotique", "(min-width: 860px) 50vw, 100vw", lazy=False)
+    tarifs = "".join(f'<div class="duo-tarif"><span>{E(t)}</span><b>{E(d)}</b><span class="duo-ref">au lieu de <s>{E(pl)}</s> à l’unité</span></div>' for t, d, pl, _, _ in duo_formules()) if DUO["actif"] else ""
+    textes = ""
+    for p in reversed(buches):
+        compo = "".join(f"<li>{E(x)}</li>" for x in p["compo"])
+        textes += f'''<section class="duo-parfum"><h2>{E(p["nom"])}</h2><p class="phrase">{E(p["court"])}</p><ul class="compo">{compo}</ul></section>'''
+    choix = ""
+    for i, initial in enumerate(reversed(buches), 1):
+        opts = "".join(f'<option value="{p["id"]}"{" selected" if p == initial else ""}>{E(p["nom"])}</option>' for p in buches)
+        tailles = "".join(f'<option value="{t}">{E(pour)}</option>' for t, _, pour, _ in initial["tailles"])
+        choix += f'''<fieldset class="choix duo-ligne" data-duo-ligne><legend>Bûche {i}</legend><label class="champ"><span>Parfum</span><select data-duo-parfum>{opts}</select></label><label class="champ"><span>Nombre de personnes</span><select data-duo-taille>{tailles}</select></label></fieldset>'''
+    infos = "".join(f'<div><dt>Allergènes — {E(p["nom"])}</dt><dd>{E(p["allergenes"])}</dd></div>' for p in buches)
+    infos += f'<div><dt>Traces</dt><dd>{E(TRACES)}</dd></div><div><dt>Conservation</dt><dd>{E(buches[0]["conservation"])}</dd></div>'
+    retrait = '<div class="reservation-buche"><h2 class="etiquette">Réservation &amp; retrait</h2><p>Retrait sur rendez-vous du <b>7 au 24 décembre</b>, jusqu’à <b>midi le 24</b>.<br>Merci de commander au moins <b>48 h à l’avance</b>.<br>Pour un retrait le <b>24 décembre</b>, réservez au plus tard le <b>21 décembre</b>.</p></div>'
+    commande = f'''<div data-jusqua="{iso}" data-duo-commande><form class="ajout duo-commande" data-duo-form><h2 class="etiquette">Composez votre duo</h2><p class="petit">Vous pouvez choisir deux fois le même parfum.</p>{choix}<p class="total" data-duo-total aria-live="polite"></p><button class="bouton plein" type="submit" data-duo-ajouter disabled>Ajouter au panier</button><p class="confirmation" data-duo-confirmation role="status"></p></form>{retrait}<p class="petit">{E(DUO["petit"].format(jusqua=clair))}</p><noscript>Activez JavaScript pour composer votre duo.</noscript></div>''' if DUO["actif"] else ""
+    fin = '<p data-duo-ferme' + (' hidden' if DUO["actif"] else '') + '>L’offre Duo de bûches est terminée.</p>'
+    prix = f'<div class="duo-prix" data-jusqua="{iso}"><h2 class="etiquette">Tarifs de l’offre Duo</h2>{tarifs}</div>' if DUO["actif"] else ""
+    corps = f'''<nav class="fil" aria-label="Fil d’Ariane"><a href="{lien("carte/", prof)}">← La carte</a></nav>
+<article class="fiche fiche-duo">
+ <div class="duo-visuel"><div class="fiche-photo">{photo}</div>{prix}</div>
+ <div class="fiche-texte"><div class="etiquette">La carte</div><h1 class="titre">{E(DUO["titre"])}</h1><p class="phrase">{E(DUO["texte"])}</p>{textes}{commande}{fin}<dl class="details">{infos}</dl><div class="partage"><button type="button" class="lien-bouton" data-partager>Partager cette offre</button></div></div>
+</article>'''
+    ld = dict({"@context": "https://schema.org"}, **fil_ld(("La carte", "carte/"), (DUO["titre"], "carte/buche-duo/")))
+    description = "Bûches de Noël chocolat-noisette et exotique façon cheesecake."
+    if DUO["actif"]:
+        description += f" Composez votre duo dès {duo_formules()[0][1]} les deux."
+    return page("carte/buche-duo/index.html", "Offre Duo de bûches à Meudon · Madame Cho", description, corps, prof, jsonld=ld, classe="page-fiche", indexer=DUO["actif"], image="partage-buche-duo.jpg", image_alt="Deux bûches de Noël Madame Cho")
 
 # ---------- Page d'une création sur commande, sans panier (fiche « vitrine » : le Number cake) ----------
 def fiche_vitrine(v):
@@ -907,7 +943,7 @@ def images_partage():
         from PIL import Image
     except ImportError:
         print("PIL absent : images de partage non refaites"); return
-    for p in CARTE:
+    for p in CARTE + [{"id": "buche-duo", "photo": "buche-duo"}]:
         cible = os.path.join(OUT, "assets/photos", f"partage-{p['id']}.jpg")
         source = os.path.join(OUT, "assets/photos", f"{p['photo']}-grand.webp")
         if os.path.exists(cible) and os.path.getmtime(cible) >= os.path.getmtime(source):
@@ -1000,6 +1036,7 @@ ecrire("index.html", _accueil)
 if APERCU:
     ecrire("accueil/index.html", accueil(1))
 ecrire("carte/index.html", carte())
+ecrire("carte/buche-duo/index.html", fiche_duo())
 for p in PRODUITS:
     ecrire(f"carte/{p['id']}/index.html", fiche(p))
 for v in VITRINES_EN_LIGNE:
@@ -1060,6 +1097,7 @@ shutil.copy(os.path.join(ICI, "favicon", "favicon.ico"), os.path.join(OUT, "favi
 if EN_LIGNE:
     # Plan du site : les pages à trouver dans les résultats (Ma demande et la 404 n'y sont pas)
     urls = ["", "carte/"] + ["carte/" + p["id"] + "/" for p in CARTE] + ["retrait/", "questions/", "conditions-de-commande/", "mentions-legales/", "confidentialite/"]
+    if DUO["actif"]: urls.append("carte/buche-duo/")
     # Date de chaque page (22/11/2026) : celle de son dernier vrai changement, et non la date de la version pour toutes.
     # pages-dates.json garde, par page, l'empreinte de son contenu et la date où elle a changé pour la dernière fois ;
     # une page dont l'empreinte a changé prend la date du jour (heure de Paris), les autres gardent la leur.
