@@ -236,6 +236,43 @@
     }
   }
 
+
+  /* Page Duo : deux lignes ordinaires du panier, remise contrôlée par le serveur. */
+  function pageDuo() {
+    var form = $('[data-duo-form]'), fin = $('[data-duo-ferme]');
+    if (!form) return;
+    var btn = $('[data-duo-ajouter]', form), total = $('[data-duo-total]', form), conf = $('[data-duo-confirmation]', form);
+    function active() { return CAT.duo && Object.keys(CAT.duo).length && (!CAT.duoFin || jourParis() <= CAT.duoFin); }
+    function selection() {
+      return $('[data-duo-ligne]', form).map(function (r) {
+        return {p: $('[data-duo-parfum]', r).value, t: $('[data-duo-taille]', r).value, q: 1};
+      });
+    }
+    function maj() {
+      var ls = selection(), ok = active() && ls.length === 2 && ls.every(function(l) { return valide(l) && CAT.produits[l.p].duo && CAT.duo[l.t]; });
+      btn.disabled = !ok;
+      if (!active()) { form.hidden = true; if(fin) fin.hidden = false; return; }
+      total.textContent = ok ? 'Total Duo : ' + euros(ls.reduce(function(s,l){return s+prixLigne(l);},0)-remiseDuo(ls)) : '';
+    }
+    form.addEventListener('change', maj);
+    form.addEventListener('submit', function(e) {
+      e.preventDefault(); maj(); if(btn.disabled) return;
+      var ls = selection(), qs = {};
+      lignes().concat(ls).forEach(function(l){ var k=cleLigne(l); qs[k]=(qs[k]||0)+l.q; });
+      if(ls.some(function(l){return qs[cleLigne(l)]>maxQ(produit(l));})){
+        conf.textContent='La quantité maximale est atteinte. Modifiez votre demande avant d’ajouter ce duo.'; return;
+      }
+      var msgs=ajouter(ls);
+      conf.textContent=msgs.rien?'Rien n’a été ajouté.':'Deux bûches ajoutées à votre demande. ';
+      if (!msgs.rien) {
+        var a=document.createElement('a'); a.textContent='Voir ma demande';
+        a.href=(APERCU?'../../ma-demande/index.html':'../../ma-demande/')+PROVENANCE+(STOCKAGE?'':'#d='+encodeURIComponent(JSON.stringify(lignes())));
+        conf.appendChild(a);
+      }
+    });
+    maj();
+  }
+
   /* « Partager ce gâteau » : sur la page d'un gâteau, avec ou sans ajout à la demande (fiche du Number cake) */
   function boutonPartager() {
     var part = $('[data-partager]');
@@ -872,6 +909,7 @@
   var rendreDemande = null;
   compteur();
   pageGateau();
+  pageDuo();
   boutonPartager();
   pageDemande();
   // Une demande changée ou vidée dans un autre onglet est reprise ici, jamais un ancien contenu (audit C05)
