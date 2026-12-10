@@ -16,6 +16,10 @@ namespace MadameCho\Gestion;
  *   numéro : une réponse changée entre-temps repart au passage suivant, aucune ne se perd. « Dernier passage complet » n'est noté
  *   qu'au bout du cycle (plus rien à écrire, ou accusé reçu) : c'est lui que surveille l'alerte (audit n° 14, C14-06).
  * - « Plus tard » : le message revient le lendemain. « À discuter » reste en haut, avant les nouveaux, jusqu'à « Fait ».
+ * - Un agent qui voit lui-même qu'un point est réglé (un mail parti, une facture rangée…) ajoute à l'onglet une ligne « X.fait » :
+ *   le message X passe à « Fait », par « Assistant personnel », avec ce qu'il a vu ; il quitte l'accueil et Youngmi peut toujours
+ *   changer la réponse (choix d'Olivier du 10/12/2026). Jamais pour un message « À discuter » : c'est elle qui le clôt.
+ * - Le bouton du lien dit où il mène (Gmail, Drive, la gestion, Qonto…) ; un écran de la gestion s'ouvre dans le même onglet.
  * - Éteint par défaut (Paramètres › Réponses des clients › Assistant personnel). Éteint : rien n'est pris, rien n'est affiché.
  * - Vu par les administrateurs seulement (les messages parlent de la banque, des factures, des démarches).
  * - Gardé 12 mois, puis effacé par la tâche de nuit ; un client effacé (RGPD) l'est aussi de ces messages (nom, entreprise, email,
@@ -36,9 +40,20 @@ const PERSONNEL_SILENCE_H = 3;         // le script passe toutes les 5 minutes :
 const PERSONNEL_SILENCE_ACCUEIL_H = 24;// et sur l'accueil des administrateurs après 24 h, comme pour les réponses des clients
 const PERSONNEL_NOTIF_CALME = 600;     // une notification par passage d'agent : 10 minutes sans nouveau message avant de prévenir
 const PERSONNEL_NOTIF_HEURES = [7, 21];// jamais de notification la nuit : celles de la nuit partent à 7 h
-const PERSONNEL_SUJETS = ['emails' => 'Emails', 'banque' => 'Banque', 'obligations' => 'Obligations', 'achats' => 'Achats', 'taches' => 'À faire', 'autre' => 'Divers'];
-// Les seules adresses vers lesquelles un message peut mener (le reste du lien est perdu, le texte reste)
-const PERSONNEL_LIENS = ['docs.google.com', 'drive.google.com', 'mail.google.com', 'app.qonto.com', 'madamecho.com', 'www.madamecho.com'];
+// Administratif et Marketing : choix d'Olivier du 10/12/2026 (l'assistant parle de tout ce qui peut aider Youngmi)
+const PERSONNEL_SUJETS = ['emails' => 'Emails', 'banque' => 'Banque', 'administratif' => 'Administratif', 'obligations' => 'Obligations',
+                          'achats' => 'Achats', 'marketing' => 'Marketing', 'taches' => 'À faire', 'autre' => 'Divers'];
+// Les seules adresses vers lesquelles un message peut mener, avec le texte de leur bouton (le reste du lien est perdu, le texte
+// reste). Adresse exacte, jamais « tout sous-domaine » : ni checkout.stripe.com (payer un inconnu), ni www.google.com/url (renvoi
+// vers n'importe où), ni l.instagram.com. Sites officiels de l'administratif et du marketing : choix d'Olivier du 10/12/2026.
+const PERSONNEL_LIENS = ['docs.google.com' => 'Ouvrir le document', 'drive.google.com' => 'Ouvrir dans le Drive', 'mail.google.com' => 'Ouvrir dans Gmail',
+                         'app.qonto.com' => 'Ouvrir dans Qonto', 'madamecho.com' => 'Ouvrir la page du site', 'www.madamecho.com' => 'Ouvrir la page du site',
+                         'www.impots.gouv.fr' => 'Ouvrir sur impots.gouv.fr', 'cfspro.impots.gouv.fr' => 'Ouvrir sur impots.gouv.fr',
+                         'www.urssaf.fr' => 'Ouvrir sur urssaf.fr', 'www.net-entreprises.fr' => 'Ouvrir sur net-entreprises.fr',
+                         'entreprendre.service-public.fr' => 'Ouvrir sur service-public.fr', 'www.service-public.fr' => 'Ouvrir sur service-public.fr',
+                         'business.google.com' => 'Ouvrir la fiche Google', 'www.instagram.com' => 'Ouvrir dans Instagram',
+                         'app.brevo.com' => 'Ouvrir dans Brevo', 'dashboard.stripe.com' => 'Ouvrir dans Stripe'];
+const PERSONNEL_PAR_ASSISTANT = 'Assistant personnel';   // « qui a répondu » quand un agent a vu lui-même que c'est fait
 
 function personnel_actif(): bool { return reponses_actif() && parametre('personnel_actif') === '1'; }
 /** Qui voit et répond : les administrateurs. */
@@ -59,24 +74,45 @@ function personnel_lien(mixed $l): string {
     if ($l === '' || strlen($l) > 500 || preg_match('/[\s<>"\'\\\\]/', $l)) return '';
     $p = parse_url($l);
     if (!is_array($p) || ($p['scheme'] ?? '') !== 'https' || isset($p['user']) || isset($p['pass']) || isset($p['port'])) return '';
-    return in_array(strtolower((string)($p['host'] ?? '')), PERSONNEL_LIENS, true) ? $l : '';
+    return array_key_exists(strtolower((string)($p['host'] ?? '')), PERSONNEL_LIENS) ? $l : '';
+}
+/** Un lien (déjà gardé par personnel_lien) qui mène à un écran de la gestion : il s'ouvre dans le même onglet. */
+function personnel_lien_gestion(string $l): bool {
+    $p = parse_url($l);
+    return is_array($p) && in_array(strtolower((string)($p['host'] ?? '')), ['madamecho.com', 'www.madamecho.com'], true)
+        && preg_match('#^/gestion(/|$)#', (string)($p['path'] ?? '')) === 1;
+}
+/** L'adresse du bouton : un écran de la gestion par son seul chemin (même site, avec ou sans www : la session suit), le reste tel quel. */
+function personnel_lien_href(string $l): string {
+    if (!personnel_lien_gestion($l)) return $l;
+    $p = parse_url($l);
+    return (string)$p['path'] . (isset($p['query']) ? '?' . $p['query'] : '') . (isset($p['fragment']) ? '#' . $p['fragment'] : '');
+}
+/** Le texte du bouton d'un lien : où il mène (« Ouvrir dans Gmail », « Ouvrir dans la gestion »…). */
+function personnel_lien_libelle(string $l): string {
+    if (personnel_lien_gestion($l)) return 'Ouvrir dans la gestion';
+    $p = parse_url($l);
+    return PERSONNEL_LIENS[strtolower((string)(is_array($p) ? ($p['host'] ?? '') : ''))] ?? 'Ouvrir le lien';
 }
 /** Le sujet écrit dans l'onglet (« Emails », « Banque », « Tâches », « À faire »…), ramené à une clé connue ; sinon « Divers ». */
 function personnel_sujet(mixed $s): string {
     $s = is_string($s) ? strtr(mb_strtolower(trim($s)), ['â' => 'a', 'à' => 'a', 'é' => 'e', 'è' => 'e', ' ' => '', '-' => '']) : '';
-    return ['emails' => 'emails', 'email' => 'emails', 'mails' => 'emails', 'banque' => 'banque', 'obligations' => 'obligations', 'achats' => 'achats',
+    return ['emails' => 'emails', 'email' => 'emails', 'mails' => 'emails', 'banque' => 'banque', 'administratif' => 'administratif',
+            'admin' => 'administratif', 'obligations' => 'obligations', 'achats' => 'achats', 'marketing' => 'marketing',
             'taches' => 'taches', 'afaire' => 'taches', 'divers' => 'autre', 'autre' => 'autre'][$s] ?? 'autre';
 }
 
 /**
  * Range un message venu de l'onglet. Rend 'pris', 'deja' (identifiant déjà connu : rien ne change, même si le texte a changé
- * dans l'onglet), 'attente' (trop de messages sans réponse : le script le renverra), ou la raison du refus en quelques mots
- * (écrite dans les retours par le script ; la ligne ne repart plus).
+ * dans l'onglet), 'clos' (ligne « X.fait » : le message X est passé à « Fait », voir personnel_clore), 'attente' (trop de
+ * messages sans réponse : le script le renverra), ou la raison du refus en quelques mots (écrite dans les retours par le
+ * script ; la ligne ne repart plus).
  */
 function personnel_ranger(mixed $m): string {
     if (!is_array($m)) return 'ligne illisible';
     $cle = is_string($m['cle'] ?? null) ? trim($m['cle']) : '';
     if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/', $cle) !== 1) return 'identifiant refusé (3 à 40 lettres, chiffres, tirets)';
+    if (preg_match('/^(.+)\.fait$/i', $cle, $x) === 1) return personnel_clore($x[1], $m);
     if (val("SELECT 1 FROM messages_personnel WHERE cle = ?", [$cle])) return 'deja';
     $fr = personnel_propre($m['fr'] ?? null, PERSONNEL_MAX_TEXTE);
     if ($fr === '') return 'texte français vide';
@@ -86,6 +122,26 @@ function personnel_ranger(mixed $m): string {
     q("INSERT OR IGNORE INTO messages_personnel (cle, recu_le, jour, sujet, texte_fr, texte_ko, lien) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [$cle, maintenant(), $jour, personnel_sujet($m['sujet'] ?? null), $fr, personnel_propre($m['ko'] ?? null, PERSONNEL_MAX_TEXTE), personnel_lien($m['lien'] ?? null)]);
     return 'pris';
+}
+
+/**
+ * Une ligne « X.fait » de l'onglet (choix d'Olivier du 10/12/2026) : l'agent a vu lui-même que le message X est réglé (un mail
+ * parti, une facture rangée, un paiement arrivé…), sans que Youngmi ait à le dire. X passe à « Fait », par « Assistant
+ * personnel », avec ce que l'agent a vu (textes D et E de la ligne, montrés dans « Tous les messages ») ; il quitte l'accueil
+ * et sa réponse repart vers l'onglet des retours comme les autres. Youngmi garde la main : une autre touche change la réponse.
+ * Jamais pour un message « À discuter » (c'est elle qui le clôt) ; un message déjà « Fait » ne change pas. Rien d'autre que
+ * l'état de ce message ne change : aucune donnée de la gestion, aucun email.
+ */
+function personnel_clore(string $base, array $m): string {
+    $x = ligne("SELECT id, etat FROM messages_personnel WHERE cle = ?", [$base]);
+    if (!$x) return personnel_plein() ? 'attente' : 'message à clore inconnu';   // pleine : X attend peut-être lui aussi dans l'onglet
+    if ($x['etat'] === 'discuter') return 'Youngmi veut en discuter : elle le clôt elle-même';
+    if ($x['etat'] === 'fait') return 'clos';   // déjà fait : rien ne change
+    $fr = personnel_propre($m['fr'] ?? null, PERSONNEL_MAX_TEXTE);
+    if ($fr === '') return 'texte français vide';
+    q("UPDATE messages_personnel SET etat = 'fait', repondu_le = ?, repondu_par = ?, clos_fr = ?, clos_ko = ?, rev = rev + 1 WHERE id = ? AND etat IN ('nouveau', 'plus_tard')",
+      [maintenant(), PERSONNEL_PAR_ASSISTANT, $fr, personnel_propre($m['ko'] ?? null, PERSONNEL_MAX_TEXTE), (int)$x['id']]);
+    return 'clos';
 }
 
 /** Trop de messages sans réponse : les nouveaux attendent dans l'onglet (C14-05). */
@@ -114,8 +170,8 @@ function personnel_repondre(array $r, int $code = 200): void {
 
 /**
  * Appelée par le script Google de contact@, en POST, avec la clé des réponses (même garde que le répertoire) :
- * - etape=depot&messages=[{cle, jour, sujet, fr, ko, lien}] : range les nouveaux ; rend {actif, pris:[cle], refus:{cle: raison},
- *   attente:[cle]} (attente : la gestion est pleine, le script les renverra) ;
+ * - etape=depot&messages=[{cle, jour, sujet, fr, ko, lien}] : range les nouveaux (une ligne « X.fait » passe X à « Fait ») ;
+ *   rend {actif, pris:[cle], refus:{cle: raison}, attente:[cle]} (attente : la gestion est pleine, le script les renverra) ;
  * - etape=reponses : les réponses pas encore écrites dans l'onglet {reponses:[{cle, etat, mot, le, par, rev}]}, et les identifiants
  *   dont les textes sont à vider dans les onglets {nettoyer:[cle]} (clients effacés) ;
  * - etape=rapporte&recu=[{cle, rev}]&nettoye=[cle] : le script dit ce qu'il a écrit dans l'onglet et ce qu'il a vidé ; une réponse
@@ -158,7 +214,7 @@ function page_personnel(): void {
             $r = personnel_ranger($m);
             $c = is_array($m) && is_string($m['cle'] ?? null) ? mb_substr(trim($m['cle']), 0, 40) : '';
             if ($r === 'pris') { $pris[] = $c; $nouveaux++; }
-            elseif ($r === 'deja') $pris[] = $c;   // déjà rangé : les retours peuvent le dire transmis
+            elseif ($r === 'deja' || $r === 'clos') $pris[] = $c;   // déjà rangé, ou « X.fait » appliqué : les retours le disent transmis
             elseif ($r === 'attente') $attente[] = $c;
             elseif ($c !== '') $refus[$c] = $r;
         }
@@ -230,8 +286,16 @@ function personnel_carte(array $m, string $retour, int $page = 1): string {
        . '<span class="mp-date">' . h(date_fr((string)$m['jour'], 'courte')) . '</span></p>'
        . '<p class="mp-texte" id="mp-t-' . $id . '" translate="no" lang="' . $lg . '">' . nl2br(h($t)) . '</p>';
     if (coreen_actif() && $lg === 'fr') $s .= '<p class="aide mp-langue">Ce message n\'existe qu\'en français.</p>';
-    if ((string)$m['lien'] !== '') $s .= '<p class="mp-lien"><a href="' . h($m['lien']) . '" target="_blank" rel="noopener noreferrer"><span>Ouvrir le document</span>' . icone('suivant') . '</a></p>';
+    $lien = (string)$m['lien'];
+    // Le bouton dit où il mène ; un écran de la gestion s'ouvre dans le même onglet, le reste dans un nouvel onglet
+    if ($lien !== '') $s .= '<p class="mp-lien"><a href="' . h(personnel_lien_href($lien)) . '"' . (personnel_lien_gestion($lien) ? '' : ' target="_blank" rel="noopener noreferrer"') . '><span>'
+                           . h(personnel_lien_libelle($lien)) . '</span>' . icone('suivant') . '</a></p>';
     if ($etat !== 'nouveau' && (string)$m['mot'] !== '') $s .= '<p class="mp-mot"><span class="aide">Votre mot :</span> <span translate="no">' . nl2br(h($m['mot'])) . '</span></p>';
+    // Clos par un agent qui a vu que c'est réglé (ligne « X.fait ») : ce qu'il a vu, dans la langue de l'écran si elle a été déposée
+    if ($etat === 'fait' && (string)$m['repondu_par'] === PERSONNEL_PAR_ASSISTANT && (string)$m['clos_fr'] !== '') {
+        [$vu, $lv] = coreen_actif() && trim((string)$m['clos_ko']) !== '' ? [(string)$m['clos_ko'], 'ko'] : [(string)$m['clos_fr'], 'fr'];
+        $s .= '<p class="mp-clos"><span class="aide">L\'assistant personnel a vu que c\'est fait :</span> <span translate="no" lang="' . $lv . '">' . nl2br(h($vu)) . '</span></p>';
+    }
     // Entrée dans « Un mot » n'envoie rien : le premier bouton du formulaire, caché et désactivé, bloque l'envoi implicite
     // (sinon le navigateur toucherait « Fait » à la place de Youngmi) ; gestion.js fait de même pour les autres navigateurs
     $champs = '<button type="submit" disabled hidden></button>'
@@ -345,8 +409,9 @@ function personnel_motifs_client(array $c): array {
 /**
  * Un client effacé (RGPD ou fin de conservation, client_effacer) : son nom, son entreprise, son email et son téléphone sont
  * retirés des messages gardés ici et du mot de Youngmi ; le lien d'un message qui le cite est vidé (une recherche Gmail peut
- * porter son adresse). Les identifiants de ces messages sont donnés au script, qui vide leurs textes dans les deux onglets
- * (le mot de Youngmi compris) au passage suivant ; rien d'autre ne sort d'ici.
+ * porter son adresse). Les identifiants de ces messages sont donnés au script (avec « X.fait » quand un agent a clos le
+ * message X : ce qu'il a vu peut citer le client), qui vide leurs textes dans les deux onglets (le mot de Youngmi compris)
+ * au passage suivant ; rien d'autre ne sort d'ici.
  */
 function personnel_oublier_client(array $c): int {
     $motifs = personnel_motifs_client($c);
@@ -356,13 +421,14 @@ function personnel_oublier_client(array $c): int {
         return false;
     };
     $n = 0; $cles = [];
-    foreach (lignes("SELECT id, cle, texte_fr, texte_ko, mot, lien FROM messages_personnel") as $m) {
+    foreach (lignes("SELECT id, cle, texte_fr, texte_ko, mot, lien, clos_fr, clos_ko FROM messages_personnel") as $m) {
         $lien = (string)$m['lien'];
-        if (!$trouve($m['texte_fr'] . "\n" . $m['texte_ko'] . "\n" . $m['mot']) && !$trouve($lien) && !$trouve(rawurldecode($lien))) continue;
+        if (!$trouve($m['texte_fr'] . "\n" . $m['texte_ko'] . "\n" . $m['mot'] . "\n" . $m['clos_fr'] . "\n" . $m['clos_ko']) && !$trouve($lien) && !$trouve(rawurldecode($lien))) continue;
         $vider = fn(string $t): string => (string)preg_replace($motifs, '(effacé)', $t);
-        q("UPDATE messages_personnel SET texte_fr = ?, texte_ko = ?, mot = ?, lien = '' WHERE id = ?",
-          [$vider((string)$m['texte_fr']), $vider((string)$m['texte_ko']), $vider((string)$m['mot']), (int)$m['id']]);
+        q("UPDATE messages_personnel SET texte_fr = ?, texte_ko = ?, mot = ?, clos_fr = ?, clos_ko = ?, lien = '' WHERE id = ?",
+          [$vider((string)$m['texte_fr']), $vider((string)$m['texte_ko']), $vider((string)$m['mot']), $vider((string)$m['clos_fr']), $vider((string)$m['clos_ko']), (int)$m['id']]);
         $cles[] = (string)$m['cle'];
+        if ((string)$m['clos_fr'] !== '') $cles[] = $m['cle'] . '.fait';   // la ligne de l'agent qui l'a clos est vidée aussi dans l'onglet
         $n++;
     }
     if ($cles) personnel_nettoyer_ajouter($cles);
@@ -378,6 +444,7 @@ function personnel_resume(): array {
 function personnel_bloc_reglages(bool $scriptActif): string {
     $r = personnel_resume(); $on = parametre('personnel_actif') === '1';
     $m = '<h3 class="sous-titre-graphique" id="personnel">Assistant personnel</h3><p class="aide">Les assistants d\'Olivier (IA) qui lisent les emails de l\'entreprise écrivent de petits messages dans un onglet Google réservé. Le même script les apporte ici, en haut de « Aujourd\'hui », et ajoute vos réponses (« Fait », « À discuter », « Plus tard », votre mot) dans un second onglet, celui des retours. Aucune IA n\'écrit dans la gestion ; un message ne change aucune donnée et n\'envoie aucun email. Vu par les administrateurs seulement.</p>'
+       . '<p class="aide">Quand un assistant voit lui-même qu\'un point est réglé (un mail parti, une facture rangée), il marque le message « Fait » : il quitte l\'accueil, et « Tous les messages » dit ce qu\'il a vu.</p>'
        . definition(['État' => h(personnel_actif() ? 'actif' : 'arrêté'), 'Messages gardés' => (string)$r['total'], 'Sans réponse' => (string)$r['attente'],
                      'Réponses à rapporter' => (string)$r['a_rapporter'],
                      'Dernier passage complet' => h($r['complet'] ? date_fr($r['complet'], 'heure') : 'jamais'),

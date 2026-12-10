@@ -1118,7 +1118,7 @@ html:lang(ko) .par::after{content:" 님"}
 .mp-lien{margin:0 0 6px}
 .mp-lien a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
 .mp-lien .ic{width:16px;height:16px}
-.mp-mot{margin:0 0 6px;font-size:15px}
+.mp-mot,.mp-clos{margin:0 0 6px;font-size:15px}
 .mp-langue{margin:0 0 6px}
 .mp-form{display:flex;flex-direction:column;gap:8px;margin:0}
 .mp-mot-champ{display:block}

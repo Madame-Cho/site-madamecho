@@ -443,15 +443,24 @@ CREATE TABLE IF NOT EXISTS payer_versions (commande_id INTEGER PRIMARY KEY, vers
 ");
     $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_paiement', '2')");
 }
-/** Les messages de l'assistant personnel (spécification 010, inc/personnel.php) : une table à part, marqueur schema_personnel. */
+/**
+ * Les messages de l'assistant personnel (spécification 010, inc/personnel.php) : une table à part, marqueur schema_personnel.
+ * Version 2 (10/12/2026) : clos_fr et clos_ko, ce qu'un agent a vu quand il a marqué lui-même un message « Fait » (ligne « X.fait »).
+ */
 function personnel_schema(PDO $pdo): void {
-    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_personnel'")->fetchColumn() === '1') return;
+    if ($pdo->query("SELECT valeur FROM parametres WHERE cle = 'schema_personnel'")->fetchColumn() === '2') return;
     $pdo->exec("CREATE TABLE IF NOT EXISTS messages_personnel (id INTEGER PRIMARY KEY, cle TEXT NOT NULL UNIQUE, recu_le TEXT NOT NULL, jour TEXT NOT NULL DEFAULT '',
         sujet TEXT NOT NULL DEFAULT 'autre', texte_fr TEXT NOT NULL, texte_ko TEXT NOT NULL DEFAULT '', lien TEXT NOT NULL DEFAULT '',
         etat TEXT NOT NULL DEFAULT 'nouveau', mot TEXT NOT NULL DEFAULT '', repondu_le TEXT NOT NULL DEFAULT '', repondu_par TEXT NOT NULL DEFAULT '',
-        rev INTEGER NOT NULL DEFAULT 0, rapporte_rev INTEGER NOT NULL DEFAULT 0)");   // rev : numéro de la réponse ; rapporte_rev : la dernière écrite dans l'onglet
+        rev INTEGER NOT NULL DEFAULT 0, rapporte_rev INTEGER NOT NULL DEFAULT 0,
+        clos_fr TEXT NOT NULL DEFAULT '', clos_ko TEXT NOT NULL DEFAULT '')");   // rev : numéro de la réponse ; rapporte_rev : la dernière écrite dans l'onglet
+    $cols = array_column($pdo->query("PRAGMA table_info(messages_personnel)")->fetchAll(PDO::FETCH_ASSOC), 'name');
+    foreach (['clos_fr', 'clos_ko'] as $col) if (!in_array($col, $cols, true)) {
+        try { $pdo->exec("ALTER TABLE messages_personnel ADD COLUMN $col TEXT NOT NULL DEFAULT ''"); }
+        catch (\PDOException $e) { if (stripos($e->getMessage(), 'duplicate column') === false) throw $e; }   // deux pages ouvertes en même temps
+    }
     $pdo->exec("CREATE INDEX IF NOT EXISTS messages_personnel_etat ON messages_personnel (etat, recu_le)");
-    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_personnel', '1')");
+    $pdo->exec("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('schema_personnel', '2')");
 }
 /** Les tables (marqueur schema_push) : notifications de la gestion (spécification 008), appelée par db() comme les autres schémas à part. */
 function push_schema(PDO $pdo): void {

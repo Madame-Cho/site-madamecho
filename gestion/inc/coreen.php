@@ -2030,6 +2030,24 @@ Emails | 이메일
 Banque | 은행
 Achats | 구매
 Divers | 기타
+Administratif | 행정
+Marketing | 마케팅
+Ouvrir dans la gestion | 관리 화면에서 열기
+Ouvrir la page du site | 사이트 페이지 열기
+Ouvrir dans Gmail | Gmail에서 열기
+Ouvrir dans le Drive | 드라이브에서 열기
+Ouvrir dans Qonto | Qonto에서 열기
+Ouvrir sur impots.gouv.fr | impots.gouv.fr에서 열기
+Ouvrir sur urssaf.fr | urssaf.fr에서 열기
+Ouvrir sur net-entreprises.fr | net-entreprises.fr에서 열기
+Ouvrir sur service-public.fr | service-public.fr에서 열기
+Ouvrir la fiche Google | 구글 비즈니스 프로필 열기
+Ouvrir dans Instagram | Instagram에서 열기
+Ouvrir dans Brevo | Brevo에서 열기
+Ouvrir dans Stripe | Stripe에서 열기
+Ouvrir le lien | 링크 열기
+L'assistant personnel a vu que c'est fait : | 개인 어시스턴트가 완료된 것을 확인했어요:
+Quand un assistant voit lui-même qu'un point est réglé (un mail parti, une facture rangée), il marque le message « Fait » : il quitte l'accueil, et « Tous les messages » dit ce qu'il a vu. | 어시스턴트가 이미 처리된 일(보낸 메일, 정리된 청구서 등)을 직접 확인하면 메시지를 ‘완료’로 표시해요. 메시지는 첫 화면에서 사라지고, ‘모든 메시지’에서 어시스턴트가 확인한 내용을 볼 수 있어요.
 Ce message n'existe plus. | 이 메시지는 더 이상 없어요.
 C'est noté : fait. | 알겠어요. 완료로 표시했어요.
 C'est noté : à discuter. Votre réponse repart vers l'assistant personnel. | 알겠어요. 상의하기로 표시했어요. 답이 개인 어시스턴트에게 전해져요.

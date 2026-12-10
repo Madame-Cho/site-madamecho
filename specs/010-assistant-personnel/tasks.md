@@ -59,17 +59,30 @@ quand une tâche s'ajoute (T019 à T021 ajoutées après l'analyse de cohérence
 - [X] T032 Registre des traitements (20/01), AVANT la publication : T15, traitement prévu, éteint ; messages des
       assistants à la dirigeante et ses réponses ; 12 mois dans la gestion et dans les deux onglets, nettoyés par le
       script ; inscrit le 03/12 sur l'accord de publication d'Olivier ; Mémoire du projet (Registre)
-- [ ] T013 Publication (main = production), vérification en ligne ; dates de « Quoi de neuf » et de « Mise à jour »
-      (page Confidentialité) recalées sur le jour de publication
-- [ ] T017 Rulebook (Olivier seul), AVANT l'allumage : règle générale, fiche AG-01 (« Écrit » : l'onglet des agents ;
+- [X] T013 Publication (main = production), vérification en ligne ; dates de « Quoi de neuf » et de « Mise à jour »
+      (page Confidentialité) recalées sur le jour de publication (publiée éteinte le 03/12 à 16:43, 0db32b5)
+- [X] T017 Rulebook (Olivier seul), AVANT l'allumage : règle générale, fiche AG-01 (« Écrit » : l'onglet des agents ;
       lit les retours ; lun, mer, ven), Outils digitaux (droit « spreadsheets » limité à un classeur), R-22 si retenu ;
-      Mémoire du projet (Registre)
-- [ ] T014 Deux onglets dans le Journal des emails : « Assistant personnel » (en-têtes A à F) et « Assistant personnel
-      (retours) » (vide : le script écrit l'en-tête) ; les deux protégés en mode « avertissement » ; Mode d'emploi du Journal
-- [ ] T015 Script de contact@ mis à jour (code et appsscript.json), propriété CLASSEUR_PERSONNEL, « installer », autorisation
+      Mémoire du projet (Registre) (v0.56 le 10/12 à 15:03 : R-46, P-28 « en préparation » ; fiche AG-01 à 15:05)
+- [X] T014 Deux onglets dans le Journal des emails : « Assistant personnel » (en-têtes A à F) et « Assistant personnel
+      (retours) » (vide : le script écrit l'en-tête) ; les deux protégés en mode « avertissement » ; Mode d'emploi du Journal (10/12)
+- [X] T015 Script de contact@ mis à jour (code et appsscript.json), propriété CLASSEUR_PERSONNEL, « installer », autorisation (10/12, par Olivier)
 - [ ] T016 Allumage : Paramètres › Réponses des clients › Assistant personnel : « Afficher » ; une ligne d'essai
-      d'Olivier, réponse de Youngmi, retour lu dans l'onglet des retours
+      d'Olivier, réponse de Youngmi, retour lu dans l'onglet des retours (allumé le 10/12 ; essai ESSAI-20261210-01
+      transmis ; réponse de Youngmi attendue)
 - [ ] T018 Ferdinand : nouvelle fréquence (lundi, mercredi, vendredi), lecture des retours à chaque passage,
       récapitulatif du lundi dans le bloc au lieu du brouillon de mail (tâche planifiée, fil à part)
 - [ ] T021 Autres veilles (banque en lecture seule, factures d'achat manquantes, tâches) : fiches d'agents et passages,
       après deux semaines d'essai avec les emails seuls (décision T012)
+
+## Phase 5 : Sujets, liens et clôture par l'assistant (choix d'Olivier du 10/12/2026)
+
+- [X] T033 FR-024 Sujets « Administratif » et « Marketing » (`PERSONNEL_SUJETS`, colonne C, « Admin »), coréen
+- [X] T034 FR-025 Liens : bouton selon la destination, écran de la gestion par son chemin dans le même onglet, sites
+      officiels de l'administratif et du marketing (adresses exactes), coréen
+- [X] T035 FR-026 Clôture par l'assistant : ligne « X.fait » (`personnel_clore`), colonnes `clos_fr` et `clos_ko`
+      (marqueur `schema_personnel` 2, base existante complétée), carte, effacement d'un client, Paramètres, manuel
+- [X] T036 Essais : gestion 188/188, écrans 102/102, script simulé 68/68 (script inchangé)
+- [ ] T037 Publication avec le feu vert écrit d'Olivier (main = production), vérification en ligne par Olivier
+- [ ] T038 Rulebook (Olivier seul, texte montré avant), avec P-28 « en place » après l'essai : sujets, liens, ligne
+      « X.fait » et « vérifier soi-même » dans P-28 et la fiche AG-01 ; Mémoire du projet (Registre)
