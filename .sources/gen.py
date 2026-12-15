@@ -15,7 +15,7 @@ EN_LIGNE = "--en-ligne" in sys.argv   # version de la racine, publiée seulement
 AVEC_PROS = True          # section Professionnels (restaurants cités, avec leurs liens)
 DEMANDE_PRO = True        # offre, devis et demande des professionnels (décision d'Olivier du 03/11/2026, audit C02 : partie Pros gardée)
 DELAI_PRO = 14            # « Commande deux semaines à l'avance » : appliqué aussi par le formulaire et par le serveur (audit C02)
-VERSION = "2026-12-09-page-duo"
+VERSION = "2026-12-15-avis-google"
 SITE = "https://madamecho.com/"
 # Mesure d'audience (T-06) : Matomo installé chez OVH sur stats.madamecho.com, réglé pour l'exemption de la CNIL (sans cookie).
 # Vide = aucune mesure, le site reste exactement comme avant. À remplir seulement quand Matomo répond à cette adresse.
@@ -99,6 +99,15 @@ def bouton_insta(classe=""):
             '<circle cx="17.2" cy="6.8" r="1.15" fill="currentColor"/></svg>'
             f'<span>Suivre sur Instagram</span><span class="insta-pseudo">{E(pseudo)}</span></a>')
 
+def lien_avis(classe=""):
+    """Lien vers les avis de la fiche Google (spécification 013, choix de Youngmi du 15/12/2026) : le lien seul,
+    sans note, sans nombre d'avis ni avis recopié, sans logo ni script de Google."""
+    cl = ("avis-google " + classe).strip()
+    return (f'<a class="{cl}" href="{E(FICHE_GOOGLE)}" rel="noopener" target="_blank">'
+            '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18">'
+            '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1-4.5-4.3 6.1-.8z" fill="currentColor"/></svg>'
+            '<span>Lire les avis des clients sur Google</span></a>')
+
 def pied(prof):
     r = R(prof)
     return f'''<footer class="pied">
@@ -108,6 +117,7 @@ def pied(prof):
  <a href="tel:{TEL_LIEN}">{TEL}</a> · {EMAIL_HTML}<br>
  </address>
  {bouton_insta("insta-pied")}
+ {lien_avis("avis-pied")}
  <nav class="liens-pied" aria-label="Informations légales">
   <a href="{lien('questions/', prof)}">Questions fréquentes</a>
   <a href="{lien('mentions-legales/', prof)}">Mentions légales</a>
@@ -375,7 +385,8 @@ def accueil(prof=0):
 <section class="bloc" id="maison" aria-labelledby="t-maison"><div class="maison">
  <figure class="portrait">{img("youngmi", prof, "Madame Cho en cuisine, en toque, dressant des assiettes", "(min-width: 860px) 40vw, 100vw", grand="youngmi-900.webp", petit="youngmi-450.webp")}</figure>
  <div><h2 class="titre" id="t-maison"><span class="etiquette">La maison</span> Madame Cho</h2><p>{E(PARCOURS)}</p><ul class="reperes">{rep}</ul>
- {bouton_insta()}</div>
+ {bouton_insta()}
+ {lien_avis()}</div>
 </div><div class="deux atelier">
  <figure>{img("atelier", prof, "Étagères et matériel de pâtisserie dans l’atelier de Madame Cho", "(min-width: 860px) 40vw, 100vw")}<figcaption>Dans l’atelier de Madame Cho.</figcaption></figure>
  <div><h3 class="titre">Dans l’atelier</h3><p>C’est dans cet atelier que Madame Cho prépare ses créations. Ustensiles, moules et petits équipements composent son espace de travail au quotidien.</p><a class="bouton" href="{lien('carte/', prof)}">Découvrir les gâteaux</a></div>

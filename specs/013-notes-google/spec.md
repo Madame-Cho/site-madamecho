@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-15
 
-**Status**: Brouillon. Rien n'est codé ni publié. Youngmi a répondu le 2026-12-15 (09:45) : la proposition C, le
-lien seul (voir Clarifications). Les propositions A et B sont mises de côté. Aucun code avant le feu vert d'Olivier
-(jamais `/speckit-implement` sans lui ; publication : R-07, R-19).
+**Status**: Proposition C codée sur la branche le 2026-12-15, non publiée (publication : feu vert d'Olivier, R-07,
+R-19). Youngmi a répondu le 2026-12-15 (09:45) : le lien seul (voir Clarifications) ; Olivier a demandé le code le
+même jour (carte de décision « Coder le lien, me montrer avant », 13:30). Les propositions A et B sont mises de côté.
 
 **Input**: Demande d'Olivier du 2026-12-15, 08:19 : « Peux-tu préparer une spec et des propositions pour afficher les
 notes Google sur le site, puis un brouillon pour Youngmi afin qu'elle valide les hypothèses. »
@@ -201,3 +201,11 @@ qui disent qu'ils ne sont pas contrôlés, comment ils ont été choisis et qu'i
 - Demander des avis aux clients par mail depuis la gestion (à étudier à part, avec les règles de Google).
 - Avis d'autres plateformes (PagesJaunes, Yelp, Apple Plans).
 - Répondre aux avis sur Google : c'est Youngmi, sur sa fiche.
+
+## Réalisation (proposition C, 2026-12-15)
+
+- `.sources/gen.py` : `lien_avis()`, appelé dans « La maison » sous le bouton Instagram et dans le pied de toutes les
+  pages ; adresse = `FICHE_GOOGLE` de `donnees.py` ; `VERSION` changée (site.css change).
+- `.sources/site.css` : `.avis-google` (lien souligné, étoile décorative, 44 px de haut, focus visible).
+- Essais : 320, 390 et 1 280 px sans défilement horizontal ; lien de 44 px de haut ; aucune ressource tierce ;
+  données structurées inchangées.
