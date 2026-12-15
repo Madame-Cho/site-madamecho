@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-15
 
-**Status**: Brouillon. Rien n'est codé ni publié. Les hypothèses H1 à H7 attendent la réponse de Youngmi
-(brouillon de mail du 2026-12-15) ; aucune tâche ni aucun code avant sa réponse et le feu vert d'Olivier
+**Status**: Brouillon. Rien n'est codé ni publié. Youngmi a répondu le 2026-12-15 (09:45) : la proposition C, le
+lien seul (voir Clarifications). Les propositions A et B sont mises de côté. Aucun code avant le feu vert d'Olivier
 (jamais `/speckit-implement` sans lui ; publication : R-07, R-19).
 
 **Input**: Demande d'Olivier du 2026-12-15, 08:19 : « Peux-tu préparer une spec et des propositions pour afficher les
@@ -13,6 +13,19 @@ notes Google sur le site, puis un brouillon pour Youngmi afin qu'elle valide les
 
 Ce dépôt est public : aucun nom d'auteur d'avis, aucun texte d'avis, aucune donnée privée ici (constitution I). Les
 exemples sont fictifs.
+
+## Clarifications
+
+### Session 2026-12-15 (Youngmi, réponse au mail des sept questions)
+
+- Q: Quelle proposition ? → A : le lien vers les avis Google seulement, sans demander d'accord aux clients, pour que
+  les avis les plus récents se voient d'eux-mêmes sur Google. Donc la proposition C.
+- Conséquences : H1 non (pas de note ni de nombre sur le site), H3 et H4 sans objet (aucun avis recopié), H7 sans
+  objet (rien à relever). Seuls FR-004, FR-005, FR-008, FR-010, FR-011 et le lien de FR-002 restent à réaliser ; les
+  User Stories 2 et 3 et FR-001, FR-003, FR-006, FR-007, FR-009, FR-012 sont mis de côté.
+- Sans réponse : H2 (emplacement du lien ; proposé : dans « La maison », sous le bouton Instagram, et dans le pied de
+  page), H5 (lien « Laisser un avis ») et H6 (qui a écrit les avis ; la question reste utile pour la fiche Google
+  elle-même, même si le site n'affiche pas la note).
 
 ## Contexte
 
