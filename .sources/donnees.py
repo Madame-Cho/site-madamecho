@@ -299,18 +299,18 @@ VILLES = ["Meudon", "Boulogne-Billancourt", "Issy-les-Moulineaux", "Sèvres", "C
 SEO_RETRAIT = ("Retrait de vos gâteaux à Meudon, près de Boulogne, Issy et Sèvres · Madame Cho",
                "Pas de livraison : vos gâteaux se retirent sur rendez-vous au 4 avenue du Château à Meudon, à quelques minutes de Boulogne, Issy, Sèvres, Chaville et Clamart.")
 
-# Framboisier : version validée par Youngmi le 30 novembre 2026 ; allergènes et conservation donnés par Youngmi le 8 décembre 2026.
+# Framboisier : composition mise à jour le 16 décembre 2026 ; allergènes et conservation donnés par Youngmi le 8 décembre 2026.
 PRODUITS.insert(0, dict(
  id="framboisier", nom="Framboisier", photo="framboisier",
  alt="Framboisier à la crème vanille, framboises fraîches et myrtilles, sur une assiette blanche",
  phrase="La fraîcheur de la framboise, la douceur de la vanille et le croquant de la pistache.",
- court="Framboises fraîches, vanille et croustillant pistache, sur une génoise moelleuse.",
- compo=["Croustillant à la pistache", "Génoise moelleuse", "Crème à la vanille", "Confit de framboise", "Framboises fraîches et quelques myrtilles", "Ganache montée"],
+ court="Pistache en deux textures, crème à la vanille et framboises fraîches.",
+ compo=["Croustillant à la pistache", "Biscuit moelleux à la pistache", "Crémeux à la framboise", "Gel de framboise", "Crème à la vanille", "Ganache montée", "Framboises fraîches et quelques myrtilles"],
  mode="taille", tailles=[("4", "16 cm", "4 personnes", 3000), ("6", "18 cm", "6 personnes", 4200), ("8", "20 cm", "8 personnes", 5400), ("10", "22 cm", "10 personnes", 6600)],
  delai=2, delai_txt="2 jours avant le retrait", plaque=False,
  allergenes="Gluten (blé), œufs, lait, soja (lécithine du chocolat), fruits à coque (pistache).", conservation="Au réfrigérateur, à déguster dans les 3 jours.",
  carte_pour="4 à 10 personnes", carte_prix="dès 30 €"))
-SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisier Madame Cho : croustillant pistache, génoise moelleuse, vanille et framboises fraîches. De 4 à 10 personnes, dès 30 €.")
+SEO_PRODUITS["framboisier"] = ("Framboisier sur commande à Meudon", "Framboisier Madame Cho : biscuit et croustillant à la pistache, crémeux et gel de framboise, vanille et fruits frais. De 4 à 10 personnes, dès 30 €.")
 
 # Photo principale d'hiver ; la photo aux figues reste dans la galerie.
 for produit in PRODUITS:
